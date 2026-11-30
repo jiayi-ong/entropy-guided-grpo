@@ -1,0 +1,14 @@
+# Conda environment for running the notebooks and tests (CPU; macOS Apple Silicon or Linux).
+# Python comes from conda; every Python package is pinned to the versions in uv.lock
+# through requirements-conda.txt, so this matches the uv setup in the README.
+#   conda env create -f environment.yml
+#   conda activate entropy-guided-grpo
+name: entropy-guided-grpo
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r requirements-conda.txt
+      - -e .

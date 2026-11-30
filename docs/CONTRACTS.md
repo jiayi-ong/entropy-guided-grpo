@@ -31,7 +31,7 @@ smaller implemented slice; checklist items are not claims of completed work.
 | Observation | Environment | Public roster, normalized action/answer history, remaining moves |
 | Predicate / Action | Parser | Exactly one question predicate or guess |
 | ParseResult / ParseAttempt | Parser | Final interpretation and individual API attempts |
-| Transition / StepResult | Environment | Public observation separated from private evidence |
+| Transition / StepResult | Environment | Public observation separated from private evidence, including entropy before/after (log2 of surviving count) and each question's expected information gain |
 | GeneratedTurn | Policy backend | Exact sampled IDs and aligned behavior log probabilities |
 | Trajectory | Driver | Complete game, token mask, and transition evidence |
 | RewardBreakdown | Scorer | Named components whose sum is the scalar return |

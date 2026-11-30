@@ -35,10 +35,21 @@ class PolicyBackend(ABC):
 class TransformersPolicy(PolicyBackend):
     """Use the trainer's current policy, never a separately loaded stale copy."""
 
-    def __init__(self, model: Any, tokenizer: Any, *, temperature: float = 1.0) -> None:
+    def __init__(
+        self, model: Any, tokenizer: Any, *, temperature: float = 1.0, greedy: bool = False
+    ) -> None:
+        """Set greedy=True for deterministic decoding (evaluation and debugging only).
+
+        Greedy decoding always takes the most likely token, so the same model, prompt, and
+        game give the same rollout. GRPO training must sample, because its probability
+        ratios assume actions were drawn from the policy; the trainer never sets greedy.
+        The stored log probabilities are the model's own (temperature 1) probabilities of
+        the chosen tokens.
+        """
         self.model = model
         self.tokenizer = tokenizer
         self.temperature = temperature
+        self.greedy = greedy
 
     def generate_batch(
         self, prefixes: list[list[int]], *, max_new_tokens: int
@@ -61,10 +72,10 @@ class TransformersPolicy(PolicyBackend):
                     attention_mask=attention,
                     # Do not inherit hidden repetition penalties or token filters from a model repo.
                     generation_config=GenerationConfig(
-                        do_sample=True,
+                        do_sample=not self.greedy,
                         max_new_tokens=max_new_tokens,
-                        temperature=self.temperature,
-                        top_k=0,
+                        temperature=1.0 if self.greedy else self.temperature,
+                        top_k=None if self.greedy else 0,
                         top_p=1.0,
                         use_cache=True,
                         pad_token_id=self.tokenizer.pad_token_id,

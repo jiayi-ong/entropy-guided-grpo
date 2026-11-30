@@ -17,6 +17,7 @@ class RunConfig:
     max_context_tokens: int = 2048
     reward: str = "fixture"
     move_cost: float = 0.02
+    information_weight: float = 0.1  # Used only by the "eig" reward.
     lora_rank: int = 4
     lora_alpha: int = 8
     lora_targets: tuple[str, ...] = ()
@@ -33,7 +34,7 @@ class RunConfig:
     def __post_init__(self) -> None:
         if min(self.game_count, self.max_moves, self.max_action_tokens, self.lora_rank) < 1:
             raise ValueError("Game counts, token limits, and LoRA rank must be positive.")
-        if self.reward not in {"fixture", "task"}:
-            raise ValueError("Choose fixture or task reward.")
+        if self.reward not in {"fixture", "task", "eig"}:
+            raise ValueError("Choose fixture, task, or eig reward.")
         if self.free_form_questions and not self.parser_model:
             raise ValueError("Free-form questions require an API parser model.")

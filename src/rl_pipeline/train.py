@@ -102,7 +102,7 @@ def train_worker(
     from game_environment.fixtures import load_games
     from parser.api import ApiParserConfig, ApiQuestionParser
     from parser.deterministic import QuestionIDParser
-    from reward_design.rewards import FixtureReward, TaskReward
+    from reward_design.rewards import EIGReward, FixtureReward, TaskReward
     from rl_pipeline.models import create_tiny_assets, load_training_policy
     from rl_pipeline.rollout import TRANSCRIPT_VERSION, public_prompt
     from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
@@ -221,6 +221,11 @@ def train_worker(
             )
         )
     mapping = {public_prompt(game, free_form=run.free_form_questions): game for game in games}
+    scorers = {
+        "fixture": FixtureReward(),
+        "task": TaskReward(move_cost=run.move_cost),
+        "eig": EIGReward(move_cost=run.move_cost, weight=run.information_weight),
+    }
     trainer = GameGRPOTrainer(
         model=model,
         processing_class=tokenizer,
@@ -228,7 +233,7 @@ def train_worker(
         train_dataset=Dataset.from_dict({"prompt": list(mapping)}),
         games_by_prompt=mapping,
         parser=parser,
-        scorer=FixtureReward() if run.reward == "fixture" else TaskReward(move_cost=run.move_cost),
+        scorer=scorers[run.reward],
         run=run,
     )
     trainer.add_callback(RunCallback(trainer))

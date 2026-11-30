@@ -3,6 +3,7 @@
 from abc import ABC, abstractmethod
 
 from contracts import GameSpec, Observation, ParseResult, StepResult, Transition
+from game_environment.beliefs import belief_entropy_bits, expected_information_gain_bits
 
 
 class GameEnvironment(ABC):
@@ -44,6 +45,7 @@ class TableGameEnvironment(GameEnvironment):
         if result.status == "failed":
             raise RuntimeError("A failed parser operation is not a game action.")
         before = len(self.remaining)
+        expected_gain = 0.0
         eligible = False
         success = False
         feedback = {"unsupported": "unknown", "ambiguous": "rephrase", "invalid": "invalid"}.get(
@@ -80,6 +82,14 @@ class TableGameEnvironment(GameEnvironment):
                     feedback = "yes" if answer else "no"
                     eligible = key not in self.asked
                     self.asked.add(key)
+                    # EIG uses the candidates left before this question is answered.
+                    expected_gain = expected_information_gain_bits(
+                        [
+                            (rows[candidate][predicate.attribute] == predicate.value)
+                            ^ predicate.negated
+                            for candidate in sorted(self.remaining)
+                        ]
+                    )
                     self.remaining = {
                         candidate
                         for candidate in self.remaining
@@ -104,5 +114,8 @@ class TableGameEnvironment(GameEnvironment):
             self.done,
             success,
             reason,
+            belief_entropy_bits(before),
+            belief_entropy_bits(len(self.remaining)),
+            expected_gain,
         )
         return StepResult(self._observation(), transition)
