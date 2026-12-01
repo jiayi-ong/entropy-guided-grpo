@@ -45,7 +45,12 @@ class TransformersPolicy(PolicyBackend):
         ratios assume actions were drawn from the policy; the trainer never sets greedy.
         The stored log probabilities are the model's own (temperature 1) probabilities of
         the chosen tokens.
+
+        Raises:
+            ValueError: If greedy is True and temperature is not 1.0.
         """
+        if greedy and temperature != 1.0:
+            raise ValueError("greedy decoding ignores temperature; leave it at 1.0")
         self.model = model
         self.tokenizer = tokenizer
         self.temperature = temperature
@@ -74,7 +79,7 @@ class TransformersPolicy(PolicyBackend):
                     generation_config=GenerationConfig(
                         do_sample=not self.greedy,
                         max_new_tokens=max_new_tokens,
-                        temperature=1.0 if self.greedy else self.temperature,
+                        temperature=self.temperature,
                         top_k=None if self.greedy else 0,
                         top_p=1.0,
                         use_cache=True,

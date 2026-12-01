@@ -7,21 +7,18 @@ from typing import Any
 
 import pytest
 
-from game_environment.dataset import (
+from game_environment.dataset import Schema, load_dataset, load_spec
+from game_environment.environment import TableGameEnvironment
+from game_environment.manifests import (
     DataProtocol,
-    Schema,
-    audit_profiles,
     build_data,
     check_manifests,
     generate_manifests,
-    load_audit,
-    load_dataset,
     load_manifest,
-    load_spec,
     manifests_digest,
     to_game_spec,
 )
-from game_environment.environment import TableGameEnvironment
+from game_environment.profiles import audit_profiles, load_audit
 from parser.deterministic import QuestionIDParser
 from rl_pipeline.rollout import public_prompt
 
@@ -153,11 +150,10 @@ def test_same_game_in_every_variant_has_same_target_profile(built: Path) -> None
     game = load_manifest(built / "data/manifests/uci_zoo/games.jsonl")[0]
     specs = {
         variant: to_game_spec(game, profiles, schema, variant=variant, max_moves=20)
-        for variant in ("named", "anonymous", "masked")
+        for variant in ("named", "anonymous")
     }
     target_rows = {variant: spec.candidates[spec.target_id] for variant, spec in specs.items()}
-    assert target_rows["named"] == target_rows["anonymous"] == target_rows["masked"]
-    assert list(specs["masked"].candidates)[0] == "c01"
+    assert target_rows["named"] == target_rows["anonymous"]
     assert isinstance(target_rows["named"]["hair"], bool)
     assert isinstance(target_rows["named"]["legs"], int)
     # The real name must not leak into the anonymous prompt.

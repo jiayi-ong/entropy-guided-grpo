@@ -81,8 +81,14 @@ def test_repeated_and_uninformative_questions_earn_nothing() -> None:
     # entropy drop, but no EIG bonus.
     assert wrong_guess.entropy_after < wrong_guess.entropy_before
     assert wrong_guess.expected_information_gain == 0.0
-    information = EIGReward().score(trace, game).components["information"]
+    information = EIGReward(move_cost=0.02, weight=0.1).score(trace, game).components["information"]
     assert information == pytest.approx(0.1)
+
+
+def test_greedy_rejects_a_temperature_it_would_ignore(assets: Path, tokenizer: Any) -> None:
+    model = AutoModelForCausalLM.from_pretrained(assets)
+    with pytest.raises(ValueError, match="greedy decoding ignores temperature"):
+        TransformersPolicy(model, tokenizer, temperature=0.7, greedy=True)
 
 
 def test_greedy_rollout_is_deterministic_and_saves_entropy(

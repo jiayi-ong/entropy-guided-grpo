@@ -26,9 +26,18 @@ def load_base_policy(
 ) -> tuple[Any, Any, str]:
     """Load a pretrained causal LM without any adapter.
 
+    Args:
+        model_name: Hugging Face model repository.
+        revision: Branch, tag, or commit to resolve to an exact commit.
+        device: Device to load the model on, such as "cpu".
+        dtype: Torch dtype of the model weights.
+
     Returns:
         The model in eval mode, its tokenizer (left padding, as the rollout code expects),
         and the resolved commit hash of the model repository, for the run record.
+
+    Raises:
+        AssertionError: If no commit can be resolved or the tokenizer has no pad token.
     """
     from huggingface_hub import HfApi
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -36,8 +45,7 @@ def load_base_policy(
     resolved = HfApi().model_info(model_name, revision=revision).sha
     assert resolved, f"Could not resolve a commit for {model_name}@{revision}."
     tokenizer = AutoTokenizer.from_pretrained(model_name, revision=resolved)
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
+    assert tokenizer.pad_token_id is not None, "Tokenizer has no pad token; choose one explicitly."
     tokenizer.padding_side = "left"
     model = AutoModelForCausalLM.from_pretrained(
         model_name, revision=resolved, dtype=dtype, device_map=device
@@ -63,6 +71,25 @@ def run_rollouts(
 
     Writes out_dir/<label>-turns.jsonl (every turn, including generated tokens and the
     private transition) and out_dir/<label>-games.jsonl (one complete trajectory per game).
+
+    Args:
+        games: Games to play, one rollout each.
+        policy: Generates the actions.
+        parser: Turns action text into environment actions.
+        tokenizer: Tokenizer that matches the policy.
+        label: Prefix for output files and rollout IDs, such as the name variant.
+        out_dir: Output directory, created if missing. Existing logs are appended to.
+        batch_size: Number of games played at once.
+        max_action_tokens: Token limit for each action.
+        max_context_tokens: Token limit for the prompt plus the transcript.
+        max_completion_tokens: Token limit for the transcript (actions and feedback).
+
+    Returns:
+        One trajectory per game, in the order of games.
+
+    Raises:
+        ValueError: If a game's initial prompt does not fit in max_context_tokens.
+        RuntimeError: If the parser itself fails.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     games_log = out_dir / f"{label}-games.jsonl"
@@ -101,8 +128,8 @@ def summarize(
     traces: list[Trajectory],
     games: list[GameSpec],
     *,
-    move_cost: float = 0.02,
-    information_weight: float = 0.1,
+    move_cost: float,
+    information_weight: float,
 ) -> dict[str, Any]:
     """Aggregate metrics over complete games. Every denominator is named in the key.
 
@@ -115,13 +142,26 @@ def summarize(
         mean_eig_per_answered / mean_entropy_drop_per_answered: bits, over answered
             questions. EIG is the expected drop before the answer; the entropy drop is the
             realized one.
+
+    Args:
+        traces: Complete trajectories, exactly one per game.
+        games: The games that were played. Their IDs must be unique.
+        move_cost: Reward subtracted per charged move, for both rewards.
+        information_weight: Reward per bit of EIG, for the EIG reward.
+
+    Returns:
+        Metrics by name. A mean over no items (for example, no answered questions) is None.
+
+    Raises:
+        AssertionError: If traces and games differ in length, or there are no actions.
     """
     assert len(traces) == len(games), "Each game needs exactly one trajectory."
     by_id = {game.game_id: game for game in games}
     transitions = [t for trace in traces for t in trace.transitions]
     answered = [t for t in transitions if t.feedback in ANSWERED]
     feedback = Counter(t.feedback for t in transitions)
-    actions = max(len(transitions), 1)
+    assert transitions, "There are no actions to summarize."
+    actions = len(transitions)
     eig_reward = EIGReward(move_cost=move_cost, weight=information_weight)
     task_reward = TaskReward(move_cost=move_cost)
     wins = [trace for trace in traces if trace.success]
@@ -136,7 +176,7 @@ def summarize(
             [float(len(t.transitions) if t.success else by_id[t.game_id].max_moves) for t in traces]
         ),
         "mean_moves_when_won": mean([float(len(t.transitions)) for t in wins]),
-        "actions": len(transitions),
+        "actions": actions,
         "feedback_counts": dict(sorted(feedback.items())),
         "answered_question_per_action": len(answered) / actions,
         "invalid_per_action": feedback["invalid"] / actions,

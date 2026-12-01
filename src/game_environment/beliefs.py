@@ -13,6 +13,15 @@ def belief_entropy_bits(surviving_count: int) -> float:
     """Entropy of a uniform belief over the surviving candidates.
 
     H = log2(n) bits, where n is the number of surviving candidates.
+
+    Args:
+        surviving_count: Number of candidates consistent with every answer so far.
+
+    Returns:
+        The entropy in bits.
+
+    Raises:
+        ValueError: If surviving_count is below 1.
     """
     if surviving_count < 1:
         raise ValueError("At least the true target must survive.")
@@ -31,6 +40,9 @@ def expected_information_gain_bits(answers: list[bool]) -> float:
         EIG = H(before) - [p_yes * H(yes set) + p_no * H(no set)] in bits, where
         p_yes = n_yes / n. With deterministic answers this equals the binary entropy
         of p_yes: 1 bit for an even split and 0 bits when all candidates agree.
+
+    Raises:
+        ValueError: If answers is empty.
     """
     count = len(answers)
     if count < 1:

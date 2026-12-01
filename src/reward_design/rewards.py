@@ -40,7 +40,13 @@ class EIGReward(RewardCalculator):
     cost and failure charge are exactly TaskReward's, so arms differ only in this term.
     """
 
-    def __init__(self, *, move_cost: float = 0.02, weight: float = 0.1) -> None:
+    def __init__(self, *, move_cost: float, weight: float) -> None:
+        """Set the two reward coefficients. Their shared values live in RunConfig.
+
+        Args:
+            move_cost: Reward subtracted per charged move.
+            weight: Reward per bit of expected information gain.
+        """
         self.task = TaskReward(move_cost=move_cost)
         self.weight = weight
 

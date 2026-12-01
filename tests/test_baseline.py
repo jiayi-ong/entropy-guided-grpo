@@ -15,6 +15,7 @@ from rl_pipeline.models import TransformersPolicy
 
 
 def transition(feedback: str, before: int, after: int, eig: float, eligible: bool) -> Transition:
+    """Build one transition with entropies computed from the surviving counts."""
     return Transition(
         0,
         feedback,
@@ -41,7 +42,7 @@ def test_summary_metrics_follow_their_definitions(game: GameSpec) -> None:
     ]
     lost = Trajectory("other", "g", "lost", end_reason="move_limit")
     lost.transitions = [transition("incorrect", 32, 31, 0.0, False)]
-    summary = summarize([won, lost], [game, other])
+    summary = summarize([won, lost], [game, other], move_cost=0.02, information_weight=0.1)
     assert summary["win_rate"] == 0.5
     assert summary["mean_charged_moves"] == (4 + game.max_moves) / 2
     assert summary["actions"] == 5
@@ -77,4 +78,5 @@ def test_run_rollouts_saves_raw_games(tmp_path: Path, assets: Path, tokenizer: A
         len(r["transitions"]) == len(t.transitions) for r, t in zip(saved, traces, strict=True)
     )
     assert "expected_information_gain" in saved[0]["transitions"][0]
-    assert summarize(traces, games)["games"] == 3
+    summary = summarize(traces, games, move_cost=0.02, information_weight=0.1)
+    assert summary["games"] == 3

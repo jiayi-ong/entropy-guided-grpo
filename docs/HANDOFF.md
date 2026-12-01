@@ -16,7 +16,7 @@ on top of that; nothing on `main` is changed until a PR is merged.
 - New **greedy rollout** option on `TransformersPolicy` (evaluation only; training still
   samples).
 - Conda environment (`environment.yml`) with JupyterLab, pinned to `uv.lock`.
-- 34 tests pass, ruff and mypy clean.
+- 35 tests pass, ruff and mypy clean.
 
 ## Files of yours that were edited (please review)
 
@@ -29,7 +29,7 @@ About 70 lines in total. Each change is additive; defaults keep current behaviou
 | `src/reward_design/rewards.py` | New `EIGReward`. `TaskReward` and `FixtureReward` untouched. |
 | `src/rl_pipeline/config.py` | `RunConfig.information_weight = 0.1`; `reward` also accepts `"eig"`. |
 | `src/rl_pipeline/train.py` | Picks the scorer from a small dict (`fixture` / `task` / `eig`). |
-| `src/rl_pipeline/models.py` | `TransformersPolicy(..., greedy=False)`. With `greedy=True` it decodes greedily. The trainer never sets it. |
+| `src/rl_pipeline/models.py` | `TransformersPolicy(..., greedy=False)`. With `greedy=True` it decodes greedily, and a temperature other than 1.0 raises `ValueError`. The trainer never sets it. |
 | `notebooks/03_train.ipynb` | Adds the `INFORMATION_WEIGHT` setting and passes it to `RunConfig`. |
 | `docs/CONTRACTS.md` | One row updated to describe the new `Transition` fields. |
 
@@ -40,7 +40,9 @@ fields. Only the environment and tests do this today.
 
 | Path | What it is |
 | --- | --- |
-| `src/game_environment/dataset.py` | Dataset spec loading, schema inference, profile audit, named/anonymous variants, train/dev/test/reserved manifests with leakage checks, and `to_game_spec()` to turn a manifest row into your `GameSpec`. |
+| `src/game_environment/dataset.py` | Dataset spec, schema inference, and loading of the source table. |
+| `src/game_environment/profiles.py` | Profile audit, named/anonymous names and tables, and `load_audit()`. |
+| `src/game_environment/manifests.py` | Train/dev/test/reserved manifests with leakage checks, `build_data()`, and `to_game_spec()` to turn a manifest row into your `GameSpec`. |
 | `src/game_environment/beliefs.py` | `belief_entropy_bits(n) = log2(n)` and `expected_information_gain_bits(answers)`. |
 | `src/rl_pipeline/baseline.py` | Greedy base-model rollouts (`run_rollouts`), saving raw per-turn and per-game records, plus `summarize()` metrics. |
 | `configs/datasets/uci_zoo.json` | Zoo dataset spec (JSON, so no new dependency). |
@@ -48,10 +50,14 @@ fields. Only the environment and tests do this today.
 | `notebooks/01_data.ipynb` | Builds and audits the data and manifests. |
 | `notebooks/02_environment.ipynb` | Plays manifest games through your environment and parser; scripted trace with entropy/EIG; EIG reward on one game; greedy rollout demo. |
 | `notebooks/02b_baseline_rollouts.ipynb` | Greedy Qwen2.5-1.5B-Instruct baseline on dev games, named vs anonymous. |
+| `results/baseline-dev-c16-n50/` | Results and raw records of the 50-game baseline, with a README. |
 | `notebooks/README.md` | Run order and conda setup. |
 | `docs/DATA_DECISIONS.md` | Data defaults and how to change them. |
 | `environment.yml`, `requirements-conda.txt` | Conda env pinned to `uv.lock`. |
 | `tests/test_dataset.py`, `tests/test_beliefs.py`, `tests/test_baseline.py` | Tests for all of the above. |
+
+The unconfirmed "masked" name variant was removed; only "named" and "anonymous" remain.
+Manifest rows still contain `display_ids`, so the manifests and their hash are unchanged.
 
 ## Entropy and EIG (what is recorded)
 
@@ -77,6 +83,10 @@ Hand check (test): 8 → 4 → 2 → 1 candidates gives 3, 2, 1, 0 bits.
   only in the information term.
 - Repeated questions (not information-eligible) and guesses earn no bonus.
 - Turn it on in `03_train.ipynb`: `REWARD = "eig"`, `INFORMATION_WEIGHT = 0.1`.
+- The values 0.02 and 0.1 now come only from `RunConfig` for `EIGReward`, `summarize()`,
+  and notebooks 02 and 02b; the first two have no defaults of their own. The one
+  exception is `TaskReward(move_cost=0.02)`: it is Jia Yi's code and existing tests use that
+  default, so it is unchanged.
 - A short CPU training run with `reward="eig"` completed without errors.
 
 ## Greedy rollout
@@ -128,8 +138,33 @@ and realized entropy drop per answered question, final entropy, and mean task/EI
 Raw per-turn and per-game records are saved under `runs/`.
 
 - On Apple MPS, left-padded batches returned NaN logits, so the default device is CPU.
-- A 50-game run per variant was in progress on CPU when this branch was pushed. Its
-  results are not in this commit; they will follow.
+- 02b sets its seeds and records the git commit, and whether tracked files had changes,
+  in `summary.json`. The saved run below predates this.
+
+**Observations** (50 dev games, 16 candidates, at most 20 moves, CPU float32). Full
+numbers, setup, and raw records: [results/baseline-dev-c16-n50/](../results/baseline-dev-c16-n50/).
+
+| Metric | Named | Anonymous |
+| --- | --- | --- |
+| Win rate | 0.66 (33 of 50) | 0.56 (28 of 50) |
+| Mean charged moves | 11.86 | 13.80 |
+| Actions | 593 | 690 |
+| Wrong guesses | 520 | 283 |
+| Invalid actions | 40 | 362 |
+| Answered questions | 0 | 17 (in 2 games) |
+| Mean task reward | 0.423 | 0.284 |
+
+Paired wins: both 19, named only 14, anonymous only 9, neither 8 (exact McNemar p ≈ 0.40).
+
+**Interpretation**
+
+- Almost all wins came from guessing. Guessing all 16 candidates in turn always wins
+  within 20 moves. It takes about 8.5 moves on average if the target's position is random
+  and earns about 0.83 task reward, which beats the model.
+- Win rate cannot measure question quality until the move limit is below the candidate
+  count.
+- The EIG numbers rest on only 17 answered questions, so they cannot be used to compare
+  the variants.
 
 ## Open questions for the team
 
@@ -149,3 +184,12 @@ Raw per-turn and per-game records are saved under `runs/`.
 5. **Ownership**: rollouts are Person A's part. The edits to `contracts.py`,
    `environment.py`, `rewards.py`, `models.py`, `config.py` and `train.py` above are the
    minimum needed for entropy, EIG and greedy rollouts; please review them in the PR.
+6. **The move limit is a confounder**: 20 moves ≥ 16 candidates lets brute-force guessing
+   win. Suggestion: set `max_moves` below the candidate count, or use 32 candidates. Team
+   decision; not changed.
+7. **The EIG reward may pay for stalling**: EIG is the expected gain, not the realized
+   one, so its sum over a game is not capped at log2(N). A one-versus-rest question at 16
+   candidates earns 0.1 × 0.337 ≈ 0.034, more than the 0.02 move cost, so weak questions
+   can outscore guessing. Options: use the realized entropy drop (its sum is capped at
+   H0 − H_final), lower the weight, or check that the chosen weights rule this out. Team
+   decision; the reward formula is not changed.
