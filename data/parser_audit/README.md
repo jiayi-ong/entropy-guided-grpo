@@ -11,7 +11,7 @@ This folder holds the labelled questions used to measure the question parser
 
 `dev.jsonl` and `final.jsonl` are written by people or by a non-Claude model, following
 `QUESTION_WRITING_GUIDE.md`. Claude is the parser under test, so Claude must not write
-or draft these questions. That guide lives outside this repository: ask person B for it.
+or draft these questions. The guide is in this folder: [`QUESTION_WRITING_GUIDE.md`](QUESTION_WRITING_GUIDE.md).
 
 A second person must check every label against the guide and fill in `reviewer`
 (it stays `null` until then).

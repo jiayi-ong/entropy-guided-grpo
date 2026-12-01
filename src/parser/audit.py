@@ -250,6 +250,19 @@ def check_no_overlap(dev: list[AuditRow], final: list[AuditRow]) -> None:
         raise ValueError("Questions appear in both dev and final: " + "; ".join(shared))
 
 
+def unreviewed_ids(rows: list[AuditRow]) -> list[str]:
+    """List the rows whose label nobody has checked yet.
+
+    Args:
+        rows: Loaded audit rows.
+
+    Returns:
+        The ids, in row order, whose `reviewer` is None or an empty string. An audit run
+        must not score labels that no second person has checked.
+    """
+    return [row.id for row in rows if not row.reviewer]
+
+
 def _predicate_dict(result: ParseResult) -> dict[str, object] | None:
     """Return the question predicate a parse result would ask, or None if it has none."""
     if result.action is None or result.action.predicate is None:

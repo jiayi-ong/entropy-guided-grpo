@@ -177,7 +177,11 @@ def validate_payload(
         raise ValueError("Negation must be an explicit Boolean.")
     value = item.get("value")
     # bool is a subclass of int, so compare exact types to keep True out of integer legs.
-    is_boolean_attribute = Predicate(attribute, True) in catalog
+    # `Predicate(attribute, True) in catalog` would also match Predicate(attribute, 1),
+    # because True == 1, so the entry's value type is checked explicitly.
+    is_boolean_attribute = any(
+        entry.attribute == attribute and type(entry.value) is bool for entry in catalog
+    )
     if type(value) is not (bool if is_boolean_attribute else int):
         raise ValueError(f"Wrong value type for {attribute}.")
     predicate = canonical_predicate(Predicate(attribute, value, "eq", item["negated"]))
@@ -239,14 +243,34 @@ class ApiQuestionParser(QuestionParser):
                 question per column of its own table (all-Boolean tables only).
             definitions: Attribute name to plain-English definition, shown in the prompt.
                 None is stored as an empty mapping, which makes the prompt say "(no
-                definition supplied)" for every attribute instead of guessing.
+                definition supplied)" for every attribute instead of guessing. Required
+                (not None, not empty) whenever `catalog` has a Boolean entry.
+
+        Raises:
+            ValueError: If `catalog` has a Boolean entry but `definitions` is None or
+                empty. Without definitions the prompt cannot write the Boolean question
+                sentences, so it would differ from the audited prompt.
+            ValueError: If `definitions` lacks a catalog attribute (from `system_prompt`).
         """
+        if (
+            catalog is not None
+            and not definitions
+            and any(type(entry.value) is bool for entry in catalog)
+        ):
+            raise ValueError("pass definitions= with a catalog; the audited prompt includes them")
         self.config = config
         self.transport = transport
         self.catalog = catalog
         self.definitions: dict[str, str] = {} if definitions is None else definitions
         # With a fixed catalog the prompt never changes, so build it once.
         self._prompt = None if catalog is None else system_prompt(catalog, self.definitions)
+        # Part of every cache key, so a changed prompt never reuses an older reply. With no
+        # catalog the prompt is built only after the cache check (a hit must stay cheap), so
+        # the rules text stands in for it: the rules plus the request's own table (already in
+        # the key) and the definitions (in the key) fully determine that prompt.
+        self._prompt_fingerprint = fingerprint(
+            PROMPT_RULES if self._prompt is None else self._prompt
+        )
         self._rate_lock = threading.Lock()
         self._next_request = 0.0
 
@@ -274,7 +298,12 @@ class ApiQuestionParser(QuestionParser):
                 "text": text,
                 "context": context,
                 "model": self.config.model,
+                # The version label is for people; the fingerprint and settings are what
+                # actually separate cache entries.
                 "prompt": PARSER_PROMPT_VERSION,
+                "prompt_fingerprint": self._prompt_fingerprint,
+                "temperature": PARSER_TEMPERATURE,
+                "max_output_tokens": PARSER_MAX_OUTPUT_TOKENS,
                 "catalog": self.catalog,
                 "definitions": self.definitions,
                 "endpoint": self.config.endpoint,

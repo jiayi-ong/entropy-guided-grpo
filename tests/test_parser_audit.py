@@ -1,6 +1,7 @@
 """Check the audit row format, the label rules, the overlap check and the scoring."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from parser.audit import (
     load_audit_rows,
     score_result,
     summarise,
+    unreviewed_ids,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -438,3 +440,17 @@ def test_summarise_includes_failed_records_in_categories() -> None:
     assert summary["error_causes"] == {"timeout_or_rate_limit": 1, "malformed_output": 2}
     assert summary["schema_validity_rate"] == pytest.approx(0.4)
     assert summary["semantic_accuracy"] == pytest.approx(0.4)
+
+
+def test_unreviewed_ids_lists_missing_and_empty_reviewers(
+    tmp_path: Path, catalog: list[Predicate]
+) -> None:
+    rows = [
+        make_row("dev-001", reviewer="second-person"),
+        make_row("dev-002", question="Is it hairy?", reviewer=None),
+    ]
+    loaded = load_audit_rows(write_rows(tmp_path, rows), catalog)
+    # The loader rejects an empty reviewer, so build that row directly.
+    loaded.append(replace(loaded[1], id="dev-003", reviewer=""))
+    assert unreviewed_ids(loaded) == ["dev-002", "dev-003"]
+    assert unreviewed_ids(loaded[:1]) == []

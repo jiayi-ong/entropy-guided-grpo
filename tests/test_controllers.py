@@ -7,7 +7,7 @@ import pytest
 
 from baselines_sft.catalog import catalog_from_candidates
 from baselines_sft.controllers import (
-    FAILURE_PENALIZED_MOVES,
+    ControllerGame,
     GreedyController,
     RandomController,
     play_controller_game,
@@ -99,7 +99,14 @@ def test_one_move_left_forces_a_guess(game: GameSpec) -> None:
         assert result.actual_moves == 1
 
 
-def test_failure_penalized_moves_is_21_on_failure(game: GameSpec) -> None:
+def test_failure_penalized_moves_is_21_for_the_20_move_limit() -> None:
+    # The work-plan case: a 20-move limit charges M = 21 to a game that did not win.
+    lost = ControllerGame("g", actions=[], transitions=[], max_moves=20)
+    assert not lost.success
+    assert lost.failure_penalized_moves == 21
+
+
+def test_failure_penalized_moves_is_max_moves_plus_one(game: GameSpec) -> None:
     catalog = catalog_from_candidates(game.candidates)
     spec = replace(game, max_moves=1)
     guessed = play_controller_game(RandomController(catalog, 0), spec).actions[0].guess_id
@@ -109,7 +116,8 @@ def test_failure_penalized_moves_is_21_on_failure(game: GameSpec) -> None:
     )
     assert not result.success
     assert result.actual_moves == 1
-    assert result.failure_penalized_moves == FAILURE_PENALIZED_MOVES == 21
+    assert result.max_moves == 1
+    assert result.failure_penalized_moves == 2
 
 
 def test_unexpected_feedback_fails_loudly(game: GameSpec) -> None:

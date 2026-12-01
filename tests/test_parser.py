@@ -190,6 +190,7 @@ def test_cached_false_value_returns_canonical_predicate(
         ApiParserConfig("chosen-model", str(tmp_path), requests_per_minute=1e9),
         transport=httpx.MockTransport(handler),
         catalog=ZOO_CATALOG,
+        definitions={"hair": "has hair", "legs": "number of legs"},
     )
     expected = Predicate("hair", True, negated=True)
     first = parser.parse_batch(["Is it hairless?"], [ZOO_CONTEXT])[0]
@@ -209,6 +210,7 @@ def test_q_id_uses_parser_catalog_without_http(tmp_path: Path) -> None:
         ApiParserConfig("chosen-model", str(tmp_path)),
         transport=httpx.MockTransport(handler),
         catalog=ZOO_CATALOG,
+        definitions={"hair": "has hair", "legs": "number of legs"},
     )
     result = parser.parse_batch(["Q2"], [ZOO_CONTEXT])[0]
     assert result.action is not None and result.action.predicate == ZOO_CATALOG[2]
@@ -234,13 +236,14 @@ def sent_requests(
     parser_kwargs: dict[str, object],
     context: Observation,
     text: str = "Can it fly?",
+    answer: dict[str, object] | None = None,
 ) -> list[httpx.Request]:
     """Run one parse against a mock API and return the requests it received."""
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        reply = {"content": [{"type": "text", "text": json.dumps(payload("legs", 4))}]}
+        reply = {"content": [{"type": "text", "text": json.dumps(answer or payload("legs", 4))}]}
         return httpx.Response(200, json=reply)
 
     parser = ApiQuestionParser(
@@ -397,3 +400,74 @@ def test_cache_hit_does_not_build_the_prompt(
     monkeypatch.setattr("parser.api.system_prompt", counting)
     again = parser.parse_batch(["Does it have attribute zero?"], [context])[0]
     assert again.cache_hit and built == []
+
+
+# Final-review fixes: definitions required, prompt in the cache key, exact Boolean check
+
+
+def test_catalog_with_boolean_entry_requires_definitions() -> None:
+    with pytest.raises(ValueError, match="pass definitions= with a catalog"):
+        ApiQuestionParser(ApiParserConfig("m", "unused"), catalog=ZOO_CATALOG)
+
+
+def test_catalog_with_definitions_is_accepted() -> None:
+    ApiQuestionParser(
+        ApiParserConfig("m", "unused"),
+        catalog=ZOO_CATALOG,
+        definitions={"hair": "has hair", "legs": "number of legs"},
+    )
+
+
+def test_no_catalog_and_no_definitions_still_works() -> None:
+    ApiQuestionParser(ApiParserConfig("m", "unused"))
+
+
+@pytest.mark.parametrize("with_catalog", [True, False])
+def test_prompt_rules_text_changes_the_cache_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, game: GameSpec, with_catalog: bool
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    if with_catalog:
+        context = ZOO_CONTEXT
+        kwargs: dict[str, object] = {
+            "catalog": ZOO_CATALOG,
+            "definitions": {"hair": "x", "legs": "y"},
+        }
+    else:
+        context = TableGameEnvironment().reset(game)
+        kwargs = {}
+    # One shared cache directory: a shared key would be a hit, leaving a single file.
+    answer = payload("legs", 4) if with_catalog else payload("attribute_0", True)
+    sent_requests(tmp_path, kwargs, context, answer=answer)
+    monkeypatch.setattr("parser.api.PROMPT_RULES", "Different rules text.")
+    sent_requests(tmp_path, kwargs, context, answer=answer)
+    assert len(list(tmp_path.glob("*.json"))) == 2
+
+
+@pytest.mark.parametrize("constant", ["PARSER_TEMPERATURE", "PARSER_MAX_OUTPUT_TOKENS"])
+def test_request_settings_change_the_cache_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, constant: str
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    kwargs: dict[str, object] = {
+        "catalog": ZOO_CATALOG,
+        "definitions": {"hair": "x", "legs": "y"},
+    }
+    sent_requests(tmp_path, kwargs, ZOO_CONTEXT)
+    monkeypatch.setattr(f"parser.api.{constant}", 1)
+    sent_requests(tmp_path, kwargs, ZOO_CONTEXT)
+    assert len(list(tmp_path.glob("*.json"))) == 2
+
+
+def test_numeric_value_one_is_not_confused_with_true() -> None:
+    catalog = [Predicate("legs", 0), Predicate("legs", 1), Predicate("hair", True)]
+    context = Observation(
+        "legs-one",
+        {"c0": {"hair": True, "legs": 1}, "c1": {"hair": False, "legs": 0}},
+        (),
+        5,
+    )
+    result = validate_payload(payload("legs", 1), context, catalog)
+    assert result.action is not None and result.action.predicate == Predicate("legs", 1)
+    with pytest.raises(ValueError):
+        validate_payload(payload("legs", True), context, catalog)
