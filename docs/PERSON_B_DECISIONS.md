@@ -1,4 +1,4 @@
-# Decisions
+# Person B decisions (parser, question language, controllers, SFT demonstrations)
 
 All decided by person B on 2026-12-01.
 
