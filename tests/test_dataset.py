@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from baselines_sft.catalog import question_catalog
 from game_environment.dataset import Schema, load_dataset, load_spec
 from game_environment.environment import TableGameEnvironment
 from game_environment.manifests import (
@@ -162,21 +163,23 @@ def test_same_game_in_every_variant_has_same_target_profile(built: Path) -> None
 
 
 def test_zoo_game_runs_in_shared_environment(built: Path) -> None:
-    """Ask every attribute in order; surviving counts must match an independent recount."""
+    """Ask every catalog question in order; surviving counts must match an independent recount."""
     profiles, schema = load_audit(built / "data/processed/uci_zoo/profile_audit.json")
     game = load_manifest(built / "data/manifests/uci_zoo/games.jsonl")[0]
-    spec = to_game_spec(game, profiles, schema, variant="anonymous", max_moves=20)
-    env, parser = TableGameEnvironment(), QuestionIDParser()
+    catalog = question_catalog(schema)
+    # One move per catalog question plus the final guess, so the limit must exceed 21.
+    spec = to_game_spec(game, profiles, schema, variant="anonymous", max_moves=len(catalog) + 1)
+    env, parser = TableGameEnvironment(), QuestionIDParser(catalog)
     observation = env.reset(spec)
     surviving = dict(spec.candidates)
     target = spec.candidates[spec.target_id]
     assert math.log2(len(surviving)) == 4.0
-    for index, attribute in enumerate(target):
+    for index, p in enumerate(catalog):
         parsed = parser.parse_batch([f"Q{index}"], [observation])[0]
         result = env.step(parsed)
         observation = result.observation
-        answer = target[attribute] == True  # noqa: E712 - mirrors the Q-ID predicate value=True.
-        surviving = {k: v for k, v in surviving.items() if (v[attribute] == True) == answer}  # noqa: E712
+        answer = target[p.attribute] == p.value
+        surviving = {k: v for k, v in surviving.items() if (v[p.attribute] == p.value) == answer}
         assert result.transition.surviving_after == len(surviving)
     assert spec.target_id in surviving
     guess = f"G{list(spec.candidates).index(spec.target_id)}"
