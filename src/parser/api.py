@@ -25,6 +25,9 @@ from parser.deterministic import parse_id
 # Bump this whenever the prompt text or its inputs change, so cached replies made with an
 # older prompt are never reused.
 PARSER_PROMPT_VERSION = "equality-parser-v2"
+# Request settings that are frozen with the prompt version.
+PARSER_TEMPERATURE = 0
+PARSER_MAX_OUTPUT_TOKENS = 192
 # Comparisons are recognized but not executable: decision D2, docs/PERSON_B_DECISIONS.md.
 COMPARISON_OPERATORS = frozenset(OPS_BY_TYPE["numeric"]) - {"eq"}
 # Shown in the prompt instead of a definition nobody supplied, so none is ever invented.
@@ -305,8 +308,8 @@ class ApiQuestionParser(QuestionParser):
                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
                     json={
                         "model": self.config.model,
-                        "max_tokens": 192,
-                        "temperature": 0,
+                        "max_tokens": PARSER_MAX_OUTPUT_TOKENS,
+                        "temperature": PARSER_TEMPERATURE,
                         "system": prompt,
                         "messages": [
                             {
