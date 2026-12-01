@@ -27,6 +27,9 @@ paths relative to the repository root. Nothing else in the saved records was cha
 - `named-games.jsonl`, `anonymous-games.jsonl`: one complete trajectory per game.
 - `named-turns.jsonl`, `anonymous-turns.jsonl`: one record per turn, with generated
   tokens, log probabilities, and the private transition, plus batch timing records.
+- `baseline_analysis.ipynb`: plots of these results (outcomes, action types, per-game
+  timelines, entropy, EIG, and a replay under smaller move limits). Reads only the files in
+  this folder. Needs `matplotlib`.
 
 ## Observations
 
