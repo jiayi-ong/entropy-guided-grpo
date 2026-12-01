@@ -9,6 +9,7 @@ channels:
 dependencies:
   - python=3.12
   - pip
+  - jupyterlab=4
   - pip:
       - -r requirements-conda.txt
       - -e .

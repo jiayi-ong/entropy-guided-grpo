@@ -532,7 +532,7 @@ class DataProtocol:
     """Shared data settings. Values marked DRAFT must be agreed and frozen before main runs."""
 
     spec_path: str = "configs/datasets/uci_zoo.json"
-    excluded_row_ids: tuple[str, ...] = ()  # DRAFT: decide whether "girl" (r030) stays.
+    excluded_row_ids: tuple[str, ...] = ()  # Default keeps "girl" (r030); see DATA_DECISIONS.
     excluded_profile_ids: tuple[str, ...] = ()
     anonymous_seed: int = 20261125
     manifest_seed: int = 20261124
