@@ -65,6 +65,16 @@ def test_catalog_from_candidates_rejects_numeric_columns() -> None:
         catalog_from_candidates({"a": {"legs": 4}, "b": {"legs": 0}})
 
 
+def test_catalog_from_candidates_rejects_empty_table() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        catalog_from_candidates({})
+
+
+def test_catalog_from_candidates_rejects_rows_with_different_columns() -> None:
+    with pytest.raises(ValueError, match="columns"):
+        catalog_from_candidates({"a": {"x": True, "y": False}, "b": {"x": True, "z": False}})
+
+
 @pytest.mark.parametrize(
     "given, expected",
     [
