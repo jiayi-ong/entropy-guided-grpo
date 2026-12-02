@@ -19,7 +19,13 @@ class GameEnvironment(ABC):
 
 
 class TableGameEnvironment(GameEnvironment):
-    """Minimal fixture implementation. Extend predicate execution here for Zoo."""
+    """Minimal fixture implementation. Extend predicate execution here for Zoo.
+
+    Rules: every action costs one move. Each question may be asked once; a repeat gets
+    the feedback "repeated", no answer, and no filtering. A game has one guess: a correct
+    guess wins and a wrong guess loses, and either ends the game. Running out of moves
+    without guessing is a loss.
+    """
 
     def reset(self, game: GameSpec) -> Observation:
         if game.target_id not in game.candidates or game.max_moves < 1:
@@ -27,7 +33,7 @@ class TableGameEnvironment(GameEnvironment):
         self.game = game
         self.remaining = set(game.candidates)
         self.history: list[str] = []
-        self.asked: set[tuple[str, object, str, bool]] = set()
+        self.asked: set[tuple[str, object, str]] = set()
         self.done = False
         return self._observation()
 
@@ -48,40 +54,41 @@ class TableGameEnvironment(GameEnvironment):
         expected_gain = 0.0
         eligible = False
         success = False
+        guessed = False
         feedback = {"unsupported": "unknown", "ambiguous": "rephrase", "invalid": "invalid"}.get(
             result.status, "invalid"
         )
         if result.action is not None:
             action = result.action
             if action.guess_id is not None:
+                # An unlisted ID is an invalid action, not a guess. A listed ID is the one
+                # guess of the game: it ends the game whether it is right or wrong.
                 if action.guess_id not in self.game.candidates:
                     feedback = "invalid"
                 else:
                     success = action.guess_id == self.game.target_id
                     feedback = "correct" if success else "incorrect"
-                    if not success:
-                        self.remaining.discard(action.guess_id)
+                    guessed = True
             else:
                 predicate = action.predicate
                 assert predicate is not None
                 rows = self.game.candidates
+                # A negated question reveals the same split, so it counts as the same question.
+                key = (predicate.attribute, predicate.value, predicate.operator)
                 if predicate.operator != "eq" or any(
                     predicate.attribute not in row for row in rows.values()
                 ):
                     feedback = "unknown"
+                elif key in self.asked:
+                    # Each question may be asked once. A repeat costs a move and gets no answer.
+                    feedback = "repeated"
                 else:
-                    key = (
-                        predicate.attribute,
-                        predicate.value,
-                        predicate.operator,
-                        predicate.negated,
-                    )
+                    self.asked.add(key)
+                    eligible = True
                     answer = (rows[self.game.target_id][predicate.attribute] == predicate.value) ^ (
                         predicate.negated
                     )
                     feedback = "yes" if answer else "no"
-                    eligible = key not in self.asked
-                    self.asked.add(key)
                     # EIG uses the candidates left before this question is answered.
                     expected_gain = expected_information_gain_bits(
                         [
@@ -101,8 +108,13 @@ class TableGameEnvironment(GameEnvironment):
                     }
         # The parser needs the meaning of earlier questions, not just yes/no answers.
         self.history.append(f"{result.action!r}: {feedback}")
-        self.done = success or len(self.history) == self.game.max_moves
-        reason = "correct_guess" if success else "move_limit" if self.done else None
+        out_of_moves = len(self.history) == self.game.max_moves
+        self.done = guessed or out_of_moves
+        reason: str | None = None
+        if guessed:
+            reason = "correct_guess" if success else "wrong_guess"
+        elif out_of_moves:
+            reason = "move_limit"
         if self.game.target_id not in self.remaining:
             raise RuntimeError("Candidate filtering removed the true target.")
         transition = Transition(

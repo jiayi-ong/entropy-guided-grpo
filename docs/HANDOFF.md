@@ -4,6 +4,29 @@ From Komal (Person A: data, environment semantics, beliefs, rollouts). This bran
 starts from `main` at `653df51` (same content as `dev`). Everything is in a few commits
 on top of that; nothing on `main` is changed until a PR is merged.
 
+## Rule change: ask once, guess once
+
+The baseline showed Qwen brute-forcing guesses and looping on repeats, so the game rules
+changed (`TableGameEnvironment.step`, prompt in `rl_pipeline/rollout.py`):
+
+- **Each question may be asked once.** A repeat still costs a move but is rejected: the
+  feedback is `repeated`, no answer is given, nothing is filtered, and it earns no EIG.
+  A negated question counts as a repeat of the plain one, since it reveals the same split.
+- **One guess per game.** Guessing a listed ID ends the game: correct is a win
+  (`end_reason="correct_guess"`), wrong is a loss (`"wrong_guess"`). A wrong guess no
+  longer removes a candidate. An unlisted ID (for example `G99`) is an invalid action,
+  costs a move, and is not the guess.
+- **Move limit without a guess** is a loss (`"move_limit"`), as before.
+- Rewards are unchanged in form: a lost game is charged `max_moves`, so an early wrong
+  guess is never cheaper than using every move.
+- `summarize()` now reports `repeat_per_action` (feedback `repeated` / actions) instead
+  of `repeat_rate_of_answered`, because repeats are no longer answered.
+
+This touches shared environment code that Yash's personB branches build on; rebase them
+and rerun their tests. The saved baseline in `results/baseline-dev-c16-n50/` was produced
+under the old rules and needs a rerun; the Baseline status section below describes that
+old run.
+
 ## TL;DR
 
 - New notebooks 01 (data), 02 (environment checks) and 02b (base-model baseline) sit
@@ -16,7 +39,7 @@ on top of that; nothing on `main` is changed until a PR is merged.
 - New **greedy rollout** option on `TransformersPolicy` (evaluation only; training still
   samples).
 - Conda environment (`environment.yml`) with JupyterLab, pinned to `uv.lock`.
-- 35 tests pass, ruff and mypy clean.
+- 37 tests pass, ruff clean.
 
 ## Files of yours that were edited (please review)
 
@@ -68,8 +91,8 @@ surviving candidates, so:
   The same for named and anonymous variants.
 - `expected_information_gain` = H(before) − [p_yes·H(yes set) + p_no·H(no set)], computed
   from the candidates left before the question. It is the binary entropy of the split:
-  1 bit for an even split, 0 if all candidates agree. It is 0 for guesses, invalid,
-  unsupported and ambiguous actions.
+  1 bit for an even split, 0 if all candidates agree. It is 0 for guesses, repeated,
+  invalid, unsupported and ambiguous actions.
 - The realized drop (`entropy_before − entropy_after`) is also available from the same
   record, for comparison with EIG.
 
@@ -81,7 +104,7 @@ Hand check (test): 8 → 4 → 2 → 1 candidates gives 3, 2, 1, 0 bits.
 
 - Charged moves and the failure charge are exactly `TaskReward`'s, so the arms differ
   only in the information term.
-- Repeated questions (not information-eligible) and guesses earn no bonus.
+- Repeated questions (rejected, not information-eligible) and the guess earn no bonus.
 - Turn it on in `03_train.ipynb`: `REWARD = "eig"`, `INFORMATION_WEIGHT = 0.1`.
 - The values 0.02 and 0.1 now come only from `RunConfig` for `EIGReward`, `summarize()`,
   and notebooks 02 and 02b; the first two have no defaults of their own. The one
@@ -130,6 +153,9 @@ splits; regeneration is deterministic. `games.jsonl` holds the hidden targets: n
 its rows into a prompt.
 
 ## Baseline status
+
+**Predates the rule change above.** These games were played when wrong guesses continued
+and repeats were answered; rerun 02b under the current rules before relying on them.
 
 `02b_baseline_rollouts.ipynb` runs Qwen2.5-1.5B-Instruct greedily through the same
 prompt, Q-ID parser, environment and token protocol as training. Metrics: win rate,
@@ -184,9 +210,9 @@ Paired wins: both 19, named only 14, anonymous only 9, neither 8 (exact McNemar 
 5. **Ownership**: rollouts are Person A's part. The edits to `contracts.py`,
    `environment.py`, `rewards.py`, `models.py`, `config.py` and `train.py` above are the
    minimum needed for entropy, EIG and greedy rollouts; please review them in the PR.
-6. **The move limit is a confounder**: 20 moves ≥ 16 candidates lets brute-force guessing
-   win. Suggestion: set `max_moves` below the candidate count, or use 32 candidates. Team
-   decision; not changed.
+6. **The move limit was a confounder**: with wrong guesses continuing, 20 moves ≥ 16
+   candidates let brute-force guessing win. The one-guess rule removes that route; the
+   move limit itself is unchanged and is still a team decision.
 7. **The EIG reward may pay for stalling**: EIG is the expected gain, not the realized
    one, so its sum over a game is not capped at log2(N). A one-versus-rest question at 16
    candidates earns 0.1 × 0.337 ≈ 0.034, more than the 0.02 move cost, so weak questions

@@ -75,11 +75,14 @@ def test_repeated_and_uninformative_questions_earn_nothing() -> None:
         trace.transitions.append(result.transition)
     first, repeat, unsupported, wrong_guess = trace.transitions
     assert first.expected_information_gain == 1.0
-    assert repeat.expected_information_gain == 0.0 and not repeat.information_eligible
+    assert repeat.feedback == "repeated" and not repeat.information_eligible
+    assert repeat.expected_information_gain == 0.0
+    assert repeat.entropy_after == repeat.entropy_before
     assert unsupported.expected_information_gain == 0.0
-    # Q0 leaves animals 4-7. Wrongly guessing animal-4 removes it: a realized
-    # entropy drop, but no EIG bonus.
-    assert wrong_guess.entropy_after < wrong_guess.entropy_before
+    # Q0 leaves animals 4-7. Guessing animal-4 is wrong and ends the game: no filtering
+    # and no EIG bonus.
+    assert wrong_guess.done and wrong_guess.end_reason == "wrong_guess"
+    assert wrong_guess.entropy_after == wrong_guess.entropy_before
     assert wrong_guess.expected_information_gain == 0.0
     information = EIGReward(move_cost=0.02, weight=0.1).score(trace, game).components["information"]
     assert information == pytest.approx(0.1)

@@ -1,6 +1,8 @@
 """Check the game rules and the public/private boundary with exact traces."""
 
-from contracts import Action, GameSpec, ParseResult, Trajectory
+import pytest
+
+from contracts import Action, GameSpec, ParseResult, Predicate, Trajectory
 from game_environment.environment import TableGameEnvironment
 from parser.deterministic import QuestionIDParser
 from reward_design.rewards import TaskReward
@@ -27,18 +29,46 @@ def test_five_questions_then_explicit_guess(game: GameSpec) -> None:
     assert not hasattr(observation, "remaining")
 
 
-def test_wrong_guess_repeat_and_unsupported_consume_moves(game: GameSpec) -> None:
+def test_repeat_unknown_and_invalid_consume_moves(game: GameSpec) -> None:
     env = TableGameEnvironment()
     observation = env.reset(game)
     parser = QuestionIDParser()
-    for number, action in enumerate(["G0", "Q0", "Q0", "Q99", "bad", "bad"], start=1):
+    feedback = []
+    for number, action in enumerate(["Q0", "Q0", "Q99", "bad", "G99", "Q0"], start=1):
         result = env.step(parser.parse_batch([action], [observation])[0])
         observation = result.observation
+        feedback.append(result.transition.feedback)
         assert result.transition.turn_index == number
-        if number in {1, 3, 4, 5, 6}:
-            assert not result.transition.information_eligible
+        assert result.transition.information_eligible == (number == 1)
+    # A repeat gets no answer and filters nothing.
+    assert feedback == ["yes", "repeated", "unknown", "invalid", "invalid", "repeated"]
+    assert result.transition.surviving_before == result.transition.surviving_after == 16
     assert result.transition.done and not result.transition.success
     assert result.transition.end_reason == "move_limit"
+
+
+def test_wrong_guess_ends_the_game_as_a_loss(game: GameSpec) -> None:
+    env = TableGameEnvironment()
+    observation = env.reset(game)
+    result = env.step(QuestionIDParser().parse_batch(["G0"], [observation])[0])
+    trace = Trajectory(game.game_id, "group", "rollout", transitions=[result.transition])
+    assert result.transition.feedback == "incorrect"
+    assert result.transition.done and not result.transition.success
+    assert result.transition.end_reason == "wrong_guess"
+    assert TaskReward().score(trace, game).total == -0.02 * game.max_moves
+    with pytest.raises(RuntimeError, match="Reset"):
+        env.step(ParseResult("valid", Action(guess_id="animal-31")))
+
+
+def test_negated_question_counts_as_a_repeat(game: GameSpec) -> None:
+    env = TableGameEnvironment()
+    env.reset(game)
+    column = next(iter(next(iter(game.candidates.values()))))
+    first = env.step(ParseResult("valid", Action(Predicate(column, True))))
+    second = env.step(ParseResult("valid", Action(Predicate(column, True, negated=True))))
+    assert first.transition.information_eligible
+    assert second.transition.feedback == "repeated"
+    assert second.transition.expected_information_gain == 0.0
 
 
 def test_failure_charge_does_not_reward_abandonment(game: GameSpec) -> None:
@@ -52,8 +82,6 @@ def test_hidden_target_does_not_change_public_prompt(game: GameSpec) -> None:
 
 
 def test_failed_parser_is_not_a_game_failure(game: GameSpec) -> None:
-    import pytest
-
     env = TableGameEnvironment()
     env.reset(game)
     with pytest.raises(RuntimeError, match="not a game action"):

@@ -1,5 +1,10 @@
 # Baseline: 50 dev games, 16 candidates
 
+> **Rules changed after this run.** These games were played under the old rules: a wrong
+> guess removed one candidate and the game went on, and a repeated question was answered
+> again. Under the current rules each question may be asked once and a game has one guess
+> (correct wins, wrong loses). Rerun `02b_baseline_rollouts.ipynb` before using these numbers.
+
 Greedy rollouts of the untrained base model, before any GRPO. The named and anonymous
 variants play the same 50 games. This is not the final evaluation protocol.
 

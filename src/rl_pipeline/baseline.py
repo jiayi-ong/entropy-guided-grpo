@@ -136,9 +136,9 @@ def summarize(
     Definitions:
         win_rate: games ending in a confirmed correct guess / games.
         mean_charged_moves: moves used when won, max_moves when not (TaskReward's charge).
-        *_per_action: share of all policy actions with that environment feedback.
-        repeat_rate_of_answered: answered questions that were not information-eligible
-            (asked before) / answered questions.
+        *_per_action: share of all policy actions with that environment feedback. A
+            repeated question gets "repeated" feedback and no answer, so it is never
+            an answered question.
         mean_eig_per_answered / mean_entropy_drop_per_answered: bits, over answered
             questions. EIG is the expected drop before the answer; the entropy drop is the
             realized one.
@@ -183,7 +183,7 @@ def summarize(
         "unsupported_per_action": feedback["unknown"] / actions,
         "ambiguous_per_action": feedback["rephrase"] / actions,
         "wrong_guess_per_action": feedback["incorrect"] / actions,
-        "repeat_rate_of_answered": mean([0.0 if t.information_eligible else 1.0 for t in answered]),
+        "repeat_per_action": feedback["repeated"] / actions,
         "mean_eig_per_answered": mean([t.expected_information_gain for t in answered]),
         "mean_entropy_drop_per_answered": mean(
             [t.entropy_before - t.entropy_after for t in answered]

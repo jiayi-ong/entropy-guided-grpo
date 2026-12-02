@@ -9,8 +9,12 @@ smaller implemented slice; checklist items are not claims of completed work.
 2. Player and parser receive the original public table and relevant history.
    Neither receives the target, filtered set, entropy, or rewards.
 3. Each policy action consumes one move; internal parser retries consume none.
-   Correct guesses end games. Wrong guesses continue. Singleton candidate sets
-   still require an explicit guess.
+   Each question may be asked once: a repeat (negation included) gets the feedback
+   "repeated", no answer, and no filtering. A game has one guess of a listed ID: a
+   correct guess wins (end reason correct_guess) and a wrong guess loses
+   (wrong_guess); either ends the game. An unlisted ID is an invalid action, not
+   the guess. Running out of moves without a guess loses (move_limit). Singleton
+   candidate sets still require an explicit guess.
 4. Each GRPO group has G complete games with the same roster, target, order,
    and prompt. State and samples are independent. Infrastructure failures do not
    become losing games or partially accepted groups.

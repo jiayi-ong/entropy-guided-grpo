@@ -14,7 +14,11 @@ class RewardCalculator(ABC):
 
 
 class TaskReward(RewardCalculator):
-    """The shared success/move-cost objective with an empty information term."""
+    """The shared success/move-cost objective with an empty information term.
+
+    A lost game (wrong guess, move limit, or token limit) is charged max_moves, so an
+    early wrong guess is never cheaper than using every move.
+    """
 
     def __init__(self, *, move_cost: float = 0.02) -> None:
         self.move_cost = move_cost
@@ -36,8 +40,9 @@ class EIGReward(RewardCalculator):
     R = 1[success] - move_cost * charged_moves + weight * sum_t EIG_t,
     where EIG_t is the expected entropy reduction (bits) of question t, computed by the
     environment from the candidates left before it was asked. Only information-eligible
-    questions count, so repeated questions earn nothing. Guesses have EIG 0. The move
-    cost and failure charge are exactly TaskReward's, so arms differ only in this term.
+    questions count: a repeated question is rejected by the environment and earns
+    nothing. The single guess has EIG 0. The move cost and failure charge are exactly
+    TaskReward's, so arms differ only in this term.
     """
 
     def __init__(self, *, move_cost: float, weight: float) -> None:

@@ -36,20 +36,21 @@ def test_summary_metrics_follow_their_definitions(game: GameSpec) -> None:
     won = Trajectory(game.game_id, "g", "won")
     won.transitions = [
         transition("yes", 32, 16, 1.0, True),
-        transition("no", 16, 16, 0.0, False),  # Repeated question.
+        transition("repeated", 16, 16, 0.0, False),
         transition("invalid", 16, 16, 0.0, False),
         transition("correct", 16, 16, 0.0, False),
     ]
-    lost = Trajectory("other", "g", "lost", end_reason="move_limit")
-    lost.transitions = [transition("incorrect", 32, 31, 0.0, False)]
+    lost = Trajectory("other", "g", "lost", end_reason="wrong_guess")
+    lost.transitions = [transition("incorrect", 32, 32, 0.0, False)]
     summary = summarize([won, lost], [game, other], move_cost=0.02, information_weight=0.1)
     assert summary["win_rate"] == 0.5
     assert summary["mean_charged_moves"] == (4 + game.max_moves) / 2
     assert summary["actions"] == 5
     assert summary["invalid_per_action"] == pytest.approx(0.2)
-    assert summary["repeat_rate_of_answered"] == 0.5
-    assert summary["mean_eig_per_answered"] == 0.5
-    assert summary["mean_entropy_drop_per_answered"] == 0.5
+    assert summary["repeat_per_action"] == pytest.approx(0.2)
+    assert summary["wrong_guess_per_action"] == pytest.approx(0.2)
+    assert summary["mean_eig_per_answered"] == 1.0
+    assert summary["mean_entropy_drop_per_answered"] == 1.0
     expected_eig_reward = ((1 - 0.02 * 4 + 0.1 * 1.0) + (-0.02 * game.max_moves)) / 2
     assert summary["mean_eig_reward"] == pytest.approx(expected_eig_reward)
 

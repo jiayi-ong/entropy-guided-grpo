@@ -31,7 +31,9 @@ def public_prompt(game: GameSpec, *, free_form: bool = False) -> str:
     )
     return (
         f"Animal deduction game {game.game_id}. You have {game.max_moves} moves.\n"
-        f"{questions}\nGuess using exactly G plus the listed number. A wrong guess uses a move.\n"
+        f"{questions}\nEach question may be asked only once; a repeated question uses a move "
+        "and gets no answer.\nYou get one guess, using exactly G plus the listed number. "
+        "A correct guess wins and a wrong guess loses; either ends the game.\n"
         "Output exactly one action, with no explanation. Feedback will follow between actions.\n"
         f"Public candidate table:\n{rows}\nNext action:\n"
     )
