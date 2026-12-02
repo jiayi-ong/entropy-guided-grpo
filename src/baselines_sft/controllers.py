@@ -131,7 +131,9 @@ class _CatalogController(ABC):
                 if predicate_answer(predicate, observation.candidates[candidate]) == answer
             ]
         else:
-            # A correct guess ends the game, so only "incorrect" can be followed by act.
+            # The shared environment ends the game on any guess, so this branch is not
+            # reached there; it keeps the survivor set right for an environment that
+            # lets play continue after an "incorrect" guess.
             assert feedback == INCORRECT_GUESS_FEEDBACK, f"Unexpected guess feedback {feedback!r}"
             guess_id = self.pending.guess_id
             assert guess_id is not None, "A pending action without a predicate must be a guess"

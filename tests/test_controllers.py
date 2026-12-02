@@ -151,25 +151,26 @@ def duplicate_table() -> GameSpec:
 
 
 def test_indistinguishable_survivors_are_guessed_not_asked(duplicate_table: GameSpec) -> None:
-    """Once only the duplicates survive, both controllers guess; a wrong guess is followed by the twin."""
+    """Once only the duplicates survive, both controllers make their one guess between them."""
     catalog = catalog_from_candidates(duplicate_table.candidates)
-    saw_incorrect_guess = False
+    outcomes: set[bool] = set()
     for controller_class in CONTROLLERS:
         for seed in range(8):
             for target in ("a", "b"):
                 spec = replace(duplicate_table, target_id=target)
                 result = play_controller_game(controller_class(catalog, seed), spec)
-                assert result.success
-                assert result.actual_moves <= 3
-                # Exactly one question separates {a, b} from c; then only guesses remain.
+                # Exactly one question separates {a, b} from c; then the game's one guess.
+                assert result.actual_moves == 2
                 assert result.actions[0].predicate is not None
-                guesses = [a.guess_id for a in result.actions[1:]]
-                assert all(g in ("a", "b") for g in guesses)
-                if len(guesses) == 2:
-                    saw_incorrect_guess = True
-                    assert result.transitions[1].feedback == "incorrect"
-                    assert guesses[0] != guesses[1]
-    assert saw_incorrect_guess
+                guess = result.actions[1].guess_id
+                assert guess in ("a", "b")
+                # A guess ends the game, so the twin can never be tried after a miss.
+                assert result.success == (guess == target)
+                expected_reason = "correct_guess" if result.success else "wrong_guess"
+                assert result.transitions[-1].end_reason == expected_reason
+                outcomes.add(result.success)
+    # The coin flip between twins must sometimes win and sometimes lose across seeds.
+    assert outcomes == {True, False}
 
 
 def test_controller_survivors_match_environment_every_step(game: GameSpec) -> None:
