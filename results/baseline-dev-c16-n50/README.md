@@ -3,7 +3,8 @@
 > **Rules changed after this run.** These games were played under the old rules: a wrong
 > guess removed one candidate and the game went on, and a repeated question was answered
 > again. Under the current rules each question may be asked once and a game has one guess
-> (correct wins, wrong loses). Rerun `02b_baseline_rollouts.ipynb` before using these numbers.
+> (correct wins, wrong loses). The rerun under the
+> current rules is in [`../baseline-dev-c16-n50-onceguess/`](../baseline-dev-c16-n50-onceguess/).
 
 Greedy rollouts of the untrained base model, before any GRPO. The named and anonymous
 variants play the same 50 games. This is not the final evaluation protocol.

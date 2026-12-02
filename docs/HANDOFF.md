@@ -24,8 +24,8 @@ changed (`TableGameEnvironment.step`, prompt in `rl_pipeline/rollout.py`):
 
 This touches shared environment code that Yash's personB branches build on; rebase them
 and rerun their tests. The saved baseline in `results/baseline-dev-c16-n50/` was produced
-under the old rules and needs a rerun; the Baseline status section below describes that
-old run.
+under the old rules; the rerun is in `results/baseline-dev-c16-n50-onceguess/` (see
+Baseline status below).
 
 ## TL;DR
 
@@ -155,7 +155,10 @@ its rows into a prompt.
 ## Baseline status
 
 **Predates the rule change above.** These games were played when wrong guesses continued
-and repeats were answered; rerun 02b under the current rules before relying on them.
+and repeats were answered. The rerun under the current rules, on the same games and model
+revision, is in [results/baseline-dev-c16-n50-onceguess/](../results/baseline-dev-c16-n50-onceguess/):
+win rate 0.06 in both variants (3 of 50, about the 1/16 of a blind guess), mean task
+reward -0.317, and no questions asked. The model guesses on move 1, mostly `G13`.
 
 `02b_baseline_rollouts.ipynb` runs Qwen2.5-1.5B-Instruct greedily through the same
 prompt, Q-ID parser, environment and token protocol as training. Metrics: win rate,
