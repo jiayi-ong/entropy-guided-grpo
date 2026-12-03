@@ -41,12 +41,18 @@ smaller implemented slice; checklist items are not claims of completed work.
 | RewardBreakdown | Scorer | Named components whose sum is the scalar return |
 
 The fixture executes equality predicates. Operator and negation fields make
-future numeric predicates possible without changing the record shape. The API
-validator initially accepts Boolean equality only; widen it and the environment
-together when extending the question language.
+future numeric predicates possible without changing the record shape. The question
+language is the question catalog (`baselines_sft.catalog.question_catalog`): equality
+questions only, one per Boolean attribute plus `legs == k` for each legs value in the
+data. Positive and negative wording of the same question share one canonical form
+(`negated` records the wording). The API validator accepts exactly these questions;
+comparisons such as "more than 4 legs?" are invalid, and a value outside the data is
+unsupported. Widen the catalog, validator and environment together when extending the
+question language.
 
-Raw fixture actions are Q0..Q4 and G0..G31, referring to displayed column and row
-order. Free-form mode accepts one yes/no question; guesses still use G IDs and
+Raw actions are Q-IDs and G-IDs. A Q-ID indexes the question catalog (on the fixture,
+whose attributes are all Boolean, Q0..Q4 match the displayed column order); a G-ID
+indexes the displayed row order (G0..G31 on the fixture). Free-form mode accepts one yes/no question; guesses still use G IDs and
 bypass semantic parsing. Changing this language requires a contract-version
 change and renewed integration tests.
 
