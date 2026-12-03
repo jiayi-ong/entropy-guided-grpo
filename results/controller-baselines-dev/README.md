@@ -12,13 +12,14 @@ comparisons; it is not the final evaluation protocol.
 | Controllers | Greedy-EIG (seed 0); random (seeds 0 to 4) |
 | Catalog | 21 questions (15 Boolean + 6 `legs == k`) |
 | Schema | `s-4b21942276` |
-| Code | `git_commit` `c2f0ac6dbf46dd6c726c25217f48f24ceea501f0` |
+| Code | `git_commit` `958569bb9661ae3d5c344ccaf3b496d298d5bc2b` (`komal` after PRs #3 to #5) |
 | Games provenance | `games_jsonl_sha256` and `manifests_sha256` in `summary.json` (the latter from `data/manifests/uci_zoo/splits.json`) |
 | Notebook | `notebooks/02c_controller_baselines.ipynb` |
 
 `git_commit` is the source commit the notebook ran on. `git_dirty` checks for uncommitted
-changes under `src`, `notebooks` and `tests`; it is true only because the notebook itself
-was not yet committed when it ran. Person D can confirm they use the same games by
+changes under `src`, `notebooks` and `tests`; it is false for this run. The rows were first
+produced before the branch was rebased onto the one-guess rules; rerunning on the merged
+commit above gave byte-identical `rows.jsonl`. Person D can confirm they use the same games by
 comparing the two hashes.
 
 Floats in `summary.json` are rounded to 4 decimals; `rows.jsonl` is raw.

@@ -5,9 +5,18 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class RunConfig:
-    """Notebook-friendly settings. None selects the local tiny policy."""
+    """Notebook-friendly settings. None selects the local tiny policy.
+
+    dataset_path is either a fixture table (.json) or a Zoo manifest (games.jsonl). A
+    manifest also needs profile_audit_path, and uses split, candidate_count and variant to
+    choose its games; game_seed applies only to the fixture.
+    """
 
     dataset_path: str = "tests/fixtures/animals.json"
+    profile_audit_path: str | None = None  # Manifest only: data/processed/<name>/profile_audit.json
+    split: str = "train"  # Manifest only.
+    candidate_count: int = 16  # Manifest only.
+    variant: str = "anonymous"  # Manifest only: "named" or "anonymous".
     model_name: str | None = None
     model_revision: str = "main"
     game_count: int = 8
@@ -38,3 +47,7 @@ class RunConfig:
             raise ValueError("Choose fixture, task, or eig reward.")
         if self.free_form_questions and not self.parser_model:
             raise ValueError("Free-form questions require an API parser model.")
+        if self.dataset_path.endswith(".jsonl") and not self.profile_audit_path:
+            raise ValueError("A manifest dataset_path needs profile_audit_path for its schema.")
+        if self.variant not in {"named", "anonymous"}:
+            raise ValueError("Choose the named or anonymous variant.")

@@ -33,8 +33,8 @@
     "schema_version": "s-4b21942276",
     "games_jsonl_sha256": "e9a386c74e0f526ff0936867f683c13bb0879f42f30e907d314199302f90aa93",
     "manifests_sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b",
-    "git_commit": "c2f0ac6dbf46dd6c726c25217f48f24ceea501f0",
-    "git_dirty": true
+    "git_commit": "958569bb9661ae3d5c344ccaf3b496d298d5bc2b",
+    "git_dirty": false
   },
   "n_rows": 2400,
   "mean": {

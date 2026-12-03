@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from contracts import GameSpec, Trajectory
+from contracts import GameSpec, Predicate, Trajectory
 from integration.artifacts import append_json
 from parser.base import QuestionParser
 from reward_design.rewards import EIGReward, TaskReward
@@ -66,6 +66,7 @@ def run_rollouts(
     max_action_tokens: int,
     max_context_tokens: int,
     max_completion_tokens: int,
+    catalog: list[Predicate] | None = None,
 ) -> list[Trajectory]:
     """Play every game once, in batches, saving raw records as they complete.
 
@@ -83,12 +84,16 @@ def run_rollouts(
         max_action_tokens: Token limit for each action.
         max_context_tokens: Token limit for the prompt plus the transcript.
         max_completion_tokens: Token limit for the transcript (actions and feedback).
+        catalog: The Q-ID parser's question catalog, listed in the prompt so its
+            Q-numbers match the parser's. Required for Zoo games; None only works on
+            all-Boolean tables (the CI fixture).
 
     Returns:
         One trajectory per game, in the order of games.
 
     Raises:
-        ValueError: If a game's initial prompt does not fit in max_context_tokens.
+        ValueError: If a game's initial prompt does not fit in max_context_tokens, or if
+            catalog is None and a game has a non-Boolean attribute.
         RuntimeError: If the parser itself fails.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -107,6 +112,7 @@ def run_rollouts(
             max_context_tokens=max_context_tokens,
             max_completion_tokens=max_completion_tokens,
             turn_log=out_dir / f"{label}-turns.jsonl",
+            catalog=catalog,
         )
         for trace in played:
             append_json(

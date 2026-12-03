@@ -200,10 +200,12 @@ Paired wins: both 19, named only 14, anonymous only 9, neither 8 (exact McNemar 
 1. **Training data**: `03_train` still loads `tests/fixtures/animals.json` via
    `game_environment.fixtures.load_games`. Switching it to the Zoo manifests means
    calling `to_game_spec()` on `games.jsonl` rows in `train.py`. Who makes that change?
-2. **`legs` questions**: the Q-ID language only asks "is <column> true?", so `legs`
-   carries no information. 17 of 200 dev games at 16 candidates stay tied after every
-   question. Fixing it needs numeric comparisons in the question language, parser and
-   environment, which is a contract change.
+2. **`legs` questions (resolved by person B, PR #3)**: the old Q-ID language only asked
+   "is <column> true?", so `legs` carried no information and 17 of 200 dev games at 16
+   candidates stayed tied. Q-IDs now index the question catalog
+   (`baselines_sft.catalog`), which asks `legs == k` for each legs value in the data;
+   0 of 200 dev games stay tied. `public_prompt` still lists the old Q-numbers until
+   person C's prompt change lands, so do not run Q-ID rollouts on Zoo before then.
 3. **Action protocol for real LLMs**: the plain-transcript ID protocol has no stop
    sequence, so actions are cut at `max_action_tokens`. Qwen splits digits, so "Q15" is
    3 tokens; a limit below 3 silently turns Q15 into Q1. The baseline uses 3.
