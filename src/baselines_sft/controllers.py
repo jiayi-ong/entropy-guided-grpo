@@ -14,10 +14,6 @@ from contracts import Action, GameSpec, Observation, ParseResult, Predicate, Sca
 from game_environment.beliefs import expected_information_gain_bits
 from game_environment.environment import TableGameEnvironment
 
-# Move count charged to a game that fails, so failures rank worse than any success
-# (work plan: 20-move limit, so the worst success costs 20 and a failure costs 21).
-FAILURE_PENALIZED_MOVES = 21
-
 # Feedback strings written by TableGameEnvironment into the public history.
 QUESTION_FEEDBACK = {"yes": True, "no": False}
 INCORRECT_GUESS_FEEDBACK = "incorrect"
@@ -250,11 +246,20 @@ class GreedyController(_CatalogController):
 
 @dataclass
 class ControllerGame:
-    """The record of one finished controller game."""
+    """The record of one finished controller game.
+
+    Attributes:
+        game_id: The game's ID.
+        actions: The actions taken, in order.
+        transitions: The environment transitions, one per action.
+        max_moves: The game's move limit, from its `GameSpec`. A failed game is charged
+            one more than this.
+    """
 
     game_id: str
     actions: list[Action]
     transitions: list[Transition]
+    max_moves: int
 
     @property
     def success(self) -> bool:
@@ -276,12 +281,15 @@ class ControllerGame:
 
     @property
     def failure_penalized_moves(self) -> int:
-        """Count moves with a fixed penalty for failed games.
+        """Count moves, charging a failed game one more than the move limit.
+
+        The charge makes a failure rank worse than any success (work plan: with a
+        20-move limit the worst success costs 20 and a failure costs M = 21).
 
         Returns:
-            The actual number of moves on success, FAILURE_PENALIZED_MOVES on failure.
+            The actual number of moves on success, `max_moves + 1` on failure.
         """
-        return self.actual_moves if self.success else FAILURE_PENALIZED_MOVES
+        return self.actual_moves if self.success else self.max_moves + 1
 
 
 def play_controller_game(
@@ -309,4 +317,4 @@ def play_controller_game(
         transitions.append(step.transition)
         observation = step.observation
         if step.transition.done:
-            return ControllerGame(game.game_id, actions, transitions)
+            return ControllerGame(game.game_id, actions, transitions, game.max_moves)

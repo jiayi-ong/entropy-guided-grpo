@@ -9,3 +9,5 @@ All decided by person B on 2026-12-01.
 | D3 | Random controller question pool | Any unasked catalog question, including ones that cannot split the surviving set | A truly random legal questioner |
 | D4 | Shared guess rule for all controllers | One survivor: guess it. One move left: guess a survivor via the controller's seeded RNG. No unasked question splits: guess a survivor at random. Otherwise ask | Only question choice differs between controllers |
 | D5 | Catalog for tables without a Schema (CI fixture) | `catalog_from_candidates` numbers the columns in order, allowed only for all-Boolean tables, raises otherwise; Zoo always uses `question_catalog(schema)` | Keeps fixture Q-IDs unchanged |
+| D6 | Guess written as a sentence ("Is it the frog?", "Is it K?") | Status invalid; guesses must use the listed G-numbers | Guesses use G-numbers, which bypass the parser (work plan), and "invalid" teaches that. Team to confirm (meeting item 11) |
+| D7 | Combined question about more than one attribute ("Does it have hair and lay eggs?") | Status invalid | The game answers one attribute at a time; consistent with comparisons (D2). Team to confirm (meeting item 12) |

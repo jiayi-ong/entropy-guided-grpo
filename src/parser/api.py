@@ -15,23 +15,98 @@ from typing import Any
 
 import httpx
 
-from baselines_sft.catalog import canonical_predicate, catalog_from_candidates
+from baselines_sft.catalog import canonical_predicate, catalog_from_candidates, question_text
 from contracts import Action, Observation, ParseAttempt, ParseResult, Predicate
 from game_environment.dataset import OPS_BY_TYPE
 from integration.artifacts import fingerprint, load_json, write_json
 from parser.base import QuestionParser
 from parser.deterministic import parse_id
 
-PARSER_PROMPT_VERSION = "binary-parser-v1"
+# Bump this whenever the prompt text or its inputs change, so cached replies made with an
+# older prompt are never reused.
+PARSER_PROMPT_VERSION = "equality-parser-v2"
+# Request settings that are frozen with the prompt version.
+PARSER_TEMPERATURE = 0
+PARSER_MAX_OUTPUT_TOKENS = 192
 # Comparisons are recognized but not executable: decision D2, docs/PERSON_B_DECISIONS.md.
 COMPARISON_OPERATORS = frozenset(OPS_BY_TYPE["numeric"]) - {"eq"}
-SYSTEM_PROMPT = """Interpret one yes/no animal question using only the supplied public table.
-Return only JSON: {"status": "valid", "predicate": {"attribute": "attribute_0",
-"operator": "eq", "value": true, "negated": false}}.
-The current simulator supports equality on Boolean attributes only. For concepts
-outside that schema use {"status": "unsupported"}. For unclear meaning use
-{"status": "ambiguous"}. For a question that is not yes/no use {"status": "invalid"}.
-Do not answer the question or choose an animal. Do not invent attributes."""
+# Shown in the prompt instead of a definition nobody supplied, so none is ever invented.
+NO_DEFINITION = "(no definition supplied)"
+PROMPT_RULES = """You turn one player question about an animal into a structured question.
+You see only the public table, never the hidden animal.
+
+Return only JSON in this shape:
+{"status": "valid", "predicate": {"attribute": "hair", "operator": "eq", "value": true,
+"negated": false}}
+
+Rules:
+- Return "valid" only for an exact equality question about a listed attribute, worded
+  positively or negatively. Boolean attributes use the value true. Numeric attributes such
+  as legs use a JSON integer, never true or false.
+- Negative wording sets "negated": true. "Can it not fly?" is airborne true with negated true.
+  "Does it have no legs?" is legs 0 with negated false. "Does it have legs?" means legs 0
+  with negated true, so for that question return exactly:
+  {"status": "valid", "predicate": {"attribute": "legs", "operator": "eq", "value": 0, "negated": true}}
+- A comparison such as "more than 4 legs?" is {"status": "invalid"}, and so is a question
+  that is not yes/no, such as "how many legs?".
+- A concept that is not a listed attribute, such as "is it a mammal?", is
+  {"status": "unsupported"}. Do not invent attributes.
+- A guess written as a sentence, such as "Is it the frog?", is {"status": "invalid"}.
+  Guesses must use the listed G-numbers, which do not go through you.
+- A question that asks about more than one attribute at once, such as "Does it have hair
+  and lay eggs?", is {"status": "invalid"}.
+- A question whose meaning is unclear is {"status": "ambiguous"}.
+- "aquatic" means the animal's habitat (lives in or around water), not whether it can swim.
+- Never answer the question and never choose an animal."""
+
+
+def system_prompt(catalog: list[Predicate], definitions: dict[str, str]) -> str:
+    """Build the parser's system prompt for one question catalog.
+
+    The prompt holds the fixed rules, then each attribute with its definition, then each
+    catalog question with the attribute and value it means.
+
+    Args:
+        catalog: The executable questions, in catalog order. Boolean entries are
+            `Predicate(name, True)`; numeric entries are `Predicate(name, integer)`.
+        definitions: Attribute name to its plain-English definition. An empty mapping
+            means no definitions are available (the CI fixture): each attribute is then
+            listed by name with the text "(no definition supplied)", and no Boolean
+            question sentence is written, because `question_text` needs a definition.
+            Numeric questions do not need one and are still written out.
+
+    Returns:
+        The full system prompt text.
+
+    Raises:
+        ValueError: If `definitions` is not empty but lacks one or more catalog
+            attributes (the message lists them, sorted).
+        ValueError: If `question_text` cannot render a catalog entry.
+    """
+    # Check once up front so the error names every gap, not just the first one hit.
+    missing = sorted({p.attribute for p in catalog} - set(definitions)) if definitions else []
+    if missing:
+        raise ValueError(f"definitions has no entry for catalog attributes: {missing}")
+    # A numeric attribute appears once per value in the catalog but once in this list.
+    attribute_lines: dict[str, str] = {}
+    question_lines: list[str] = []
+    for predicate in catalog:
+        if predicate.attribute not in attribute_lines:
+            definition = definitions[predicate.attribute] if definitions else NO_DEFINITION
+            attribute_lines[predicate.attribute] = f"- {predicate.attribute}: {definition}"
+        is_boolean = type(predicate.value) is bool
+        if definitions or not is_boolean:
+            text = question_text(predicate, definitions)
+        else:
+            text = NO_DEFINITION
+        value = "true" if is_boolean else json.dumps(predicate.value)
+        question_lines.append(f'- {text} -> attribute "{predicate.attribute}", value {value}')
+    return (
+        f"{PROMPT_RULES}\n\nAttributes and what they mean:\n"
+        + "\n".join(attribute_lines.values())
+        + "\n\nQuestions the game can run (match the player's question to one of these):\n"
+        + "\n".join(question_lines)
+    )
 
 
 @dataclass(frozen=True)
@@ -102,7 +177,11 @@ def validate_payload(
         raise ValueError("Negation must be an explicit Boolean.")
     value = item.get("value")
     # bool is a subclass of int, so compare exact types to keep True out of integer legs.
-    is_boolean_attribute = Predicate(attribute, True) in catalog
+    # `Predicate(attribute, True) in catalog` would also match Predicate(attribute, 1),
+    # because True == 1, so the entry's value type is checked explicitly.
+    is_boolean_attribute = any(
+        entry.attribute == attribute and type(entry.value) is bool for entry in catalog
+    )
     if type(value) is not (bool if is_boolean_attribute else int):
         raise ValueError(f"Wrong value type for {attribute}.")
     predicate = canonical_predicate(Predicate(attribute, value, "eq", item["negated"]))
@@ -153,10 +232,45 @@ class ApiQuestionParser(QuestionParser):
         *,
         transport: httpx.BaseTransport | None = None,
         catalog: list[Predicate] | None = None,
+        definitions: dict[str, str] | None = None,
     ) -> None:
+        """Create the parser.
+
+        Args:
+            config: Model, cache, rate, and retry settings.
+            transport: HTTP transport; tests pass a mock, None uses the network.
+            catalog: The executable questions. None means each request builds one Boolean
+                question per column of its own table (all-Boolean tables only).
+            definitions: Attribute name to plain-English definition, shown in the prompt.
+                None is stored as an empty mapping, which makes the prompt say "(no
+                definition supplied)" for every attribute instead of guessing. Required
+                (not None, not empty) whenever `catalog` has a Boolean entry.
+
+        Raises:
+            ValueError: If `catalog` has a Boolean entry but `definitions` is None or
+                empty. Without definitions the prompt cannot write the Boolean question
+                sentences, so it would differ from the audited prompt.
+            ValueError: If `definitions` lacks a catalog attribute (from `system_prompt`).
+        """
+        if (
+            catalog is not None
+            and not definitions
+            and any(type(entry.value) is bool for entry in catalog)
+        ):
+            raise ValueError("pass definitions= with a catalog; the audited prompt includes them")
         self.config = config
         self.transport = transport
         self.catalog = catalog
+        self.definitions: dict[str, str] = {} if definitions is None else definitions
+        # With a fixed catalog the prompt never changes, so build it once.
+        self._prompt = None if catalog is None else system_prompt(catalog, self.definitions)
+        # Part of every cache key, so a changed prompt never reuses an older reply. With no
+        # catalog the prompt is built only after the cache check (a hit must stay cheap), so
+        # the rules text stands in for it: the rules plus the request's own table (already in
+        # the key) and the definitions (in the key) fully determine that prompt.
+        self._prompt_fingerprint = fingerprint(
+            PROMPT_RULES if self._prompt is None else self._prompt
+        )
         self._rate_lock = threading.Lock()
         self._next_request = 0.0
 
@@ -184,7 +298,14 @@ class ApiQuestionParser(QuestionParser):
                 "text": text,
                 "context": context,
                 "model": self.config.model,
+                # The version label is for people; the fingerprint and settings are what
+                # actually separate cache entries.
                 "prompt": PARSER_PROMPT_VERSION,
+                "prompt_fingerprint": self._prompt_fingerprint,
+                "temperature": PARSER_TEMPERATURE,
+                "max_output_tokens": PARSER_MAX_OUTPUT_TOKENS,
+                "catalog": self.catalog,
+                "definitions": self.definitions,
                 "endpoint": self.config.endpoint,
             }
         )
@@ -195,6 +316,10 @@ class ApiQuestionParser(QuestionParser):
         api_key = os.environ.get(self.config.api_key_env)
         if not api_key:
             return ParseResult("failed", message=f"Set {self.config.api_key_env} for API parsing.")
+        # Built only now, so a cache hit never pays for it.
+        prompt = self._prompt or system_prompt(
+            catalog_from_candidates(context.candidates), self.definitions
+        )
         attempts: list[ParseAttempt] = []
         for number in range(1, self.config.max_attempts + 1):
             self._wait_for_rate()
@@ -212,9 +337,9 @@ class ApiQuestionParser(QuestionParser):
                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
                     json={
                         "model": self.config.model,
-                        "max_tokens": 192,
-                        "temperature": 0,
-                        "system": SYSTEM_PROMPT,
+                        "max_tokens": PARSER_MAX_OUTPUT_TOKENS,
+                        "temperature": PARSER_TEMPERATURE,
+                        "system": prompt,
                         "messages": [
                             {
                                 "role": "user",

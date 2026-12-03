@@ -3,13 +3,24 @@
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
 
+from baselines_sft.catalog import question_catalog, question_text
 from contracts import GameSpec, Observation, ParseResult, Predicate
+from game_environment.dataset import Schema, load_dataset, load_spec
 from game_environment.environment import TableGameEnvironment
-from parser.api import ApiParserConfig, ApiQuestionParser, validate_payload
+from parser.api import (
+    PARSER_PROMPT_VERSION,
+    ApiParserConfig,
+    ApiQuestionParser,
+    system_prompt,
+    validate_payload,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("first_response", ["rate_limit", "invalid_schema"])
@@ -179,6 +190,7 @@ def test_cached_false_value_returns_canonical_predicate(
         ApiParserConfig("chosen-model", str(tmp_path), requests_per_minute=1e9),
         transport=httpx.MockTransport(handler),
         catalog=ZOO_CATALOG,
+        definitions={"hair": "has hair", "legs": "number of legs"},
     )
     expected = Predicate("hair", True, negated=True)
     first = parser.parse_batch(["Is it hairless?"], [ZOO_CONTEXT])[0]
@@ -198,6 +210,264 @@ def test_q_id_uses_parser_catalog_without_http(tmp_path: Path) -> None:
         ApiParserConfig("chosen-model", str(tmp_path)),
         transport=httpx.MockTransport(handler),
         catalog=ZOO_CATALOG,
+        definitions={"hair": "has hair", "legs": "number of legs"},
     )
     result = parser.parse_batch(["Q2"], [ZOO_CONTEXT])[0]
     assert result.action is not None and result.action.predicate == ZOO_CATALOG[2]
+
+
+# Prompt v2: definitions and catalog
+
+NO_DEFINITION = "(no definition supplied)"
+
+
+@pytest.fixture(scope="module")
+def zoo_schema() -> Schema:
+    _, schema, _ = load_dataset(load_spec(ROOT / "configs" / "datasets" / "uci_zoo.json"), ROOT)
+    return schema
+
+
+def zoo_definitions(schema: Schema) -> dict[str, str]:
+    return {attribute.name: attribute.definition for attribute in schema.attributes}
+
+
+def sent_requests(
+    tmp_path: Path,
+    parser_kwargs: dict[str, object],
+    context: Observation,
+    text: str = "Can it fly?",
+    answer: dict[str, object] | None = None,
+) -> list[httpx.Request]:
+    """Run one parse against a mock API and return the requests it received."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        reply = {"content": [{"type": "text", "text": json.dumps(answer or payload("legs", 4))}]}
+        return httpx.Response(200, json=reply)
+
+    parser = ApiQuestionParser(
+        ApiParserConfig("chosen-model", str(tmp_path), requests_per_minute=1e9),
+        transport=httpx.MockTransport(handler),
+        **parser_kwargs,  # type: ignore[arg-type]
+    )
+    parser.parse_batch([text], [context])
+    return requests
+
+
+def test_prompt_version_is_v2() -> None:
+    assert PARSER_PROMPT_VERSION == "equality-parser-v2"
+
+
+def test_request_prompt_lists_every_catalog_question_and_definition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, zoo_schema: Schema
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    catalog = question_catalog(zoo_schema)
+    definitions = zoo_definitions(zoo_schema)
+    requests = sent_requests(
+        tmp_path, {"catalog": catalog, "definitions": definitions}, ZOO_CONTEXT
+    )
+    body = json.loads(requests[0].content)
+    assert body["max_tokens"] == 192 and body["temperature"] == 0
+    for predicate in catalog:
+        assert question_text(predicate, definitions) in body["system"]
+    assert definitions["aquatic"] in body["system"]
+    assert body["system"] == system_prompt(catalog, definitions)
+
+
+def test_definitions_change_the_cache_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, zoo_schema: Schema
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    catalog = question_catalog(zoo_schema)
+    definitions = zoo_definitions(zoo_schema)
+    changed = {**definitions, "aquatic": "can swim"}
+    first, second = tmp_path / "a", tmp_path / "b"
+    for directory, chosen in ((first, definitions), (second, changed)):
+        sent_requests(directory, {"catalog": catalog, "definitions": chosen}, ZOO_CONTEXT)
+    # Same cache directory, so a shared key would be a hit instead of a second request.
+    shared = tmp_path / "shared"
+    for chosen in (definitions, changed):
+        sent_requests(shared, {"catalog": catalog, "definitions": chosen}, ZOO_CONTEXT)
+    assert len(list(shared.glob("*.json"))) == 2
+    assert next(first.glob("*.json")).name != next(second.glob("*.json")).name
+
+
+def test_catalog_changes_the_cache_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    for catalog in (ZOO_CATALOG, ZOO_CATALOG[:2]):
+        sent_requests(
+            tmp_path, {"catalog": catalog, "definitions": {"hair": "x", "legs": "y"}}, ZOO_CONTEXT
+        )
+    assert len(list(tmp_path.glob("*.json"))) == 2
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "equality",
+        "negated",
+        "legs",
+        "does it have legs",
+        "more than 4 legs",
+        "how many legs",
+        "invalid",
+        "mammal",
+        "unsupported",
+        "ambiguous",
+        "habitat",
+        "swimming",
+        "never answer",
+        "choose an animal",
+        "integer",
+        "true",
+        "do not invent",
+    ],
+)
+def test_prompt_states_each_rule(zoo_schema: Schema, rule: str) -> None:
+    prompt = system_prompt(question_catalog(zoo_schema), zoo_definitions(zoo_schema)).lower()
+    assert rule in prompt
+
+
+def test_prompt_maps_has_legs_to_negated_zero(zoo_schema: Schema) -> None:
+    prompt = system_prompt(question_catalog(zoo_schema), zoo_definitions(zoo_schema))
+    assert '"attribute": "legs", "operator": "eq", "value": 0, "negated": true' in prompt
+
+
+def test_request_hides_the_target(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, game: GameSpec
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    context = TableGameEnvironment().reset(game)
+    requests = sent_requests(tmp_path, {"definitions": {}}, context)
+    assert "target_id" not in requests[0].content.decode()
+    # Candidate IDs are public and sit in the user message, but the prompt never names the target.
+    assert game.target_id not in json.loads(requests[0].content)["system"]
+
+
+def test_missing_definitions_are_named_not_invented(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, game: GameSpec
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    context = TableGameEnvironment().reset(game)
+    requests = sent_requests(tmp_path, {}, context)
+    system = json.loads(requests[0].content)["system"]
+    columns = list(next(iter(context.candidates.values())))
+    assert system.count(NO_DEFINITION) >= len(columns)
+    assert all(column in system for column in columns)
+
+
+def test_prompt_rejects_sentence_guesses(zoo_schema: Schema) -> None:
+    prompt = system_prompt(question_catalog(zoo_schema), zoo_definitions(zoo_schema))
+    assert 'such as "Is it the frog?", is {"status": "invalid"}' in prompt
+    assert "G-numbers" in prompt
+
+
+def test_prompt_rejects_combined_questions(zoo_schema: Schema) -> None:
+    prompt = system_prompt(question_catalog(zoo_schema), zoo_definitions(zoo_schema))
+    assert "more than one attribute at once" in prompt
+    assert "Does it have hair" in prompt
+
+
+def test_missing_definitions_name_every_gap(zoo_schema: Schema) -> None:
+    catalog = question_catalog(zoo_schema)
+    partial = {k: v for k, v in zoo_definitions(zoo_schema).items() if k not in ("tail", "fins")}
+    with pytest.raises(ValueError, match=r"\['fins', 'tail'\]"):
+        system_prompt(catalog, partial)
+    with pytest.raises(ValueError, match="fins"):
+        ApiQuestionParser(ApiParserConfig("m", "unused"), catalog=catalog, definitions=partial)
+
+
+def test_cache_hit_does_not_build_the_prompt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, game: GameSpec
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    context = TableGameEnvironment().reset(game)
+    reply = {"content": [{"type": "text", "text": json.dumps(payload("attribute_0", True))}]}
+    parser = ApiQuestionParser(
+        ApiParserConfig("chosen-model", str(tmp_path), requests_per_minute=1e9),
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json=reply)),
+    )
+    parser.parse_batch(["Does it have attribute zero?"], [context])
+    built: list[int] = []
+    real = system_prompt
+
+    def counting(*args: Any) -> str:
+        built.append(1)
+        return real(*args)
+
+    monkeypatch.setattr("parser.api.system_prompt", counting)
+    again = parser.parse_batch(["Does it have attribute zero?"], [context])[0]
+    assert again.cache_hit and built == []
+
+
+# Final-review fixes: definitions required, prompt in the cache key, exact Boolean check
+
+
+def test_catalog_with_boolean_entry_requires_definitions() -> None:
+    with pytest.raises(ValueError, match="pass definitions= with a catalog"):
+        ApiQuestionParser(ApiParserConfig("m", "unused"), catalog=ZOO_CATALOG)
+
+
+def test_catalog_with_definitions_is_accepted() -> None:
+    ApiQuestionParser(
+        ApiParserConfig("m", "unused"),
+        catalog=ZOO_CATALOG,
+        definitions={"hair": "has hair", "legs": "number of legs"},
+    )
+
+
+def test_no_catalog_and_no_definitions_still_works() -> None:
+    ApiQuestionParser(ApiParserConfig("m", "unused"))
+
+
+@pytest.mark.parametrize("with_catalog", [True, False])
+def test_prompt_rules_text_changes_the_cache_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, game: GameSpec, with_catalog: bool
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    if with_catalog:
+        context = ZOO_CONTEXT
+        kwargs: dict[str, object] = {
+            "catalog": ZOO_CATALOG,
+            "definitions": {"hair": "x", "legs": "y"},
+        }
+    else:
+        context = TableGameEnvironment().reset(game)
+        kwargs = {}
+    # One shared cache directory: a shared key would be a hit, leaving a single file.
+    answer = payload("legs", 4) if with_catalog else payload("attribute_0", True)
+    sent_requests(tmp_path, kwargs, context, answer=answer)
+    monkeypatch.setattr("parser.api.PROMPT_RULES", "Different rules text.")
+    sent_requests(tmp_path, kwargs, context, answer=answer)
+    assert len(list(tmp_path.glob("*.json"))) == 2
+
+
+@pytest.mark.parametrize("constant", ["PARSER_TEMPERATURE", "PARSER_MAX_OUTPUT_TOKENS"])
+def test_request_settings_change_the_cache_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, constant: str
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    kwargs: dict[str, object] = {
+        "catalog": ZOO_CATALOG,
+        "definitions": {"hair": "x", "legs": "y"},
+    }
+    sent_requests(tmp_path, kwargs, ZOO_CONTEXT)
+    monkeypatch.setattr(f"parser.api.{constant}", 1)
+    sent_requests(tmp_path, kwargs, ZOO_CONTEXT)
+    assert len(list(tmp_path.glob("*.json"))) == 2
+
+
+def test_numeric_value_one_is_not_confused_with_true() -> None:
+    catalog = [Predicate("legs", 0), Predicate("legs", 1), Predicate("hair", True)]
+    context = Observation(
+        "legs-one",
+        {"c0": {"hair": True, "legs": 1}, "c1": {"hair": False, "legs": 0}},
+        (),
+        5,
+    )
+    result = validate_payload(payload("legs", 1), context, catalog)
+    assert result.action is not None and result.action.predicate == Predicate("legs", 1)
+    with pytest.raises(ValueError):
+        validate_payload(payload("legs", True), context, catalog)
