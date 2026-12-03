@@ -159,7 +159,8 @@ def test_same_game_in_every_variant_has_same_target_profile(built: Path) -> None
     assert isinstance(target_rows["named"]["legs"], int)
     # The real name must not leak into the anonymous prompt.
     named_target = specs["named"].target_id
-    assert named_target not in public_prompt(specs["anonymous"]).split()
+    prompt = public_prompt(specs["anonymous"], catalog=question_catalog(schema))
+    assert named_target not in prompt.split()
 
 
 def test_zoo_game_runs_in_shared_environment(built: Path) -> None:
