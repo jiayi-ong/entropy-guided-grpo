@@ -9,8 +9,12 @@ smaller implemented slice; checklist items are not claims of completed work.
 2. Player and parser receive the original public table and relevant history.
    Neither receives the target, filtered set, entropy, or rewards.
 3. Each policy action consumes one move; internal parser retries consume none.
-   Correct guesses end games. Wrong guesses continue. Singleton candidate sets
-   still require an explicit guess.
+   Each question may be asked once: a repeat (negation included) gets the feedback
+   "repeated", no answer, and no filtering. A game has one guess of a listed ID: a
+   correct guess wins (end reason correct_guess) and a wrong guess loses
+   (wrong_guess); either ends the game. An unlisted ID is an invalid action, not
+   the guess. Running out of moves without a guess loses (move_limit). Singleton
+   candidate sets still require an explicit guess.
 4. Each GRPO group has G complete games with the same roster, target, order,
    and prompt. State and samples are independent. Infrastructure failures do not
    become losing games or partially accepted groups.
@@ -31,18 +35,24 @@ smaller implemented slice; checklist items are not claims of completed work.
 | Observation | Environment | Public roster, normalized action/answer history, remaining moves |
 | Predicate / Action | Parser | Exactly one question predicate or guess |
 | ParseResult / ParseAttempt | Parser | Final interpretation and individual API attempts |
-| Transition / StepResult | Environment | Public observation separated from private evidence |
+| Transition / StepResult | Environment | Public observation separated from private evidence, including entropy before/after (log2 of surviving count) and each question's expected information gain |
 | GeneratedTurn | Policy backend | Exact sampled IDs and aligned behavior log probabilities |
 | Trajectory | Driver | Complete game, token mask, and transition evidence |
 | RewardBreakdown | Scorer | Named components whose sum is the scalar return |
 
 The fixture executes equality predicates. Operator and negation fields make
-future numeric predicates possible without changing the record shape. The API
-validator initially accepts Boolean equality only; widen it and the environment
-together when extending the question language.
+future numeric predicates possible without changing the record shape. The question
+language is the question catalog (`baselines_sft.catalog.question_catalog`): equality
+questions only, one per Boolean attribute plus `legs == k` for each legs value in the
+data. Positive and negative wording of the same question share one canonical form
+(`negated` records the wording). The API validator accepts exactly these questions;
+comparisons such as "more than 4 legs?" are invalid, and a value outside the data is
+unsupported. Widen the catalog, validator and environment together when extending the
+question language.
 
-Raw fixture actions are Q0..Q4 and G0..G31, referring to displayed column and row
-order. Free-form mode accepts one yes/no question; guesses still use G IDs and
+Raw actions are Q-IDs and G-IDs. A Q-ID indexes the question catalog (on the fixture,
+whose attributes are all Boolean, Q0..Q4 match the displayed column order); a G-ID
+indexes the displayed row order (G0..G31 on the fixture). Free-form mode accepts one yes/no question; guesses still use G IDs and
 bypass semantic parsing. Changing this language requires a contract-version
 change and renewed integration tests.
 

@@ -6,7 +6,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from contracts import GameSpec, Observation, Trajectory
+from baselines_sft.catalog import catalog_from_candidates
+from contracts import GameSpec, Observation, Predicate, Trajectory
 from game_environment.environment import GameEnvironment, TableGameEnvironment
 from integration.artifacts import append_json
 from parser.base import QuestionParser
@@ -15,23 +16,66 @@ from rl_pipeline.models import PolicyBackend
 TRANSCRIPT_VERSION = "plain-transcript-v1"
 
 
-def public_prompt(game: GameSpec, *, free_form: bool = False) -> str:
-    """Render the original table. The target and surviving set are never rendered."""
+def _question_label(predicate: Predicate) -> str:
+    """Short prompt wording for one catalog question, mirroring the table's key=value cells."""
+    if type(predicate.value) is bool:
+        return f"is {predicate.attribute} {str(predicate.value).lower()}?"
+    return f"is {predicate.attribute} {predicate.value}?"
+
+
+def public_prompt(
+    game: GameSpec,
+    *,
+    free_form: bool = False,
+    catalog: list[Predicate] | None = None,
+    definitions: dict[str, str] | None = None,
+) -> str:
+    """Render the original table. The target and surviving set are never rendered.
+
+    In Q-ID mode the question list is the question catalog, so Qi in the prompt is the
+    same question the Q-ID parser reads for Qi. In free-form mode no Q-IDs are listed.
+
+    Args:
+        game: The game to render.
+        free_form: Ask for one free-text question instead of a Q-ID.
+        catalog: Q-ID mode only. The parser's question catalog. None builds it from the
+            table, which only works when every attribute is Boolean (the CI fixture).
+        definitions: Free-form mode only. Attribute name to plain-English definition,
+            shown so the model knows what each column means. None shows no definitions.
+
+    Returns:
+        The prompt text.
+
+    Raises:
+        ValueError: If catalog is None and the table has a non-Boolean attribute, or if
+            definitions is given but misses one of the table's columns.
+    """
     columns = list(next(iter(game.candidates.values())))
-    questions = (
-        "Ask one yes/no question."
-        if free_form
-        else (
-            "Questions: " + "; ".join(f"Q{i}=is {column} true?" for i, column in enumerate(columns))
+    if free_form:
+        questions = "Ask one yes/no question."
+        if definitions is not None:
+            missing = [column for column in columns if column not in definitions]
+            if missing:
+                raise ValueError(f"No definition for attribute(s) {missing}")
+            questions += "\nAttributes: " + "; ".join(
+                f"{column}: {definitions[column]}" for column in columns
+            )
+    else:
+        # Building the catalog from the table fails fast on numeric columns, so a Zoo
+        # prompt can never silently list Q-numbers that the parser reads differently.
+        listed = catalog if catalog is not None else catalog_from_candidates(game.candidates)
+        questions = "Questions: " + "; ".join(
+            f"Q{i}={_question_label(predicate)}" for i, predicate in enumerate(listed)
         )
-    )
     rows = "\n".join(
         f"G{i} {name} " + " ".join(f"{key}={value}" for key, value in attributes.items())
         for i, (name, attributes) in enumerate(game.candidates.items())
     )
     return (
         f"Animal deduction game {game.game_id}. You have {game.max_moves} moves.\n"
-        f"{questions}\nGuess using exactly G plus the listed number. A wrong guess uses a move.\n"
+        f"{questions}\nEach question may be asked only once; a repeated question uses a move "
+        "and gets no answer.\nYou get one guess, using exactly G plus the listed number. "
+        "A correct guess wins and a wrong guess loses; either ends the game.\n"
         "Output exactly one action, with no explanation. Feedback will follow between actions.\n"
         f"Public candidate table:\n{rows}\nNext action:\n"
     )
@@ -50,6 +94,8 @@ def play_games(
     max_completion_tokens: int,
     turn_log: Path,
     free_form: bool = False,
+    catalog: list[Predicate] | None = None,
+    definitions: dict[str, str] | None = None,
     environment_factory: Callable[[], GameEnvironment] = TableGameEnvironment,
 ) -> list[Trajectory]:
     """Play a batch of independent games; evaluation may pass one game per group.
@@ -57,6 +103,8 @@ def play_games(
     Exact token prefixes grow by appending generated IDs and encoded feedback.
     No text decoding/re-encoding can silently rewrite earlier policy tokens.
     Completed history is flushed to disk; only the current batch stays in RAM.
+    catalog and definitions are passed to public_prompt; give the Q-ID parser the same
+    catalog so the prompt's Q-numbers are the parser's.
     """
     if not (len(games) == len(group_ids) == len(rollout_ids)):
         raise ValueError("Each game needs a group and rollout ID.")
@@ -70,7 +118,8 @@ def play_games(
             group,
             rollout,
             prompt_ids=tokenizer.encode(
-                public_prompt(game, free_form=free_form), add_special_tokens=False
+                public_prompt(game, free_form=free_form, catalog=catalog, definitions=definitions),
+                add_special_tokens=False,
             ),
         )
         for game, group, rollout in zip(games, group_ids, rollout_ids, strict=True)

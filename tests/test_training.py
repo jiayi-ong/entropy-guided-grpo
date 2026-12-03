@@ -11,9 +11,9 @@ from datasets import Dataset
 from safetensors.torch import load_file
 from trl import GRPOConfig
 
-from contracts import GameSpec, RewardBreakdown
+from contracts import GameSpec, Observation, ParseResult, RewardBreakdown
 from integration.artifacts import latest_checkpoint
-from parser.deterministic import QuestionIDParser
+from parser.base import QuestionParser
 from reward_design.rewards import FixtureReward
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_inference_policy, load_training_policy
@@ -24,6 +24,17 @@ from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
 def run_config() -> RunConfig:
     return RunConfig(dataset_path=str(Path(__file__).parent / "fixtures/animals.json"), max_moves=3)
+
+
+class UnsupportedParser(QuestionParser):
+    """Treat every action as unsupported, so each game runs to the move limit.
+
+    The tiny vocabulary is mostly G tokens, and a guess ends the game, so with the real
+    parser most rollouts would end after one action and receive no environment tokens.
+    """
+
+    def parse_batch(self, texts: list[str], contexts: list[Observation]) -> list[ParseResult]:
+        return [ParseResult("unsupported") for _ in texts]
 
 
 def test_native_grpo_masks_environment_tokens(
@@ -39,7 +50,7 @@ def test_native_grpo_masks_environment_tokens(
     prompt = public_prompt(game)
     trainer = GameGRPOTrainer(
         games_by_prompt={prompt: game},
-        parser=QuestionIDParser(),
+        parser=UnsupportedParser(),
         scorer=FixtureReward(),
         run=run,
         model=model,

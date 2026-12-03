@@ -7,6 +7,11 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
+from baselines_sft.catalog import question_catalog
+from contracts import GameSpec, Predicate
+from game_environment.fixtures import load_games
+from game_environment.manifests import load_manifest, to_game_spec
+from game_environment.profiles import load_audit
 from integration.artifacts import (
     configure_logging,
     fingerprint,
@@ -16,6 +21,51 @@ from integration.artifacts import (
     write_json,
 )
 from rl_pipeline.config import RunConfig
+
+
+def load_training_games(
+    run: RunConfig,
+) -> tuple[list[GameSpec], list[Predicate] | None, dict[str, str] | None]:
+    """Load the training games and the question language that goes with them.
+
+    A fixture table (.json) has no schema, so it returns no catalog and no definitions,
+    and everything behaves as before. A Zoo manifest (games.jsonl) returns the first
+    game_count games of the chosen split and candidate count, in manifest order (the
+    manifest is already shuffled), plus the schema's catalog and attribute definitions.
+
+    Args:
+        run: Run settings; see RunConfig for the manifest-only fields.
+
+    Returns:
+        The games, the question catalog (None for a fixture), and attribute name to
+        definition (None for a fixture).
+
+    Raises:
+        ValueError: If the manifest has fewer than game_count games for the split and
+            candidate count, or if the manifest and audit schema versions differ.
+    """
+    path = Path(run.dataset_path)
+    if path.suffix != ".jsonl":
+        games = load_games(path, seed=run.game_seed, count=run.game_count, max_moves=run.max_moves)
+        return games, None, None
+    assert run.profile_audit_path is not None, "RunConfig checks this for manifests"
+    profiles, schema = load_audit(Path(run.profile_audit_path))
+    rows = [
+        game
+        for game in load_manifest(path)
+        if game["split"] == run.split and game["candidate_count"] == run.candidate_count
+    ]
+    if len(rows) < run.game_count:
+        raise ValueError(
+            f"Asked for {run.game_count} {run.split} games with {run.candidate_count} "
+            f"candidates, but the manifest has only {len(rows)}."
+        )
+    games = [
+        to_game_spec(row, profiles, schema, variant=run.variant, max_moves=run.max_moves)
+        for row in rows[: run.game_count]
+    ]
+    definitions = {attribute.name: attribute.definition for attribute in schema.attributes}
+    return games, question_catalog(schema), definitions
 
 
 def default_trainer_options(output_dir: str) -> dict[str, Any]:
@@ -99,10 +149,9 @@ def train_worker(
     from datasets import Dataset
     from trl import GRPOConfig
 
-    from game_environment.fixtures import load_games
     from parser.api import ApiParserConfig, ApiQuestionParser
     from parser.deterministic import QuestionIDParser
-    from reward_design.rewards import FixtureReward, TaskReward
+    from reward_design.rewards import EIGReward, FixtureReward, TaskReward
     from rl_pipeline.models import create_tiny_assets, load_training_policy
     from rl_pipeline.rollout import TRANSCRIPT_VERSION, public_prompt
     from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
@@ -119,12 +168,7 @@ def train_worker(
         torch.set_num_threads(1)
     set_seed(options["seed"])
     args = GRPOConfig(**options)
-    games = load_games(
-        Path(run.dataset_path),
-        seed=run.game_seed,
-        count=run.game_count,
-        max_moves=run.max_moves,
-    )
+    games, catalog, definitions = load_training_games(run)
     identity_options = {k: v for k, v in options.items() if k not in {"output_dir", "logging_dir"}}
     identity_run = {k: v for k, v in asdict(run).items() if k not in {"backup_dir", "hub_repo"}}
     source_root = Path(__file__).resolve().parents[1]
@@ -207,7 +251,9 @@ def train_worker(
         )
         write_json(root / "games.json", games)
     state.wait_for_everyone()
-    parser: Any = QuestionIDParser()
+    # The parser, the prompts below and the trainer's rollouts share one catalog, so a
+    # Q-number means the same question everywhere (None on the fixture: column order).
+    parser: Any = QuestionIDParser(catalog)
     if run.parser_model:
         if run.parser_concurrency < state.num_processes:
             raise ValueError("Shared API concurrency must allow at least one request per worker.")
@@ -218,9 +264,21 @@ def train_worker(
                 max_concurrency=run.parser_concurrency // state.num_processes,
                 requests_per_minute=run.parser_requests_per_minute / state.num_processes,
                 max_attempts=run.parser_max_attempts,
-            )
+            ),
+            catalog=catalog,
+            definitions=definitions,
         )
-    mapping = {public_prompt(game, free_form=run.free_form_questions): game for game in games}
+    mapping = {
+        public_prompt(
+            game, free_form=run.free_form_questions, catalog=catalog, definitions=definitions
+        ): game
+        for game in games
+    }
+    scorers = {
+        "fixture": FixtureReward(),
+        "task": TaskReward(move_cost=run.move_cost),
+        "eig": EIGReward(move_cost=run.move_cost, weight=run.information_weight),
+    }
     trainer = GameGRPOTrainer(
         model=model,
         processing_class=tokenizer,
@@ -228,8 +286,10 @@ def train_worker(
         train_dataset=Dataset.from_dict({"prompt": list(mapping)}),
         games_by_prompt=mapping,
         parser=parser,
-        scorer=FixtureReward() if run.reward == "fixture" else TaskReward(move_cost=run.move_cost),
+        scorer=scorers[run.reward],
         run=run,
+        catalog=catalog,
+        definitions=definitions,
     )
     trainer.add_callback(RunCallback(trainer))
     # Native trainer construction seeds model setup; offset only the later sampling stream.

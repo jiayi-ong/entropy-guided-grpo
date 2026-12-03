@@ -1,0 +1,9 @@
+{"id": "example-001", "question": "Does it have fur?", "expected_status": "valid", "expected_predicate": {"attribute": "hair", "value": true, "operator": "eq", "negated": false}, "category": "paraphrase", "author": "guide-example", "reviewer": null}
+{"id": "example-002", "question": "Is it hairless?", "expected_status": "valid", "expected_predicate": {"attribute": "hair", "value": true, "operator": "eq", "negated": true}, "category": "negation", "author": "guide-example", "reviewer": null}
+{"id": "example-003", "question": "Does it have legs?", "expected_status": "valid", "expected_predicate": {"attribute": "legs", "value": 0, "operator": "eq", "negated": true}, "category": "legs", "author": "guide-example", "reviewer": null}
+{"id": "example-004", "question": "Does it have more than 4 legs?", "expected_status": "invalid", "expected_predicate": null, "category": "comparison", "author": "guide-example", "reviewer": null}
+{"id": "example-005", "question": "Is it a mammal?", "expected_status": "unsupported", "expected_predicate": null, "category": "unsupported", "author": "guide-example", "reviewer": null}
+{"id": "example-006", "question": "Is it big?", "expected_status": "ambiguous", "expected_predicate": null, "category": "ambiguous", "author": "guide-example", "reviewer": null}
+{"id": "example-007", "question": "How many legs does it have?", "expected_status": "invalid", "expected_predicate": null, "category": "not-yes-no", "author": "guide-example", "reviewer": null}
+{"id": "example-008", "question": "Is it the frog?", "expected_status": "invalid", "expected_predicate": null, "category": "guess-like", "author": "guide-example", "reviewer": null}
+{"id": "example-009", "question": "Does it have hair and lay eggs?", "expected_status": "invalid", "expected_predicate": null, "category": "combined", "author": "guide-example", "reviewer": null}
