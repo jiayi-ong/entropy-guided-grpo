@@ -11,15 +11,20 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import httpx
 
+from baselines_sft.catalog import canonical_predicate, catalog_from_candidates
 from contracts import Action, Observation, ParseAttempt, ParseResult, Predicate
+from game_environment.dataset import OPS_BY_TYPE
 from integration.artifacts import fingerprint, load_json, write_json
 from parser.base import QuestionParser
 from parser.deterministic import parse_id
 
 PARSER_PROMPT_VERSION = "binary-parser-v1"
+# Comparisons are recognized but not executable: decision D2, docs/PERSON_B_DECISIONS.md.
+COMPARISON_OPERATORS = frozenset(OPS_BY_TYPE["numeric"]) - {"eq"}
 SYSTEM_PROMPT = """Interpret one yes/no animal question using only the supplied public table.
 Return only JSON: {"status": "valid", "predicate": {"attribute": "attribute_0",
 "operator": "eq", "value": true, "negated": false}}.
@@ -51,8 +56,28 @@ class ApiParserConfig:
             raise ValueError("Request rate and timeout must be positive.")
 
 
-def validate_payload(payload: object, context: Observation) -> ParseResult:
-    """Validate model output. Unsupported input differs from malformed output."""
+def validate_payload(
+    payload: object, context: Observation, catalog: list[Predicate] | None = None
+) -> ParseResult:
+    """Validate model output. Unsupported input differs from malformed output.
+
+    Args:
+        payload: The decoded JSON from the model.
+        context: The public table the question refers to.
+        catalog: The executable questions. None means one Boolean question per column,
+            which `catalog_from_candidates` allows only for all-Boolean tables.
+
+    Returns:
+        A ParseResult. Comparison operators give "invalid" (decision D2). A well-formed
+        value that is not in the catalog (for example legs == 3) gives "unsupported".
+        A valid result always holds the canonical form (`eq False` becomes `eq True`
+        with the negation flipped).
+
+    Raises:
+        ValueError: If the payload is malformed, so the caller can retry.
+    """
+    if catalog is None:
+        catalog = catalog_from_candidates(context.candidates)
     if not isinstance(payload, dict):
         raise ValueError("The parser response must be a JSON object.")
     status = payload.get("status")
@@ -61,28 +86,77 @@ def validate_payload(payload: object, context: Observation) -> ParseResult:
     if status != "valid" or not isinstance(payload.get("predicate"), dict):
         raise ValueError("Missing status or predicate.")
     item = payload["predicate"]
+    operator = item.get("operator")
+    if operator in COMPARISON_OPERATORS:
+        return ParseResult(
+            "invalid", message="Comparison questions are not allowed; ask about an exact value."
+        )
+    if operator != "eq":
+        raise ValueError("Only equality questions are executable.")
     attribute = item.get("attribute")
     if not isinstance(attribute, str) or any(
         attribute not in row for row in context.candidates.values()
     ):
         raise ValueError("The parser invented an attribute.")
-    if item.get("operator") != "eq" or type(item.get("value")) is not bool:
-        raise ValueError("The fixture accepts Boolean equality only.")
     if type(item.get("negated")) is not bool:
         raise ValueError("Negation must be an explicit Boolean.")
-    return ParseResult(
-        "valid", Action(predicate=Predicate(attribute, item["value"], "eq", item["negated"]))
-    )
+    value = item.get("value")
+    # bool is a subclass of int, so compare exact types to keep True out of integer legs.
+    is_boolean_attribute = Predicate(attribute, True) in catalog
+    if type(value) is not (bool if is_boolean_attribute else int):
+        raise ValueError(f"Wrong value type for {attribute}.")
+    predicate = canonical_predicate(Predicate(attribute, value, "eq", item["negated"]))
+    if not any(
+        (predicate.attribute, predicate.value) == (entry.attribute, entry.value)
+        and type(predicate.value) is type(entry.value)
+        for entry in catalog
+    ):
+        return ParseResult(
+            "unsupported", message=f"{attribute} == {value} is not a catalog question."
+        )
+    return ParseResult("valid", Action(predicate=predicate))
+
+
+def canonical_payload(payload: dict[str, Any], result: ParseResult) -> dict[str, Any]:
+    """Return the payload to cache: a valid answer is stored in canonical form.
+
+    Args:
+        payload: The JSON object the API returned, already decoded.
+        result: The outcome of validating that payload.
+
+    Returns:
+        The original payload if the result is not a valid action with a predicate.
+        Otherwise a new payload with status "valid" and the validated predicate
+        (attribute, operator, value, negated), so equivalent answers share one cache
+        entry.
+    """
+    if result.action is None or result.action.predicate is None:
+        return payload
+    predicate = result.action.predicate
+    return {
+        "status": "valid",
+        "predicate": {
+            "attribute": predicate.attribute,
+            "operator": predicate.operator,
+            "value": predicate.value,
+            "negated": predicate.negated,
+        },
+    }
 
 
 class ApiQuestionParser(QuestionParser):
     """Concurrent HTTP parsing with bounded retries and a persistent semantic cache."""
 
     def __init__(
-        self, config: ApiParserConfig, *, transport: httpx.BaseTransport | None = None
+        self,
+        config: ApiParserConfig,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        catalog: list[Predicate] | None = None,
     ) -> None:
         self.config = config
         self.transport = transport
+        self.catalog = catalog
         self._rate_lock = threading.Lock()
         self._next_request = 0.0
 
@@ -102,7 +176,7 @@ class ApiQuestionParser(QuestionParser):
                 return list(executor.map(lambda pair: self._parse_one(client, *pair), pairs))
 
     def _parse_one(self, client: httpx.Client, text: str, context: Observation) -> ParseResult:
-        direct = parse_id(text, context)
+        direct = parse_id(text, context, self.catalog)
         if direct is not None:
             return direct
         key = fingerprint(
@@ -116,7 +190,7 @@ class ApiQuestionParser(QuestionParser):
         )
         cache = Path(self.config.cache_dir) / f"{key}.json"
         if cache.exists():
-            result = validate_payload(load_json(cache), context)
+            result = validate_payload(load_json(cache), context, self.catalog)
             return replace(result, cache_hit=True)
         api_key = os.environ.get(self.config.api_key_env)
         if not api_key:
@@ -186,7 +260,7 @@ class ApiQuestionParser(QuestionParser):
                     output_tokens = int(usage.get("output_tokens", 0))
                     content = "".join(item.get("text", "") for item in body["content"])
                     payload = json.loads(content)
-                    result = validate_payload(payload, context)
+                    result = validate_payload(payload, context, self.catalog)
                     attempts.append(
                         ParseAttempt(
                             number,
@@ -202,7 +276,7 @@ class ApiQuestionParser(QuestionParser):
                     # A cache file is complete before another process may read it.
                     cache.parent.mkdir(parents=True, exist_ok=True)
                     with self._rate_lock:
-                        write_json(cache, payload)
+                        write_json(cache, canonical_payload(payload, result))
                     return replace(result, attempts=tuple(attempts))
             except httpx.TransportError as error:
                 code, retry = type(error).__name__, True
