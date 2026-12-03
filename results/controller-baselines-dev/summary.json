@@ -1,0 +1,264 @@
+{
+  "config": {
+    "dataset": "uci_zoo",
+    "split": "dev",
+    "variant": "anonymous",
+    "candidate_counts": [
+      16,
+      32
+    ],
+    "games_per_size": {
+      "16": 200,
+      "32": 200
+    },
+    "max_moves": 20,
+    "failure_penalized_moves_on_failure": 21,
+    "greedy_seeds": [
+      0
+    ],
+    "random_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "success_at": [
+      5,
+      8,
+      12,
+      20
+    ],
+    "catalog_size": 21,
+    "schema_version": "s-4b21942276",
+    "games_jsonl_sha256": "e9a386c74e0f526ff0936867f683c13bb0879f42f30e907d314199302f90aa93",
+    "manifests_sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b",
+    "git_commit": "c2f0ac6dbf46dd6c726c25217f48f24ceea501f0",
+    "git_dirty": true
+  },
+  "n_rows": 2400,
+  "mean": {
+    "greedy-c16": {
+      "success@5": 0.935,
+      "success@8": 1.0,
+      "success@12": 1.0,
+      "success@20": 1.0,
+      "mean_M": 5.03,
+      "mean_actual_moves_all_games": 5.03,
+      "mean_repeats": 0.0
+    },
+    "greedy-c32": {
+      "success@5": 0.055,
+      "success@8": 1.0,
+      "success@12": 1.0,
+      "success@20": 1.0,
+      "mean_M": 6.055,
+      "mean_actual_moves_all_games": 6.055,
+      "mean_repeats": 0.0
+    },
+    "random-c16": {
+      "success@5": 0.131,
+      "success@8": 0.393,
+      "success@12": 0.673,
+      "success@20": 0.982,
+      "mean_M": 10.679,
+      "mean_actual_moves_all_games": 10.661,
+      "mean_repeats": 0.0
+    },
+    "random-c32": {
+      "success@5": 0.068,
+      "success@8": 0.213,
+      "success@12": 0.502,
+      "success@20": 0.962,
+      "mean_M": 12.864,
+      "mean_actual_moves_all_games": 12.826,
+      "mean_repeats": 0.0
+    }
+  },
+  "random_min_across_seeds": {
+    "random-c16": {
+      "success@5": 0.115,
+      "success@8": 0.365,
+      "success@12": 0.64,
+      "success@20": 0.965,
+      "mean_M": 10.165,
+      "mean_actual_moves_all_games": 10.155,
+      "mean_repeats": 0.0
+    },
+    "random-c32": {
+      "success@5": 0.045,
+      "success@8": 0.17,
+      "success@12": 0.46,
+      "success@20": 0.95,
+      "mean_M": 12.49,
+      "mean_actual_moves_all_games": 12.465,
+      "mean_repeats": 0.0
+    }
+  },
+  "random_max_across_seeds": {
+    "random-c16": {
+      "success@5": 0.145,
+      "success@8": 0.435,
+      "success@12": 0.72,
+      "success@20": 0.995,
+      "mean_M": 10.885,
+      "mean_actual_moves_all_games": 10.88,
+      "mean_repeats": 0.0
+    },
+    "random-c32": {
+      "success@5": 0.09,
+      "success@8": 0.235,
+      "success@12": 0.55,
+      "success@20": 0.975,
+      "mean_M": 13.34,
+      "mean_actual_moves_all_games": 13.295,
+      "mean_repeats": 0.0
+    }
+  },
+  "per_seed": [
+    {
+      "controller": "greedy",
+      "candidate_count": 16,
+      "seed": 0,
+      "success@5": 0.935,
+      "success@8": 1.0,
+      "success@12": 1.0,
+      "success@20": 1.0,
+      "mean_M": 5.03,
+      "mean_actual_moves_all_games": 5.03,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "greedy",
+      "candidate_count": 32,
+      "seed": 0,
+      "success@5": 0.055,
+      "success@8": 1.0,
+      "success@12": 1.0,
+      "success@20": 1.0,
+      "mean_M": 6.055,
+      "mean_actual_moves_all_games": 6.055,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 16,
+      "seed": 0,
+      "success@5": 0.125,
+      "success@8": 0.395,
+      "success@12": 0.645,
+      "success@20": 0.985,
+      "mean_M": 10.85,
+      "mean_actual_moves_all_games": 10.835,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 16,
+      "seed": 1,
+      "success@5": 0.115,
+      "success@8": 0.365,
+      "success@12": 0.675,
+      "success@20": 0.975,
+      "mean_M": 10.8,
+      "mean_actual_moves_all_games": 10.775,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 16,
+      "seed": 2,
+      "success@5": 0.13,
+      "success@8": 0.395,
+      "success@12": 0.64,
+      "success@20": 0.995,
+      "mean_M": 10.885,
+      "mean_actual_moves_all_games": 10.88,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 16,
+      "seed": 3,
+      "success@5": 0.14,
+      "success@8": 0.435,
+      "success@12": 0.72,
+      "success@20": 0.99,
+      "mean_M": 10.165,
+      "mean_actual_moves_all_games": 10.155,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 16,
+      "seed": 4,
+      "success@5": 0.145,
+      "success@8": 0.375,
+      "success@12": 0.685,
+      "success@20": 0.965,
+      "mean_M": 10.695,
+      "mean_actual_moves_all_games": 10.66,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 32,
+      "seed": 0,
+      "success@5": 0.075,
+      "success@8": 0.235,
+      "success@12": 0.525,
+      "success@20": 0.975,
+      "mean_M": 12.49,
+      "mean_actual_moves_all_games": 12.465,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 32,
+      "seed": 1,
+      "success@5": 0.05,
+      "success@8": 0.17,
+      "success@12": 0.46,
+      "success@20": 0.955,
+      "mean_M": 13.34,
+      "mean_actual_moves_all_games": 13.295,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 32,
+      "seed": 2,
+      "success@5": 0.045,
+      "success@8": 0.225,
+      "success@12": 0.48,
+      "success@20": 0.95,
+      "mean_M": 13.06,
+      "mean_actual_moves_all_games": 13.01,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 32,
+      "seed": 3,
+      "success@5": 0.09,
+      "success@8": 0.23,
+      "success@12": 0.495,
+      "success@20": 0.96,
+      "mean_M": 12.75,
+      "mean_actual_moves_all_games": 12.71,
+      "mean_repeats": 0.0
+    },
+    {
+      "controller": "random",
+      "candidate_count": 32,
+      "seed": 4,
+      "success@5": 0.08,
+      "success@8": 0.205,
+      "success@12": 0.55,
+      "success@20": 0.97,
+      "mean_M": 12.68,
+      "mean_actual_moves_all_games": 12.65,
+      "mean_repeats": 0.0
+    }
+  ]
+}
