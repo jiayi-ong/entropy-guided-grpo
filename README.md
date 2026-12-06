@@ -45,7 +45,7 @@ describes what is implemented now.
 | `notebooks/` | Runnable steps, in order 01 to 07 (see `notebooks/README.md`). Logic stays in `src/`. |
 | `configs/` | Dataset specifications, such as `configs/datasets/uci_zoo.json`. |
 | `data/` | Raw Zoo data with its provenance, and the parser audit guide and examples. `01_data` writes the processed tables and game manifests here. |
-| `results/` | Saved baseline runs with their raw records. |
+| `results/` | Saved baseline and parser-audit runs with their raw records. |
 | `docs/` | Shared contracts, decisions, the validation record and hand-off notes. |
 | `tests/` | The pytest suite that CI runs. |
 | `.env.example` | Template for the local `.env` file that holds the parser's API key. |
@@ -154,12 +154,13 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
   model runs so far used it.
 - `ApiQuestionParser` (`api.py`) maps a free-form yes/no question onto the catalog
   through the Anthropic Messages API. It validates the reply, retries within limits,
-  caches results and records every API attempt. It has been tested only with mocked
-  HTTP and has not made a live request yet. The intended model is Claude Haiku 5.5. It
-  sends no temperature, because Claude 4.7 and later models reject one, and turns thinking
-  off so the short JSON reply fits the 192-token limit. Models whose thinking cannot be
-  turned off, such as Claude Opus 5.5, reject the request. A reply cut off at the limit or
-  declined by the model is recorded under its own error code and not retried.
+  caches results and records every API attempt. Its first live run, the dev audit in
+  `results/parser-audit-dev/`, failed gate G1 with 65% accuracy (05 explains why). The
+  intended model is Claude Haiku 5.5. It sends no temperature, because Claude 4.7 and
+  later models reject one, and turns thinking off so the short JSON reply fits the
+  192-token limit. Models whose thinking cannot be turned off, such as Claude Opus 5.5,
+  reject the request. A reply cut off at the limit or declined by the model is recorded
+  under its own error code and not retried.
 - `audit.py` loads human-labelled questions and scores the API parser against them for
   gate G1. Run by `05_parser_audit`, which reads the API key from `.env`.
 - Parser decisions are recorded in docs/PERSON_B_DECISIONS.md.
@@ -217,8 +218,8 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
   the real environment, and the replay must match the logged moves.
 - Charts, interactive browsers, and static views that need no widgets, for games and
   parser results. Used by notebooks 02 to 05.
-- New. The game views have run on the saved baseline and controller runs; the
-  parser-audit views have run only on synthetic records so far.
+- New. The game views have run on the saved baseline and controller runs, and the
+  parser-audit views on the dev audit in `results/parser-audit-dev/`.
 
 ### Not yet mature
 

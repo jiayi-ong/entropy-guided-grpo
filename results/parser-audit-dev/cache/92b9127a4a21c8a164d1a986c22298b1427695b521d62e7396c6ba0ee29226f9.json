@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "backbone",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "predator",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}
