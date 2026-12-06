@@ -1,0 +1,118 @@
+"""Greedy evaluation play and per-game summaries, on games scripted through ReplayPolicy."""
+
+import math
+from pathlib import Path
+from typing import Any
+
+import pytest
+from transformers import AutoModelForCausalLM
+
+from baselines_sft.catalog import catalog_from_candidates
+from baselines_sft.controllers import GreedyController, play_controller_game, predicate_answer
+from baselines_sft.demos import ReplayPolicy, action_text
+from contracts import GameSpec, Trajectory
+from game_environment.fixtures import load_games
+from parser.deterministic import QuestionIDParser
+from rl_pipeline.evaluation import failure_cause, game_summary, play_eval_games
+from rl_pipeline.rollout import play_games
+
+
+def scripted(game: GameSpec, script: list[str], tokenizer: Any, tmp_path: Path) -> Trajectory:
+    catalog = catalog_from_candidates(game.candidates)
+    (trace,) = play_games(
+        [game], ReplayPolicy(tokenizer, script), QuestionIDParser(catalog), tokenizer,
+        group_ids=["g"], rollout_ids=["g-0"], max_action_tokens=2, max_context_tokens=2048,
+        max_completion_tokens=1024, turn_log=tmp_path / "turns.jsonl", catalog=catalog,
+    )  # fmt: skip
+    return trace
+
+
+def split_after_q0(game: GameSpec) -> tuple[list[str], list[str]]:
+    """Candidates that agree and disagree with the target on question Q0."""
+    question = catalog_from_candidates(game.candidates)[0]
+    target = predicate_answer(question, game.candidates[game.target_id])
+    agree = [c for c, row in game.candidates.items() if predicate_answer(question, row) == target]
+    disagree = [c for c in game.candidates if c not in agree]
+    return agree, disagree
+
+
+def g_text(game: GameSpec, candidate: str) -> str:
+    return f"G{list(game.candidates).index(candidate)}"
+
+
+def test_summary_of_a_scripted_win(game: GameSpec, tokenizer: Any, tmp_path: Path) -> None:
+    catalog = catalog_from_candidates(game.candidates)
+    played = play_controller_game(GreedyController(catalog, 0), game)
+    assert played.success
+    script = [action_text(action, game, catalog) for action in played.actions]
+    summary = game_summary(
+        scripted(game, script, tokenizer, tmp_path), game, eos_token_id=tokenizer.eos_token_id
+    )
+    assert summary["success"] and summary["failure_cause"] is None
+    assert summary["M"] == summary["actual_moves"] == len(script)
+    assert summary["stop_rate"] == 1.0 and summary["valid_rate"] == 1.0
+    assert summary["n_repeats"] == summary["n_invalid"] == 0
+    assert summary["mean_question_eig"] > 0
+    assert len(summary["moves"]) == len(script)
+    assert set(summary["moves"][0]) == {"action", "status", "before", "after", "eig"}
+
+
+def test_failure_cause_ruled_out_guess(game: GameSpec, tokenizer: Any, tmp_path: Path) -> None:
+    _, disagree = split_after_q0(game)
+    trace = scripted(game, ["Q0", g_text(game, disagree[0])], tokenizer, tmp_path)
+    assert failure_cause(trace, game) == "ruled_out_guess"
+
+
+def test_failure_cause_early_guess(game: GameSpec, tokenizer: Any, tmp_path: Path) -> None:
+    agree, _ = split_after_q0(game)
+    wrong = next(c for c in agree if c != game.target_id)
+    trace = scripted(game, ["Q0", g_text(game, wrong)], tokenizer, tmp_path)
+    assert failure_cause(trace, game) == "early_guess"
+
+
+def test_failure_cause_move_limit(game: GameSpec, tokenizer: Any, tmp_path: Path) -> None:
+    trace = scripted(game, ["Q0"] * game.max_moves, tokenizer, tmp_path)
+    assert failure_cause(trace, game) == "move_limit"
+    summary = game_summary(trace, game, eos_token_id=tokenizer.eos_token_id)
+    assert summary["M"] == game.max_moves + 1
+    assert summary["n_repeats"] == game.max_moves - 1
+
+
+def test_mean_question_eig_is_nan_without_questions(
+    game: GameSpec, tokenizer: Any, tmp_path: Path
+) -> None:
+    trace = scripted(game, [g_text(game, game.target_id)], tokenizer, tmp_path)
+    assert math.isnan(game_summary(trace, game, eos_token_id=0)["mean_question_eig"])
+
+
+def test_stop_rate_counts_actions_without_eos(
+    game: GameSpec, tokenizer: Any, tmp_path: Path
+) -> None:
+    trace = scripted(game, ["Q0", "Q1", "Q2", "Q2", "Q3", "Q4"], tokenizer, tmp_path)
+    trace.turns[0]["generated"]["token_ids"] = trace.turns[0]["generated"]["token_ids"][:-1]  # type: ignore[index]
+    summary = game_summary(trace, game, eos_token_id=tokenizer.eos_token_id)
+    assert summary["stop_rate"] == pytest.approx(5 / 6)
+
+
+def test_play_eval_games_is_deterministic(assets: Path, tokenizer: Any, tmp_path: Path) -> None:
+    model = AutoModelForCausalLM.from_pretrained(assets)
+    games = load_games(Path("tests/fixtures/animals.json"), seed=1, count=3, max_moves=4)
+    catalog = catalog_from_candidates(games[0].candidates)
+    runs = [
+        play_eval_games(
+            model,
+            tokenizer,
+            games,
+            QuestionIDParser(catalog),
+            catalog=catalog,
+            max_action_tokens=2,
+            max_context_tokens=2048,
+            max_completion_tokens=512,
+            turn_log=tmp_path / f"turns-{i}.jsonl",
+            batch_size=2,
+            label="dev",
+        )  # fmt: skip
+        for i in range(2)
+    ]
+    assert [t.action_texts for t in runs[0]] == [t.action_texts for t in runs[1]]
+    assert [t.group_id for t in runs[0]] == [f"dev-{g.game_id}" for g in games]
