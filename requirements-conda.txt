@@ -42,7 +42,13 @@ colorama==0.4.6 ; sys_platform == 'win32'
     #   pytest
     #   tqdm
 comm==0.2.3
-    # via ipykernel
+    # via
+    #   ipykernel
+    #   ipywidgets
+contourpy==1.4.0
+    # via matplotlib
+cycler==0.12.1
+    # via matplotlib
 datasets==5.0.1
     # via trl
 debugpy==1.8.22
@@ -61,6 +67,8 @@ filelock==4.3.2
     #   huggingface-hub
     #   torch
     #   transformers
+fonttools==4.69.1
+    # via matplotlib
 frozenlist==1.8.0
     # via
     #   aiohttp
@@ -99,9 +107,12 @@ iniconfig==2.3.1
     # via pytest
 ipykernel==7.4.0
 ipython==9.19.1
-    # via ipykernel
+    # via
+    #   ipykernel
+    #   ipywidgets
 ipython-pygments-lexers==1.1.1
     # via ipython
+ipywidgets==8.1.9
 jedi==0.20.1
     # via ipython
 jinja2==3.1.6
@@ -117,12 +128,17 @@ jupyter-core==5.9.1
     #   ipykernel
     #   jupyter-client
     #   nbformat
+jupyterlab-widgets==3.0.17
+    # via ipywidgets
+kiwisolver==1.5.1
+    # via matplotlib
 markdown==3.11.4
     # via tensorboard
 markupsafe==3.0.4
     # via
     #   jinja2
     #   werkzeug
+matplotlib==3.11.2
 matplotlib-inline==0.2.2
     # via
     #   ipykernel
@@ -146,8 +162,10 @@ networkx==3.7
 numpy==2.5.5
     # via
     #   accelerate
+    #   contourpy
     #   datasets
     #   entropy-guided-grpo
+    #   matplotlib
     #   pandas
     #   peft
     #   tensorboard
@@ -158,13 +176,16 @@ packaging==26.4
     #   datasets
     #   huggingface-hub
     #   ipykernel
+    #   matplotlib
     #   peft
     #   pytest
     #   tensorboard
     #   transformers
     #   trl
 pandas==3.1.1
-    # via datasets
+    # via
+    #   datasets
+    #   entropy-guided-grpo
 parso==0.8.7
     # via jedi
 pathspec==1.1.1
@@ -174,7 +195,9 @@ peft==0.17.1
 pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
     # via ipython
 pillow==13.0.0
-    # via tensorboard
+    # via
+    #   matplotlib
+    #   tensorboard
 platformdirs==4.14.9
     # via jupyter-core
 pluggy==1.7.0
@@ -205,10 +228,13 @@ pygments==2.21.0
     #   ipython
     #   ipython-pygments-lexers
     #   pytest
+pyparsing==3.3.3
+    # via matplotlib
 pytest==8.4.2
 python-dateutil==4.0.0
     # via
     #   jupyter-client
+    #   matplotlib
     #   pandas
 pyyaml==6.0.4
     # via
@@ -281,6 +307,7 @@ traitlets==5.16.1
     # via
     #   ipykernel
     #   ipython
+    #   ipywidgets
     #   jupyter-client
     #   jupyter-core
     #   matplotlib-inline
@@ -313,6 +340,8 @@ wcwidth==0.9.5
     # via prompt-toolkit
 werkzeug==3.1.9
     # via tensorboard
+widgetsnbextension==4.0.16
+    # via ipywidgets
 xxhash==4.1.0
     # via datasets
 yarl==1.25.1

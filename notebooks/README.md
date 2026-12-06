@@ -34,3 +34,49 @@ Then run `jupyter lab` (or open a notebook in VS Code) and choose the kernel
 `conda env update -f environment.yml --prune`.
 
 The uv setup in the top-level README still works and installs the same versions.
+
+## Troubleshooting (Windows)
+
+### `ModuleNotFoundError` for a project package
+
+`ModuleNotFoundError: No module named 'game_environment'` (or any other package
+in `src/`) means the notebook is running on a kernel that is not the project
+environment. The notebooks import the project as an installed package, so they
+only work on the project kernel. On Windows, if the `entropy-guided-grpo` kernel
+is not registered, the editor can fall back to a system Python. That Python may
+have `ipykernel`, but it does not have this project installed.
+
+To fix it with uv, run these commands from the repository root in PowerShell:
+
+```powershell
+uv sync --locked --extra cpu --group dev --group notebook
+uv run --locked --extra cpu python -m ipykernel install --user --name entropy-guided-grpo --display-name "Python 3.12 (entropy-guided-grpo)"
+```
+
+Then choose the kernel "Python 3.12 (entropy-guided-grpo)". In VS Code, run
+*Developer: Reload Window* first if the kernel is not listed. To check which
+Python a kernel uses, run `import sys; print(sys.executable)` in a cell. With
+the uv setup, the path should end in `.venv\Scripts\python.exe`.
+
+`pyproject.toml` makes `notebook` a default uv group, so later `uv sync` runs
+keep `ipykernel` installed. If you sync with `--no-default-groups` or
+`--only-group`, `ipykernel` is removed and the kernel fails with
+`No module named ipykernel_launcher`.
+
+### `PermissionError(13)` on the first Hugging Face download
+
+If `03_baseline_rollouts.ipynb` fails while loading the model with
+`ConnectionError: (ProtocolError('Connection aborted.', PermissionError(13, 'Permission denied')), ...)`,
+the network is usually fine. Run this in a notebook cell:
+
+```python
+import os; print(os.environ.get("SSLKEYLOGFILE"))
+```
+
+If it prints a path, that is the cause. When the `SSLKEYLOGFILE` environment
+variable is set, the HTTP library (urllib3) tries to write TLS keys to that
+file. If Python cannot open the file, every HTTPS request fails before it is
+sent. The variable usually comes from VS Code being opened from a browser (for
+example through a `vscode://` link): VS Code and its kernels then inherit the
+browser's environment. To fix it, close every VS Code window and reopen VS Code
+from the Start menu or taskbar. The cell above should then print `None`.

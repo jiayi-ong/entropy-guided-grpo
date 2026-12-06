@@ -31,7 +31,9 @@ subprocess.check_call([sys.executable, "-m", "pip", "install", "uv==0.13.9"])
 requirements = Path("/tmp/grpo-locked-requirements.txt")
 subprocess.check_call([
     sys.executable, "-m", "uv", "export", "--locked", "--extra", EXTRA,
-    "--no-dev", "--no-emit-project", "--no-hashes", "-o", str(requirements),
+    # --no-group notebook: keep the hosted runtime's own ipykernel and Jupyter packages.
+    "--no-dev", "--no-group", "notebook", "--no-emit-project", "--no-hashes",
+    "-o", str(requirements),
 ])
 wheel_index = "https://download.pytorch.org/whl/cu126" if EXTRA == "cuda" else (
     "https://download.pytorch.org/whl/cpu"
