@@ -153,7 +153,7 @@ def train_worker(
     from parser.deterministic import QuestionIDParser
     from reward_design.rewards import EIGReward, FixtureReward, TaskReward
     from rl_pipeline.models import create_tiny_assets, load_training_policy
-    from rl_pipeline.rollout import TRANSCRIPT_VERSION, public_prompt
+    from rl_pipeline.rollout import TRANSCRIPT_VERSION, render_prompt
     from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
     options = dict(trainer_options)
@@ -268,9 +268,15 @@ def train_worker(
             catalog=catalog,
             definitions=definitions,
         )
+    # The dataset's prompt strings are only lookup keys for the games: rollouts rebuild
+    # the exact prompt token IDs themselves (play_games), so TRL never tokenizes them.
     mapping = {
-        public_prompt(
-            game, free_form=run.free_form_questions, catalog=catalog, definitions=definitions
+        render_prompt(
+            game,
+            tokenizer,
+            free_form=run.free_form_questions,
+            catalog=catalog,
+            definitions=definitions,
         ): game
         for game in games
     }

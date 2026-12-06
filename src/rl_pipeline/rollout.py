@@ -239,11 +239,20 @@ def play_games(
     Exact token prefixes grow by appending generated IDs and encoded feedback.
     No text decoding/re-encoding can silently rewrite earlier policy tokens.
     Completed history is flushed to disk; only the current batch stays in RAM.
-    catalog and definitions are passed to public_prompt; give the Q-ID parser the same
+    catalog and definitions are passed to render_prompt; give the Q-ID parser the same
     catalog so the prompt's Q-numbers are the parser's.
+
+    In Q-ID mode the transcript is the chat template's rendering of the conversation. The
+    end-of-turn token <|im_end|> is part of the action: when the policy writes it, it is
+    sampled and trained (mask 1). When the policy stops at the action-token cap without
+    it, the environment closes the turn by appending <|im_end|> with mask 0 before the
+    feedback turn. Nothing is appended after a game's final move.
     """
     if not (len(games) == len(group_ids) == len(rollout_ids)):
         raise ValueError("Each game needs a group and rollout ID.")
+    chat = not free_form
+    if chat:
+        check_chat_template(tokenizer)
     environments = [environment_factory() for _ in games]
     observations: list[Observation] = [
         env.reset(game) for env, game in zip(environments, games, strict=True)
@@ -254,7 +263,13 @@ def play_games(
             group,
             rollout,
             prompt_ids=tokenizer.encode(
-                public_prompt(game, free_form=free_form, catalog=catalog, definitions=definitions),
+                render_prompt(
+                    game,
+                    tokenizer,
+                    free_form=free_form,
+                    catalog=catalog,
+                    definitions=definitions,
+                ),
                 add_special_tokens=False,
             ),
         )
@@ -327,9 +342,19 @@ def play_games(
             append_json(turn_log, record)
             trace.turns.append(record)
             if not step.transition.done:
-                feedback = tokenizer.encode(
-                    f"\nEnvironment: {step.transition.feedback}. "
-                    f"Moves remaining: {step.observation.moves_remaining}.\nNext action:\n",
+                # Close the action turn if the policy did not, so the transcript stays
+                # exactly the chat template's rendering of the conversation.
+                closing = (
+                    [tokenizer.eos_token_id]
+                    if chat and turn.token_ids[-1] != tokenizer.eos_token_id
+                    else []
+                )
+                feedback = closing + tokenizer.encode(
+                    feedback_text(
+                        step.transition.feedback,
+                        step.observation.moves_remaining,
+                        chat=chat,
+                    ),
                     add_special_tokens=False,
                 )
                 room = min(
