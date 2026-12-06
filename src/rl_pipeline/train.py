@@ -233,12 +233,27 @@ def build_trainer(
         definitions: Attribute definitions shown in free-form prompts.
         parser: From `build_parser`.
         scorer: From `build_scorer`.
+
+    Raises:
+        ValueError: If a token limit is below the worst-case game (check_token_limits).
     """
     from datasets import Dataset
 
-    from rl_pipeline.rollout import render_prompt
+    from rl_pipeline.rollout import check_token_limits, render_prompt
     from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
+    # train_worker checks this too, before it writes the run's files; notebooks build the
+    # trainer directly, so the check also lives here.
+    check_token_limits(
+        games,
+        tokenizer,
+        max_action_tokens=run.max_action_tokens,
+        max_context_tokens=run.max_context_tokens,
+        max_completion_tokens=args.max_completion_length,
+        free_form=run.free_form_questions,
+        catalog=catalog,
+        definitions=definitions,
+    )
     # The dataset's prompt strings are only lookup keys for the games: rollouts rebuild
     # the exact prompt token IDs themselves (play_games), so TRL never tokenizes them.
     mapping = {

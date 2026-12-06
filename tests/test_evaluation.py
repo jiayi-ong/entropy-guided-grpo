@@ -1,5 +1,6 @@
 """Greedy evaluation play and per-game summaries, on games scripted through ReplayPolicy."""
 
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -10,11 +11,12 @@ from transformers import AutoModelForCausalLM
 from baselines_sft.catalog import catalog_from_candidates
 from baselines_sft.controllers import GreedyController, play_controller_game, predicate_answer
 from baselines_sft.demos import ReplayPolicy, action_text
-from contracts import GameSpec, Trajectory
+from contracts import GameSpec, Predicate, Trajectory
 from game_environment.fixtures import load_games
 from parser.deterministic import QuestionIDParser
 from rl_pipeline.evaluation import failure_cause, game_summary, play_eval_games
-from rl_pipeline.rollout import play_games
+from rl_pipeline.models import TransformersPolicy
+from rl_pipeline.rollout import check_token_limits, play_games
 
 
 def scripted(game: GameSpec, script: list[str], tokenizer: Any, tmp_path: Path) -> Trajectory:
@@ -116,3 +118,68 @@ def test_play_eval_games_is_deterministic(assets: Path, tokenizer: Any, tmp_path
     ]
     assert [t.action_texts for t in runs[0]] == [t.action_texts for t in runs[1]]
     assert [t.group_id for t in runs[0]] == [f"dev-{g.game_id}" for g in games]
+
+
+def eval_setup(assets: Path) -> tuple[Any, list[GameSpec], list[Predicate]]:
+    model = AutoModelForCausalLM.from_pretrained(assets)
+    games = load_games(Path("tests/fixtures/animals.json"), seed=1, count=3, max_moves=4)
+    return model, games, catalog_from_candidates(games[0].candidates)
+
+
+def test_play_eval_games_refuses_a_completion_limit_below_the_worst_case(
+    assets: Path, tokenizer: Any, tmp_path: Path
+) -> None:
+    model, games, catalog = eval_setup(assets)
+    worst_completion, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=2, max_context_tokens=2048,
+        max_completion_tokens=2048, catalog=catalog,
+    )  # fmt: skip
+    with pytest.raises(ValueError, match="completion limit"):
+        play_eval_games(
+            model, tokenizer, games, QuestionIDParser(catalog), catalog=catalog,
+            max_action_tokens=2, max_context_tokens=2048,
+            max_completion_tokens=worst_completion - 1, turn_log=tmp_path / "turns.jsonl",
+            batch_size=2, label="dev",
+        )  # fmt: skip
+
+
+def test_play_eval_games_reads_each_token_once(
+    assets: Path, tokenizer: Any, tmp_path: Path
+) -> None:
+    """Evaluation keeps each game's cache across moves, as training rollouts do.
+
+    The model reads every token of a game once, except the last sampled token, which is
+    never fed back because the game has ended.
+    """
+    model, games, catalog = eval_setup(assets)
+    log = tmp_path / "turns.jsonl"
+    traces = play_eval_games(
+        model, tokenizer, games, QuestionIDParser(catalog), catalog=catalog,
+        max_action_tokens=2, max_context_tokens=2048, max_completion_tokens=512,
+        turn_log=log, batch_size=2, label="dev",
+    )  # fmt: skip
+    records = [json.loads(line) for line in log.read_text().splitlines()]
+    waves = [record for record in records if record.get("event") == "rollout_wave"]
+    read = sum(wave["fed_tokens"] - wave["blank_tokens"] for wave in waves)
+    last_sampled = [max(i for i, m in enumerate(t.policy_mask) if m == 1) for t in traces]
+    assert read == sum(
+        len(t.prompt_ids) + last for t, last in zip(traces, last_sampled, strict=True)
+    )
+
+
+def test_play_eval_games_matches_the_reference_greedy_driver(
+    assets: Path, tokenizer: Any, tmp_path: Path
+) -> None:
+    model, games, catalog = eval_setup(assets)
+    limits = {"max_action_tokens": 2, "max_context_tokens": 2048, "max_completion_tokens": 512}
+    cached = play_eval_games(
+        model, tokenizer, games, QuestionIDParser(catalog), catalog=catalog,
+        turn_log=tmp_path / "a.jsonl", batch_size=2, label="dev", **limits,
+    )  # fmt: skip
+    groups = [f"dev-{game.game_id}" for game in games]
+    reference = play_games(
+        games, TransformersPolicy(model, tokenizer, greedy=True), QuestionIDParser(catalog),
+        tokenizer, group_ids=groups, rollout_ids=[f"{g}-0" for g in groups],
+        turn_log=tmp_path / "b.jsonl", catalog=catalog, **limits,
+    )  # fmt: skip
+    assert [t.completion_ids for t in cached] == [t.completion_ids for t in reference]

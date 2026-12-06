@@ -26,6 +26,7 @@ from reward_design.rewards import (
 )
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_training_policy
+from rl_pipeline.rollout import check_token_limits
 from rl_pipeline.train import (
     build_scorer,
     build_trainer,
@@ -104,6 +105,28 @@ def test_shuffled_arm_permutes_information_within_groups(tmp_path: Path, assets:
         before[original["information"]] += 1
     assert all(after == before for after, before in by_group.values())
     assert any(len(before) > 1 for _, before in by_group.values()), "Nothing to permute."
+
+
+def test_build_trainer_refuses_a_completion_limit_below_the_worst_case(
+    tmp_path: Path, assets: Path
+) -> None:
+    run = RunConfig(dataset_path=FIXTURE, max_moves=3)
+    model, tokenizer = load_training_policy(run, assets, dtype=torch.float32)
+    games, catalog, definitions = load_training_games(run)
+    worst_completion, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=run.max_action_tokens,
+        max_context_tokens=run.max_context_tokens, max_completion_tokens=10**6, catalog=catalog,
+    )  # fmt: skip
+    options = {
+        **default_trainer_options(str(tmp_path)),
+        "max_completion_length": worst_completion - 1,
+    }
+    with pytest.raises(ValueError, match="completion limit"):
+        build_trainer(
+            run, GRPOConfig(**options), model=model, tokenizer=tokenizer, games=games,
+            catalog=catalog, definitions=definitions, parser=TextHashParser(),
+            scorer=build_scorer(run),
+        )  # fmt: skip
 
 
 def test_start_adapter_is_merged_and_is_the_reference(tmp_path: Path, assets: Path) -> None:

@@ -12,8 +12,8 @@ from typing import Any
 
 from contracts import GameSpec, Predicate, Trajectory
 from parser.base import QuestionParser
-from rl_pipeline.models import TransformersPolicy
-from rl_pipeline.rollout import play_games
+from rl_pipeline.models import CachedTransformersPolicy
+from rl_pipeline.rollout import check_token_limits, play_games
 from visualization.rollout_tables import model_moves, replay_survivors
 
 
@@ -48,8 +48,21 @@ def play_eval_games(
 
     Returns:
         One trajectory per game, in the order of games.
+
+    Raises:
+        ValueError: If a token limit is below the worst-case game (check_token_limits).
     """
-    policy = TransformersPolicy(model, tokenizer, greedy=True)
+    check_token_limits(
+        games,
+        tokenizer,
+        max_action_tokens=max_action_tokens,
+        max_context_tokens=max_context_tokens,
+        max_completion_tokens=max_completion_tokens,
+        catalog=catalog,
+    )
+    # The cached driver is the one training samples with, so evaluation reads each token
+    # once and plays exactly as the trainer's driver would with greedy decoding.
+    policy = CachedTransformersPolicy(model, tokenizer, greedy=True)
     traces: list[Trajectory] = []
     for start in range(0, len(games), batch_size):
         chunk = games[start : start + batch_size]

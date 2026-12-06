@@ -15,8 +15,8 @@
     "fallback_revision": null,
     "dtype": "float16",
     "max_action_tokens": 4,
-    "max_context_tokens": 2048,
-    "max_completion_length": 512,
+    "max_context_tokens": 1640,
+    "max_completion_length": 560,
     "gradient_checkpointing": null,
     "lora": {
       "rank": 8,
