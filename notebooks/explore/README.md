@@ -38,6 +38,9 @@ table under the config cell says what each longer setting buys.
   every range by measured ÷ assumed.
 - **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
   early. Only E5 and E6 turn extra time into more training by themselves.
+- **Game counts have a ceiling.** With 16 candidates, the dev split has 200 games and the test
+  split 500 (train: 2,000). Any dev-game key (`eval_games`, `probe_games`) tops out at 200;
+  asking for more stops the notebook with an error.
 - **No resume.** A disconnect loses the run. Run anything longer than about 3 hours on Kaggle
   as a background run (Save Version → Save & Run All). Kaggle allows about 12 hours per GPU
   session (some sources say 9) and about 30 GPU hours a week per account; check your account
