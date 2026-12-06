@@ -133,6 +133,134 @@ def validate_options(options: dict[str, Any]) -> None:
         raise ValueError("The initial supported distributed configuration is DDP.")
 
 
+def build_parser(
+    run: RunConfig,
+    catalog: list[Predicate] | None,
+    definitions: dict[str, str] | None,
+    *,
+    cache_dir: Path,
+    num_processes: int,
+) -> Any:
+    """The action parser: local Q/G IDs, or the API parser when run.parser_model is set.
+
+    The parser, the prompts and the trainer's rollouts share one catalog, so a Q-number
+    means the same question everywhere (None on the fixture: column order).
+
+    Args:
+        run: The run settings.
+        catalog: The question catalog.
+        definitions: Attribute definitions given to the API parser.
+        cache_dir: This worker's API response cache.
+        num_processes: Workers sharing the API limits.
+
+    Raises:
+        ValueError: If the API concurrency cannot give each worker one request.
+    """
+    from parser.api import ApiParserConfig, ApiQuestionParser
+    from parser.deterministic import QuestionIDParser
+
+    if not run.parser_model:
+        return QuestionIDParser(catalog)
+    if run.parser_concurrency < num_processes:
+        raise ValueError("Shared API concurrency must allow at least one request per worker.")
+    return ApiQuestionParser(
+        ApiParserConfig(
+            model=run.parser_model,
+            cache_dir=str(cache_dir),
+            max_concurrency=run.parser_concurrency // num_processes,
+            requests_per_minute=run.parser_requests_per_minute / num_processes,
+            max_attempts=run.parser_max_attempts,
+        ),
+        catalog=catalog,
+        definitions=definitions,
+    )
+
+
+def build_scorer(run: RunConfig) -> Any:
+    """The complete-game reward named by run.reward.
+
+    "shuffled" scores exactly like "information"; the trainer then permutes the
+    information term within each group (arm S).
+    """
+    from reward_design.rewards import (
+        EIGReward,
+        FixtureReward,
+        InformationReward,
+        SpeedReward,
+        SuccessReward,
+        TaskReward,
+    )
+
+    if run.reward == "fixture":
+        return FixtureReward()
+    if run.reward == "task":
+        return TaskReward(move_cost=run.move_cost)
+    if run.reward == "eig":
+        return EIGReward(move_cost=run.move_cost, weight=run.information_weight)
+    if run.reward == "success":
+        return SuccessReward()
+    if run.reward == "speed":
+        return SpeedReward(move_cost=run.move_cost)
+    assert run.reward in {"information", "shuffled"}, run.reward
+    return InformationReward(
+        move_cost=run.move_cost, weight=run.information_weight, discount=run.information_discount
+    )
+
+
+def build_trainer(
+    run: RunConfig,
+    args: Any,
+    *,
+    model: Any,
+    tokenizer: Any,
+    games: list[GameSpec],
+    catalog: list[Predicate] | None,
+    definitions: dict[str, str] | None,
+    parser: Any,
+    scorer: Any,
+) -> Any:
+    """The GRPO trainer over the games, with the run callback attached.
+
+    Each game's public prompt is one dataset row; the trainer looks the game up by prompt.
+
+    Args:
+        run: The run settings.
+        args: The native GRPOConfig.
+        model: The policy with its RL adapter.
+        tokenizer: Its tokenizer.
+        games: The training games.
+        catalog: The question catalog shown in prompts.
+        definitions: Attribute definitions shown in free-form prompts.
+        parser: From `build_parser`.
+        scorer: From `build_scorer`.
+    """
+    from datasets import Dataset
+
+    from rl_pipeline.rollout import public_prompt
+    from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
+
+    mapping = {
+        public_prompt(
+            game, free_form=run.free_form_questions, catalog=catalog, definitions=definitions
+        ): game
+        for game in games
+    }
+    trainer = GameGRPOTrainer(
+        model=model,
+        processing_class=tokenizer,
+        args=args,
+        train_dataset=Dataset.from_dict({"prompt": list(mapping)}),
+        games_by_prompt=mapping,
+        parser=parser,
+        scorer=scorer,
+        run=run,
+        catalog=catalog,
+        definitions=definitions,
+    )
+    trainer.add_callback(RunCallback(trainer))
+    return trainer
+
+
 def train_worker(
     run: RunConfig,
     trainer_options: dict[str, Any],
@@ -146,15 +274,11 @@ def train_worker(
     import torch
     from accelerate import PartialState
     from accelerate.utils import set_seed
-    from datasets import Dataset
     from trl import GRPOConfig
 
-    from parser.api import ApiParserConfig, ApiQuestionParser
-    from parser.deterministic import QuestionIDParser
-    from reward_design.rewards import EIGReward, FixtureReward, TaskReward
     from rl_pipeline.models import create_tiny_assets, load_training_policy
-    from rl_pipeline.rollout import TRANSCRIPT_VERSION, public_prompt
-    from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
+    from rl_pipeline.rollout import TRANSCRIPT_VERSION
+    from rl_pipeline.trainer import RunCallback
 
     options = dict(trainer_options)
     validate_options(options)
@@ -235,7 +359,7 @@ def train_worker(
                 "trainer_options": options,
                 "world_size": state.num_processes,
                 "resolved_model_revision": resolved_revision,
-                "reference": "initial base policy with the new RL adapter disabled",
+                "reference": "initial policy (base, with start_adapter merged if set) with the new RL adapter disabled",
                 "source_version": source_version,
                 "versions": {
                     name: importlib.metadata.version(name)
@@ -251,47 +375,24 @@ def train_worker(
         )
         write_json(root / "games.json", games)
     state.wait_for_everyone()
-    # The parser, the prompts below and the trainer's rollouts share one catalog, so a
-    # Q-number means the same question everywhere (None on the fixture: column order).
-    parser: Any = QuestionIDParser(catalog)
-    if run.parser_model:
-        if run.parser_concurrency < state.num_processes:
-            raise ValueError("Shared API concurrency must allow at least one request per worker.")
-        parser = ApiQuestionParser(
-            ApiParserConfig(
-                model=run.parser_model,
-                cache_dir=str(root / "parser_cache" / f"rank-{state.process_index}"),
-                max_concurrency=run.parser_concurrency // state.num_processes,
-                requests_per_minute=run.parser_requests_per_minute / state.num_processes,
-                max_attempts=run.parser_max_attempts,
-            ),
-            catalog=catalog,
-            definitions=definitions,
-        )
-    mapping = {
-        public_prompt(
-            game, free_form=run.free_form_questions, catalog=catalog, definitions=definitions
-        ): game
-        for game in games
-    }
-    scorers = {
-        "fixture": FixtureReward(),
-        "task": TaskReward(move_cost=run.move_cost),
-        "eig": EIGReward(move_cost=run.move_cost, weight=run.information_weight),
-    }
-    trainer = GameGRPOTrainer(
+    parser = build_parser(
+        run,
+        catalog,
+        definitions,
+        cache_dir=root / "parser_cache" / f"rank-{state.process_index}",
+        num_processes=state.num_processes,
+    )
+    trainer = build_trainer(
+        run,
+        args,
         model=model,
-        processing_class=tokenizer,
-        args=args,
-        train_dataset=Dataset.from_dict({"prompt": list(mapping)}),
-        games_by_prompt=mapping,
-        parser=parser,
-        scorer=scorers[run.reward],
-        run=run,
+        tokenizer=tokenizer,
+        games=games,
         catalog=catalog,
         definitions=definitions,
+        parser=parser,
+        scorer=build_scorer(run),
     )
-    trainer.add_callback(RunCallback(trainer))
     # Native trainer construction seeds model setup; offset only the later sampling stream.
     set_seed(options["seed"] + state.process_index)
     resume = resume_from_checkpoint

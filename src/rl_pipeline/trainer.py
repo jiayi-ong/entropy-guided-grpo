@@ -8,6 +8,7 @@ The version pin and mask integration tests protect that internal boundary.
 import hashlib
 import random
 import time
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, cast
@@ -28,7 +29,7 @@ from integration.artifacts import (
     write_json,
 )
 from parser.base import QuestionParser
-from reward_design.rewards import RewardCalculator
+from reward_design.rewards import RewardCalculator, shuffle_information
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import TransformersPolicy
 from rl_pipeline.rollout import play_games
@@ -206,19 +207,24 @@ class GameGRPOTrainer(GRPOTrainer):
         rewards = [
             self.scorer.score(trace, game) for trace, game in zip(traces, games, strict=True)
         ]
-        for trace, reward in zip(traces, rewards, strict=True):
-            write_json(
-                folder / f"{trace.rollout_id}.json",
-                {
-                    "policy_step": step,
-                    "trajectory": trace,
-                    "reward": reward,
-                    "outcome_status": "complete",
-                    "success": trace.success,
-                    "actual_moves": len(trace.transitions),
-                    "training_action_tokens": sum(trace.policy_mask),
-                },
-            )
+        unshuffled = rewards
+        if self.run_config.reward == "shuffled":
+            # Arm S: each trajectory gets the information term of a random group member, so
+            # the bonus keeps its size and spread but loses its link to the trajectory.
+            rewards = shuffle_information(rewards, groups, self.run_config.shuffle_seed)
+        for trace, reward, original in zip(traces, rewards, unshuffled, strict=True):
+            record: dict[str, Any] = {
+                "policy_step": step,
+                "trajectory": trace,
+                "reward": reward,
+                "outcome_status": "complete",
+                "success": trace.success,
+                "actual_moves": len(trace.transitions),
+                "training_action_tokens": sum(trace.policy_mask),
+            }
+            if self.run_config.reward == "shuffled":
+                record["unshuffled_reward"] = original
+            write_json(folder / f"{trace.rollout_id}.json", record)
         count = len(traces)
         metrics = {
             "rollout/success": sum(trace.success for trace in traces) / count,
@@ -318,3 +324,29 @@ class RunCallback(TrainerCallback):
                 "perf/checkpoint_publish_seconds": time.perf_counter() - started,
             },
         )
+
+
+class MeasureCallback(TrainerCallback):
+    """Run a measurement on the current policy after chosen optimizer steps.
+
+    The model is switched to eval mode (no dropout) and gradients are off while
+    `measure(model, step)` runs, so measuring cannot change training; the previous
+    mode is restored afterwards. E6 uses it for its fixed probe battery.
+    """
+
+    def __init__(self, at_steps: set[int], measure: Callable[[Any, int], None]) -> None:
+        """Args: at_steps: Global steps to measure after. measure: Called as measure(model, step)."""
+        self.at_steps = at_steps
+        self.measure = measure
+
+    def on_step_end(self, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
+        if state.global_step not in self.at_steps:
+            return
+        model = kwargs["model"]
+        was_training = model.training
+        model.eval()
+        try:
+            with torch.no_grad():
+                self.measure(model, state.global_step)
+        finally:
+            model.train(was_training)

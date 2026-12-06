@@ -152,6 +152,11 @@ def load_training_policy(run: RunConfig, assets: Path, *, dtype: torch.dtype) ->
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "left"
     model = AutoModelForCausalLM.from_pretrained(source, revision=revision, dtype=dtype)
+    if run.start_adapter:
+        # Fold the warm-start adapter into the base weights. The new RL adapter then starts
+        # from the warm start, and disabling it (TRL's reference policy) gives the warm
+        # start rather than the untouched base model.
+        model = PeftModel.from_pretrained(model, run.start_adapter).merge_and_unload()
     targets = list(run.lora_targets) or (["q_proj", "v_proj"] if run.model_name else ["c_attn"])
     model = get_peft_model(
         model,

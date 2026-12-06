@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+REWARDS = {"fixture", "task", "eig", "success", "speed", "information", "shuffled"}
+
 
 @dataclass(frozen=True)
 class RunConfig:
@@ -24,9 +26,16 @@ class RunConfig:
     max_moves: int = 6
     max_action_tokens: int = 1
     max_context_tokens: int = 2048
+    # fixture, task and eig are the starter rewards. success (T), speed (B), information
+    # (I, or U with information_discount = 1) and shuffled (S) are the research arms.
     reward: str = "fixture"
     move_cost: float = 0.02
-    information_weight: float = 0.1  # Used only by the "eig" reward.
+    information_weight: float = 0.1  # eig: per bit of EIG; information/shuffled: lambda.
+    information_discount: float = 0.95  # delta; information and shuffled only.
+    shuffle_seed: int = 0  # Seeds the S-arm permutation of the information term.
+    # A saved PEFT adapter (for example SFT) merged into the base before the RL adapter is
+    # added, so the reference policy (RL adapter disabled) is this warm start.
+    start_adapter: str | None = None
     lora_rank: int = 4
     lora_alpha: int = 8
     lora_targets: tuple[str, ...] = ()
@@ -43,8 +52,10 @@ class RunConfig:
     def __post_init__(self) -> None:
         if min(self.game_count, self.max_moves, self.max_action_tokens, self.lora_rank) < 1:
             raise ValueError("Game counts, token limits, and LoRA rank must be positive.")
-        if self.reward not in {"fixture", "task", "eig"}:
-            raise ValueError("Choose fixture, task, or eig reward.")
+        if self.reward not in REWARDS:
+            raise ValueError(f"Choose a reward from {sorted(REWARDS)}.")
+        if not 0 < self.information_discount <= 1:
+            raise ValueError("The information discount must be in (0, 1].")
         if self.free_form_questions and not self.parser_model:
             raise ValueError("Free-form questions require an API parser model.")
         if self.dataset_path.endswith(".jsonl") and not self.profile_audit_path:
