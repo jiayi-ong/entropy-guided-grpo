@@ -1,4 +1,4 @@
-# Exploratory notebooks E1–E8
+# Exploratory notebooks E1–E9
 
 Each notebook answers one question that sets part of the main-run design. Each one runs
 in 1–1.5 hours or less on a free Colab or Kaggle T4 (E2 runs on any CPU), writes its raw
@@ -17,9 +17,12 @@ design behind them is in the exploratory-notebook spec; the shared code is in `s
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~45 min | E1 | whether to change the rollout driver, and its batch size |
 | `E8_question_preferences_dpo` | GPU | ~60 min | E3 | whether DPO becomes a secondary baseline |
+| `E9_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
 
 **Run order.** E1, E2 and E7 can run now, in parallel. E3 needs E1. E4 and E8 need E3. E5
-needs E4. E6 needs E5, or runs in parallel with provisional settings. Two later reads are
+needs E4. E6 needs E5, or runs in parallel with provisional settings. E9 needs E4 (it uses
+E4's update settings) and runs alongside E5 and E6; finish it before the main runs fix how
+many seeds each arm gets. Two later reads are
 optional: E7's coverage section uses E4's sibling samples (`e4_siblings`) once they are
 registered, and E8's cost comparison reads E5's decision record
 (`results/explore/E5/summary.json`) once it is committed. A notebook that needs
@@ -48,10 +51,12 @@ table under the config cell says what each longer setting buys.
 - **Where extra time pays, most first:**
   1. E6 `TIME_BUDGET_MIN` 180: the forecast is checked near the main-run length (about 100
      updates) instead of about 20.
-  2. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
-  3. E4 `sibling_games` 16–32: the group-size decision rests on 32 prompts instead of 8.
-  4. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.
-  5. E2 `games` 400–800: CPU only.
+  2. E9 `training_seeds` 4–6: the seed SD, which sets how many seeds each main arm needs, is
+     known within [0.57, 3.7] × its estimate at 4 seeds instead of [0.52, 6.3] at 3.
+  3. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
+  4. E4 `sibling_games` 16–32: the group-size decision rests on 32 prompts instead of 8.
+  5. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.
+  6. E2 `games` 400–800: CPU only.
 
   E1 and E7 measure time; their larger error is an unrepresentative workload, which a longer
   run does not fix.
