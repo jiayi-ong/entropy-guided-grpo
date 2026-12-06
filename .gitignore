@@ -65,3 +65,13 @@ Desktop.ini
 
 # Marker written by scripts/setup_hosted_runtime.py on Colab/Kaggle.
 /.hosted_setup.json
+
+# Claude Code and superpowers working files: agent plans, specs, session ledgers, local
+# settings and worktrees. They are personal agent traces, not project artifacts.
+/.claude/
+/.superpowers/
+/docs/superpowers/
+
+# Course materials kept locally and not versioned.
+/docs/entropy_grpo_course_checklist.md
+/docs/abstract.pdf
