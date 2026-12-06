@@ -1,15 +1,25 @@
-"""Clustered paired bootstrap and the three prospective forecast models (E6)."""
+"""Clustered bootstraps, seed-level intervals, power simulation (E9) and forecasts (E6)."""
 
 import numpy as np
 import pytest
 
-from statistical_analysis.bootstrap import paired_bootstrap
+from statistical_analysis.bootstrap import paired_bootstrap, seed_t_interval, two_level_bootstrap
 from statistical_analysis.forecast import (
     ceiling_power_law_forecast,
     constant_forecast,
     log_linear_forecast,
     power_law_exponent,
 )
+from statistical_analysis.power import (
+    seed_mean_sd_interval,
+    simulate_power,
+    variance_components,
+)
+
+# Seed means 1, 2 and 3 (two games each): mean 2, standard deviation 1, k - 1 = 2.
+THREE_SEEDS = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+T_975_DF2 = 4.302652729911275  # t quantile, 0.975, 2 degrees of freedom
+CHI2_DF2 = {0.025: 0.05063561596857975, 0.975: 7.377758908227871}  # chi-square quantiles, df 2
 
 
 def test_bootstrap_constant_differences_collapse() -> None:
@@ -64,3 +74,127 @@ def test_constant_is_last_value() -> None:
 def test_power_law_rejects_values_at_ceiling() -> None:
     with pytest.raises(ValueError, match="ceiling"):
         ceiling_power_law_forecast(np.array([1.0, 2.0]), np.array([0.5, 1.0]), 4.0, ceiling=1.0)
+
+
+def test_variance_components_recover_known_values() -> None:
+    rng = np.random.default_rng(0)
+    seed_effects = rng.normal(0.0, 0.5, size=(400, 1))
+    game_effects = rng.normal(0.0, 1.0, size=(1, 400))
+    differences = 0.3 + seed_effects + game_effects + rng.normal(0.0, 2.0, size=(400, 400))
+    components = variance_components(differences)
+    assert components["sigma_seed"] == pytest.approx(0.5, rel=0.15)
+    assert components["sigma_game"] == pytest.approx(1.0, rel=0.15)
+    assert components["sigma_resid"] == pytest.approx(2.0, rel=0.02)
+    assert components["mean"] == pytest.approx(differences.mean())
+    assert (components["seeds"], components["games"]) == (400, 400)
+
+
+def test_variance_components_are_zero_for_a_constant_matrix() -> None:
+    components = variance_components(np.full((3, 5), 1.5))
+    expected = {"mean": 1.5, "sigma_seed": 0.0, "sigma_game": 0.0, "sigma_resid": 0.0}
+    assert components == pytest.approx({**expected, "seeds": 3, "games": 5})
+
+
+@pytest.mark.parametrize("shape", [(1, 5), (3, 1), (6,)])
+def test_variance_components_need_two_seeds_and_two_games(shape: tuple[int, ...]) -> None:
+    with pytest.raises(ValueError, match="seeds"):
+        variance_components(np.zeros(shape))
+
+
+def test_seed_t_interval_matches_hand_calculation() -> None:
+    half = T_975_DF2 * 1.0 / np.sqrt(3)
+    assert seed_t_interval(THREE_SEEDS) == pytest.approx(
+        {"mean": 2.0, "low": 2.0 - half, "high": 2.0 + half}
+    )
+
+
+def test_seed_t_interval_needs_two_seeds() -> None:
+    with pytest.raises(ValueError, match="seeds"):
+        seed_t_interval(np.ones((1, 4)))
+
+
+def test_seed_mean_sd_interval_matches_chi_square() -> None:
+    expected_low, expected_high = np.sqrt(2 / CHI2_DF2[0.975]), np.sqrt(2 / CHI2_DF2[0.025])
+    assert seed_mean_sd_interval(THREE_SEEDS) == pytest.approx(
+        {"sd": 1.0, "low": expected_low, "high": expected_high}
+    )
+
+
+def test_two_level_bootstrap_constant_matrix_collapses() -> None:
+    result = two_level_bootstrap(np.full((3, 8), -0.4), np.arange(8) % 4, n_resamples=300, seed=0)
+    assert result == pytest.approx({"mean": -0.4, "low": -0.4, "high": -0.4})
+
+
+def test_two_level_bootstrap_seed_only_variation_stays_within_seed_means() -> None:
+    differences = np.repeat(np.array([[0.0], [1.0], [5.0]]), 6, axis=1)
+    result = two_level_bootstrap(differences, np.arange(6), n_resamples=2000, seed=0)
+    assert result["mean"] == pytest.approx(2.0)
+    assert 0.0 <= result["low"] < result["high"] <= 5.0
+
+
+def test_two_level_bootstrap_resamples_game_clusters_not_games() -> None:
+    # As in the one-level test: cluster 0 is 99 games of 0, cluster 1 is one game of 10. Drawing
+    # two clusters gives means 0, 0.1 or 10; drawing single games would almost never give 10.
+    row = np.array([0.0] * 99 + [10.0])
+    clusters = np.array([0] * 99 + [1])
+    result = two_level_bootstrap(np.vstack([row, row]), clusters, n_resamples=4000, seed=0)
+    assert result == pytest.approx({"mean": 0.1, "low": 0.0, "high": 10.0})
+
+
+def test_two_level_bootstrap_checks_shapes() -> None:
+    with pytest.raises(ValueError, match="cluster"):
+        two_level_bootstrap(np.zeros((2, 3)), np.arange(4), n_resamples=10, seed=0)
+    with pytest.raises(ValueError, match="cluster"):
+        two_level_bootstrap(np.zeros(3), np.arange(3), n_resamples=10, seed=0)
+
+
+def power(effect: float, seeds: int, method: str, **options: float) -> float:
+    """simulate_power with test defaults: no game effect, unit seed and residual SDs."""
+    settings = {"games": 40, "sigma_seed": 1.0, "sigma_game": 0.0, "sigma_resid": 1.0,
+                "n_sims": 400, "n_resamples": 400, "seed": 0} | options  # fmt: skip
+    return simulate_power(
+        effect=effect,
+        seeds=seeds,
+        method=method,
+        games=int(settings["games"]),
+        sigma_seed=settings["sigma_seed"],
+        sigma_game=settings["sigma_game"],
+        sigma_resid=settings["sigma_resid"],
+        n_sims=int(settings["n_sims"]),
+        n_resamples=int(settings["n_resamples"]),
+        seed=int(settings["seed"]),
+    )
+
+
+def test_power_is_one_for_a_huge_effect() -> None:
+    assert power(10.0, 3, "seed_t", sigma_seed=0.1, sigma_resid=0.5, n_sims=200) == 1.0
+
+
+def test_seed_t_false_positive_rate_is_nominal() -> None:
+    # No game effect, so the t interval's model is exact; the binomial sd at 4000 runs is 0.0034.
+    assert power(0.0, 3, "seed_t", n_sims=4000, seed=1) == pytest.approx(0.05, abs=0.015)
+
+
+def test_bootstrap_with_three_seeds_is_too_liberal() -> None:
+    # Three seeds give only 10 distinct seed resamples, and each extreme seed is drawn three
+    # times with probability 1/27 > 2.5 %, so the 95 % interval is about [min, max] of the seed
+    # means. Under no effect, 0 lies outside that range with probability 2/8 = 0.25.
+    assert power(0.0, 3, "two_level_bootstrap", seed=3) > 0.10
+
+
+def test_power_does_not_fall_with_more_seeds() -> None:
+    options = {"games": 100, "sigma_seed": 0.5, "n_sims": 2000, "seed": 2}
+    powers = [power(0.5, k, "seed_t", **options) for k in (2, 3, 5, 8)]
+    assert powers == sorted(powers)
+
+
+@pytest.mark.parametrize("method", ["seed_t", "two_level_bootstrap"])
+def test_zero_variance_power_is_one_with_an_effect_and_zero_without(method: str) -> None:
+    options = {"games": 8, "sigma_seed": 0.0, "sigma_resid": 0.0, "n_sims": 20, "n_resamples": 50}
+    assert power(0.5, 2, method, **options) == 1.0
+    assert power(0.0, 2, method, **options) == 0.0
+
+
+def test_simulate_power_rejects_an_unknown_method() -> None:
+    with pytest.raises(ValueError, match="method"):
+        power(0.0, 2, "z", n_sims=1)
