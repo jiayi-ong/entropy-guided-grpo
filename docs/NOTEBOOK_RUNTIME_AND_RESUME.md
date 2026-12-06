@@ -87,7 +87,9 @@ private game manifest and audit traces, so use a private destination.
 
 No keys are put in configuration files or logs. For frontier parsing, read
 ANTHROPIC_API_KEY from Colab/Kaggle Secrets into the environment and set a model
-ID. Shared parser concurrency and requests/minute are divided across workers;
+ID. On a local machine, put the key in the project's `.env` file instead (copy
+`.env.example`; git ignores `.env`); 05_parser_audit loads it, and a key already
+in the environment is kept. Shared parser concurrency and requests/minute are divided across workers;
 divide the remaining account budget across independently running seeds yourself.
 The starter does not enforce a provider-wide token-per-minute budget. Provider
 limits still apply and are handled through bounded errors/retries.

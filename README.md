@@ -48,6 +48,7 @@ describes what is implemented now.
 | `results/` | Saved baseline runs with their raw records. |
 | `docs/` | Shared contracts, decisions, the validation record and hand-off notes. |
 | `tests/` | The pytest suite that CI runs. |
+| `.env.example` | Template for the local `.env` file that holds the parser's API key. |
 
 
 ## First run on macOS, Windows, or Linux
@@ -87,7 +88,8 @@ uv run --locked --extra cpu python -m ipykernel install --user --name entropy-gu
 
 Choose that kernel in your notebook editor. Run the notebooks in order: 01_data,
 02_environment, 03_baseline_rollouts, 04_controller_baselines, 05_parser_audit,
-06_train, 07_evaluation. notebooks/README.md says what each one needs.
+06_train, 07_evaluation. notebooks/README.md says what each one needs. 05 calls the
+parser API, so first put your key in a `.env` file (copy `.env.example`).
 For hosted notebooks, follow docs/NOTEBOOK_RUNTIME_AND_RESUME.md to install into
 the active kernel and configure durable saves. Training settings are exposed in
 the notebook. Notebook cells import supporting Python functions.
@@ -159,7 +161,7 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
   turned off, such as Claude Opus 5.5, reject the request. A reply cut off at the limit or
   declined by the model is recorded under its own error code and not retried.
 - `audit.py` loads human-labelled questions and scores the API parser against them for
-  gate G1. Run by `05_parser_audit`.
+  gate G1. Run by `05_parser_audit`, which reads the API key from `.env`.
 - Parser decisions are recorded in docs/PERSON_B_DECISIONS.md.
 
 ### Reward scorers (`src/reward_design/rewards.py`)
@@ -214,7 +216,7 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
 - Rebuild per-move and per-game tables from saved runs. Each game is replayed through
   the real environment, and the replay must match the logged moves.
 - Charts, interactive browsers, and static views that need no widgets, for games and
-  parser results. Used by notebooks 02 to 04.
+  parser results. Used by notebooks 02 to 05.
 - New. The game views have run on the saved baseline and controller runs; the
   parser-audit views have run only on synthetic records so far.
 
