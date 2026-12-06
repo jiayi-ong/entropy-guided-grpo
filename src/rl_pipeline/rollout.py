@@ -246,7 +246,9 @@ def check_token_limits(
                      + sum over n = max_moves - 1, ..., 1 of the longest feedback turn
         context    = prompt tokens + completion
 
-    The feedback words are those of TableGameEnvironment (NON_FINAL_FEEDBACK).
+    The feedback words are those of TableGameEnvironment (NON_FINAL_FEEDBACK). The longest
+    one, "rephrase", answers only an ambiguous action, which the Q-ID parser never reports,
+    so in Q-ID mode the bound can be up to max_moves - 1 tokens larger than needed.
 
     Args:
         games: The games to be played.
