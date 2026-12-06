@@ -1,0 +1,4 @@
+R0 raw, current text | named | 680s
+R0 raw, current text | anonymous | 600s
+C2 chat, custom system, headers + end instruction | named | 105s
+C2 chat, custom system, headers + end instruction | anonymous | 106s
