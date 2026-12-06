@@ -71,6 +71,8 @@ explicit = true
 target-version = "py312"
 line-length = 100
 extend-include = ["*.ipynb"]
+# Probe scripts are kept exactly as they were run, as part of the recorded results.
+extend-exclude = ["results/context-probes-dev-c16-12-06-26"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

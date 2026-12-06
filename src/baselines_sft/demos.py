@@ -1,4 +1,4 @@
-"""Scripted demonstrations: controller games written as plain-transcript-v2 trajectories.
+"""Scripted demonstrations: controller games written as chat-transcript-v2 trajectories.
 
 A controller (greedy, epsilon-greedy, random) plays each game over the public observation.
 Its actions are then turned into ID text ("Q3", "G7") and replayed through the same
@@ -43,8 +43,9 @@ class ReplayPolicy(PolicyBackend):
         self.position = 0
 
     def generate_batch(
-        self, prefixes: list[list[int]], *, max_new_tokens: int
+        self, prefixes: list[list[int]], *, max_new_tokens: int, rollout_ids: list[str]
     ) -> list[GeneratedTurn]:
+        """Return the next scripted action; rollout_ids is not needed for a single game."""
         assert len(prefixes) == 1, "ReplayPolicy serves exactly one game."
         assert self.position < len(self.script), "The script ran out before the game ended."
         text = self.script[self.position]

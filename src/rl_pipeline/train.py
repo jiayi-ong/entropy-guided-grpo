@@ -221,7 +221,7 @@ def build_trainer(
 ) -> Any:
     """The GRPO trainer over the games, with the run callback attached.
 
-    Each game's public prompt is one dataset row; the trainer looks the game up by prompt.
+    Each game's rendered prompt is one dataset row; the trainer looks the game up by prompt.
 
     Args:
         run: The run settings.
@@ -236,12 +236,18 @@ def build_trainer(
     """
     from datasets import Dataset
 
-    from rl_pipeline.rollout import public_prompt
+    from rl_pipeline.rollout import render_prompt
     from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
+    # The dataset's prompt strings are only lookup keys for the games: rollouts rebuild
+    # the exact prompt token IDs themselves (play_games), so TRL never tokenizes them.
     mapping = {
-        public_prompt(
-            game, free_form=run.free_form_questions, catalog=catalog, definitions=definitions
+        render_prompt(
+            game,
+            tokenizer,
+            free_form=run.free_form_questions,
+            catalog=catalog,
+            definitions=definitions,
         ): game
         for game in games
     }
@@ -277,7 +283,7 @@ def train_worker(
     from trl import GRPOConfig
 
     from rl_pipeline.models import create_tiny_assets, load_training_policy
-    from rl_pipeline.rollout import TRANSCRIPT_VERSION
+    from rl_pipeline.rollout import TRANSCRIPT_VERSION, check_token_limits
     from rl_pipeline.trainer import RunCallback
 
     options = dict(trainer_options)
@@ -341,6 +347,18 @@ def train_worker(
         saved_revision = load_json(metadata_path)["resolved_model_revision"]
         loading_run = replace(run, model_revision=saved_revision or run.model_revision)
     model, tokenizer = load_training_policy(loading_run, assets, dtype=dtype)
+    # Refuse limits that would cut the longest possible game short, before anything is
+    # written for the run.
+    check_token_limits(
+        games,
+        tokenizer,
+        max_action_tokens=run.max_action_tokens,
+        max_context_tokens=run.max_context_tokens,
+        max_completion_tokens=options["max_completion_length"],
+        free_form=run.free_form_questions,
+        catalog=catalog,
+        definitions=definitions,
+    )
     resolved_revision = getattr(model.config, "_commit_hash", None)
     if (
         metadata_path.exists()

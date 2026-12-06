@@ -83,20 +83,22 @@ QuestionParser interface without changes to the environment or trainer.
 
 ## Token and trainer protocol
 
-plain-transcript-v1 is a prefix-preserving text transcript, not native tool calling.
-The driver encodes the public prompt once, appends exact sampled IDs, then appends
-encoded environment feedback with mask 0. It never reconstructs older sampled
-tokens from decoded text. Training and inference use this same protocol. Native
-chat-template support is future work rather than an implicit loader behavior.
+chat-transcript-v2 is a prefix-preserving transcript in the model's ChatML chat template
+(Q-ID mode). The driver renders the system message and the first user message once with
+the tokenizer's chat template and encodes them, appends the exact sampled action IDs
+(ending with <|im_end|> when the model ends its turn), and then appends, with mask 0,
+<|im_end|> if the model did not end its turn and the feedback as a user turn. It never
+reconstructs older sampled tokens from decoded text. Free-form mode keeps the plain
+transcript of plain-transcript-v1. Training, baselines and evaluation use this protocol.
 
-plain-transcript-v2 is plain-transcript-v1 with one rule made explicit: every
-policy action ends with the tokenizer's EOS token. The EOS is part of the action, so
-it has policy mask 1 and is trained on: the model learns when an action stops, not
-only what it says. Actions are decoded with special tokens skipped, so the parsers
-see the same text as before. max_action_tokens is the longest action's token count
-plus one for the EOS. Scripted demonstrations (baselines_sft.demos) replay controller
-games through the same rollout code, so they carry exactly these tokens and masks.
-The change is a label on recorded runs: v1 runs are not comparable token by token.
+chat-transcript-v2 supersedes plain-transcript-v2, a label used briefly on the
+rl-experiments branch before the chat format was merged in; no run was recorded under it.
+Its rule carries over: the end-of-turn token (EOS, <|im_end|> for Qwen) is part of the
+action, so it has policy mask 1 and is trained on: the model learns when an action stops,
+not only what it says. Actions are decoded with special tokens skipped, so the parsers see
+the same text as before. max_action_tokens is the longest action's token count plus one for
+the EOS. Scripted demonstrations (baselines_sft.demos) replay controller games through the
+same rollout code, so they carry exactly these tokens and masks, chat markers included.
 
 GameGRPOTrainer overrides only _generate_single_turn in pinned TRL 0.29.0.
 That release's ordinary Transformers path does not call the custom rollout hook,

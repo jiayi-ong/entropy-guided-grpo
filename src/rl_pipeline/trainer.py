@@ -31,7 +31,7 @@ from integration.artifacts import (
 from parser.base import QuestionParser
 from reward_design.rewards import RewardCalculator, shuffle_information
 from rl_pipeline.config import RunConfig
-from rl_pipeline.models import TransformersPolicy
+from rl_pipeline.models import CachedTransformersPolicy
 from rl_pipeline.rollout import play_games
 
 
@@ -188,7 +188,9 @@ class GameGRPOTrainer(GRPOTrainer):
         rollouts = [f"{group}-sample-{i % group_size}" for i, group in enumerate(groups)]
         games = [self.games_by_prompt[prompt] for prompt in prompts]
         with unwrap_model_for_generation(self.model_wrapped, self.accelerator) as model:
-            policy = TransformersPolicy(model, self.processing_class, temperature=self.temperature)
+            policy = CachedTransformersPolicy(
+                model, self.processing_class, temperature=self.temperature
+            )
             traces = play_games(
                 games,
                 policy,
@@ -230,6 +232,18 @@ class GameGRPOTrainer(GRPOTrainer):
             "rollout/success": sum(trace.success for trace in traces) / count,
             "rollout/moves": sum(len(trace.transitions) for trace in traces) / count,
             "rollout/action_tokens": float(sum(sum(trace.policy_mask) for trace in traces)),
+            # Token counts of this local batch. padded_batch is its size as TRL pads it for
+            # the training forward pass: every rollout padded to the longest prompt plus
+            # the longest completion.
+            "tokens/prompt": float(sum(len(trace.prompt_ids) for trace in traces)),
+            "tokens/completion": float(sum(len(trace.completion_ids) for trace in traces)),
+            "tokens/padded_batch": float(
+                count
+                * (
+                    max(len(trace.prompt_ids) for trace in traces)
+                    + max(len(trace.completion_ids) for trace in traces)
+                )
+            ),
             "parser/cache_hits": float(
                 sum(
                     bool(cast(dict[str, Any], turn["parse"])["cache_hit"])

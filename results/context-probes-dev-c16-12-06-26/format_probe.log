@@ -1,0 +1,7 @@
+check: {'check_G13_full_forward': 0.012508728541433811, 'check_G13_tree': 0.01251167085299693}
+R0 raw, current text | 16 rows | named | 220s
+R0 raw, current text | 16 rows | anonymous | 214s
+C0 chat, default system, current text | 16 rows | named | 185s
+C0 chat, default system, current text | 16 rows | anonymous | 157s
+C1 chat, custom system, current text | 16 rows | named | 160s
+C1 chat, custom system, current text | 16 rows | anonymous | 162s

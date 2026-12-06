@@ -161,6 +161,7 @@ def test_same_game_in_every_variant_has_same_target_profile(built: Path) -> None
     named_target = specs["named"].target_id
     prompt = public_prompt(specs["anonymous"], catalog=question_catalog(schema))
     assert named_target not in prompt.split()
+    assert f"name={named_target}" not in prompt
 
 
 def test_zoo_game_runs_in_shared_environment(built: Path) -> None:

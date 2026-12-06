@@ -64,7 +64,7 @@ class ScriptedPolicy(PolicyBackend):
         self.texts = list(texts)
 
     def generate_batch(
-        self, prefixes: list[list[int]], *, max_new_tokens: int
+        self, prefixes: list[list[int]], *, max_new_tokens: int, rollout_ids: list[str]
     ) -> list[GeneratedTurn]:
         return [GeneratedTurn(self.texts.pop(0), [5], [-0.5]) for _ in prefixes]
 

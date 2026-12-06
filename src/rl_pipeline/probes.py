@@ -211,7 +211,7 @@ def probe_metrics(
 def probe_policy(model: Any, tokenizer: Any, states: list[ProbeState]) -> list[dict[str, Any]]:
     """Score every legal action at every state; one row of metrics per state.
 
-    Each action is tokenized as its text followed by EOS, exactly as plain-transcript-v2
+    Each action is tokenized as its text followed by EOS, exactly as chat-transcript-v2
     trains it. The model is put in eval mode for scoring and its previous mode restored.
     """
     was_training = model.training
