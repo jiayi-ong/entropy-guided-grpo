@@ -217,6 +217,92 @@ def check_chat_template(tokenizer: Any) -> None:
         )
 
 
+# Every feedback word TableGameEnvironment gives without ending the game. A correct or
+# incorrect guess ends the game, and nothing is appended after a game's final move.
+NON_FINAL_FEEDBACK: tuple[str, ...] = ("yes", "no", "repeated", "invalid", "unknown", "rephrase")
+
+
+def check_token_limits(
+    games: list[GameSpec],
+    tokenizer: Any,
+    *,
+    max_action_tokens: int,
+    max_context_tokens: int,
+    max_completion_tokens: int,
+    free_form: bool = False,
+    catalog: list[Predicate] | None = None,
+    definitions: dict[str, str] | None = None,
+) -> tuple[int, int]:
+    """Stop before playing if the longest possible game would hit a token limit.
+
+    A game cut short by a token limit ends with "token_limit" instead of its real outcome,
+    which would silently change rewards. The worst case of one game uses every move, each
+    action uses the full action cap and never ends its own turn (so in chat mode the
+    environment appends <|im_end|> after every non-final move), and each feedback turn has
+    the longest feedback word for its "Moves remaining" number:
+
+        completion = max_moves * max_action_tokens
+                     + (max_moves - 1) * (1 in chat mode, else 0)
+                     + sum over n = max_moves - 1, ..., 1 of the longest feedback turn
+        context    = prompt tokens + completion
+
+    The feedback words are those of TableGameEnvironment (NON_FINAL_FEEDBACK).
+
+    Args:
+        games: The games to be played.
+        tokenizer: The policy's tokenizer.
+        max_action_tokens: Token cap for each action.
+        max_context_tokens: Token limit for the prompt plus the transcript.
+        max_completion_tokens: Token limit for the transcript (actions and feedback).
+        free_form: Free-form mode (plain prompt and feedback).
+        catalog: Q-ID mode only. Passed to render_prompt.
+        definitions: Free-form mode only. Passed to render_prompt.
+
+    Returns:
+        The worst case over the games, as (completion tokens, context tokens).
+
+    Raises:
+        ValueError: If either limit is below the worst case.
+    """
+    chat = not free_form
+    worst_completion = 0
+    worst_context = 0
+    for game in games:
+        feedback_tokens = sum(
+            max(
+                len(
+                    tokenizer.encode(
+                        feedback_text(word, remaining, chat=chat), add_special_tokens=False
+                    )
+                )
+                for word in NON_FINAL_FEEDBACK
+            )
+            for remaining in range(game.max_moves - 1, 0, -1)
+        )
+        completion = (
+            game.max_moves * max_action_tokens
+            + (game.max_moves - 1) * (1 if chat else 0)
+            + feedback_tokens
+        )
+        prompt = render_prompt(
+            game, tokenizer, free_form=free_form, catalog=catalog, definitions=definitions
+        )
+        context = len(tokenizer.encode(prompt, add_special_tokens=False)) + completion
+        worst_completion = max(worst_completion, completion)
+        worst_context = max(worst_context, context)
+    if max_completion_tokens < worst_completion:
+        raise ValueError(
+            f"completion limit {max_completion_tokens} is below the worst-case game, which "
+            f"needs {worst_completion} tokens"
+        )
+    if max_context_tokens < worst_context:
+        raise ValueError(
+            f"context limit {max_context_tokens} is below the worst-case game, which "
+            f"needs {worst_context} tokens"
+        )
+    return worst_completion, worst_context
+
+
 def play_games(
     games: list[GameSpec],
     policy: PolicyBackend,

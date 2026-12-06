@@ -153,7 +153,7 @@ def train_worker(
     from parser.deterministic import QuestionIDParser
     from reward_design.rewards import EIGReward, FixtureReward, TaskReward
     from rl_pipeline.models import create_tiny_assets, load_training_policy
-    from rl_pipeline.rollout import TRANSCRIPT_VERSION, render_prompt
+    from rl_pipeline.rollout import TRANSCRIPT_VERSION, check_token_limits, render_prompt
     from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
     options = dict(trainer_options)
@@ -217,6 +217,18 @@ def train_worker(
         saved_revision = load_json(metadata_path)["resolved_model_revision"]
         loading_run = replace(run, model_revision=saved_revision or run.model_revision)
     model, tokenizer = load_training_policy(loading_run, assets, dtype=dtype)
+    # Refuse limits that would cut the longest possible game short, before anything is
+    # written for the run.
+    check_token_limits(
+        games,
+        tokenizer,
+        max_action_tokens=run.max_action_tokens,
+        max_context_tokens=run.max_context_tokens,
+        max_completion_tokens=options["max_completion_length"],
+        free_form=run.free_form_questions,
+        catalog=catalog,
+        definitions=definitions,
+    )
     resolved_revision = getattr(model.config, "_commit_hash", None)
     if (
         metadata_path.exists()

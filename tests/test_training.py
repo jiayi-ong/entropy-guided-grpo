@@ -176,3 +176,11 @@ def test_gradient_accumulation_keeps_complete_groups(tmp_path: Path) -> None:
         trace = json.loads(path.read_text())["trajectory"]
         groups.setdefault(trace["group_id"], set()).add(trace["game_id"])
     assert len(groups) == 2 and all(len(ids) == 1 for ids in groups.values())
+
+
+def test_train_worker_rejects_a_completion_limit_below_the_worst_case(tmp_path: Path) -> None:
+    options = default_trainer_options(str(tmp_path))
+    options["max_completion_length"] = 8
+    with pytest.raises(ValueError, match="completion limit 8"):
+        train_worker(run_config(), options)
+    assert not (tmp_path / "run.json").exists()

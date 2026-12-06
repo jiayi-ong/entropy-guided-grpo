@@ -3,10 +3,18 @@
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from contracts import GameSpec, GeneratedTurn
 from parser.deterministic import QuestionIDParser
 from rl_pipeline.models import PolicyBackend
-from rl_pipeline.rollout import SYSTEM_MESSAGE, feedback_text, play_games, public_prompt
+from rl_pipeline.rollout import (
+    SYSTEM_MESSAGE,
+    check_token_limits,
+    feedback_text,
+    play_games,
+    public_prompt,
+)
 
 
 class TokenScript(PolicyBackend):
@@ -75,3 +83,47 @@ def test_transcript_is_the_chat_template_rendering(
     assert trace.policy_mask == [1] + [0] + [0] * first + [1, 1] + [0] * second + [1]
     assert trace.logprobs == [-0.5 if mask else 0.0 for mask in trace.policy_mask]
     assert trace.end_reason == "move_limit"
+
+
+def test_worst_case_game_fits_exactly(tmp_path: Path, tokenizer: Any, game: GameSpec) -> None:
+    short = GameSpec(game.game_id, game.candidates, game.target_id, 3)
+    g31 = tokenizer.convert_tokens_to_ids("G31")
+    completion, context = check_token_limits(
+        [short],
+        tokenizer,
+        max_action_tokens=2,
+        max_context_tokens=10_000,
+        max_completion_tokens=10_000,
+    )
+    # "G31 G31" is invalid, so the game runs to the move limit and never ends a turn itself.
+    trace = play_games(
+        [short],
+        TokenScript(tokenizer, [[g31, g31]] * 3),
+        QuestionIDParser(),
+        tokenizer,
+        group_ids=["g"],
+        rollout_ids=["r"],
+        max_action_tokens=2,
+        max_context_tokens=context,
+        max_completion_tokens=completion,
+        turn_log=tmp_path / "turns.jsonl",
+    )[0]
+    assert trace.end_reason == "move_limit"
+    assert len(trace.completion_ids) == completion
+    assert len(trace.prompt_ids) + len(trace.completion_ids) == context
+    with pytest.raises(ValueError, match="completion limit"):
+        check_token_limits(
+            [short],
+            tokenizer,
+            max_action_tokens=2,
+            max_context_tokens=context,
+            max_completion_tokens=completion - 1,
+        )
+    with pytest.raises(ValueError, match="context limit"):
+        check_token_limits(
+            [short],
+            tokenizer,
+            max_action_tokens=2,
+            max_context_tokens=context - 1,
+            max_completion_tokens=completion,
+        )
