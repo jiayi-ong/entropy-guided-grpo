@@ -15,11 +15,12 @@ design behind them is in the exploratory-notebook spec; the shared code is in `s
 | `E4_grpo_update_audit` | GPU | ~60 min | E3 | `grpo.group_size`, `grpo.scale_rewards`, `grpo.loss_type`, `grpo.beta`, `grpo.learning_rate`; E4's sibling samples |
 | `E5_reward_arm_pilot` | GPU | ~90 min | E4 | freezes `reward.*` and the `eval` protocol; flags exploits |
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
-| `E7_rollout_throughput` | GPU | ~45 min | E1 | whether to change the rollout driver, and its batch size |
+| `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
 | `E8_question_preferences_dpo` | GPU | ~60 min | E3 | whether DPO becomes a secondary baseline |
 | `E9_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
 
-**Run order.** E1, E2 and E7 can run now, in parallel. E3 needs E1. E4 and E8 need E3. E5
+**Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4, E7 and E8 need E3 (E7
+plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
 needs E4. E6 needs E5, or runs in parallel with provisional settings. E9 needs E4 (it uses
 E4's update settings) and runs alongside E5 and E6; finish it before the main runs fix how
 many seeds each arm gets. Two later reads are
@@ -28,6 +29,15 @@ registered, and E8's cost comparison reads E5's decision record
 (`results/explore/E5/summary.json`) once it is committed. A notebook that needs
 an undecided value stops in its "required values" cell and names the notebook to run first
 (see the `pending` map in `shared.json`).
+
+**Game format.** Every notebook that uses the model plays games as chats
+(`chat-transcript-v2`): the prompt is built with the tokenizer's chat template and our
+system message, each action ends with the end-of-turn token, and the environment's feedback
+is a user turn. The token limits in `shared.json` (`max_context_tokens` 1640,
+`max_completion_length` 560) are the measured worst case for 16 candidates plus a small
+margin; 32 candidates need a context of about 2,351.
+Training and evaluation play with `CachedTransformersPolicy`, which keeps each game's KV
+cache from move to move. See `docs/findings-2026-12-06-policy-context.md`.
 
 ## Run length
 
@@ -38,7 +48,8 @@ table under the config cell says what each longer setting buys.
 
 - **Assumed unit costs.** About 90 s per GRPO update (A1), about 1.5 s per greedy dev game at
   batch 32 (A2), and about 1 minute per probe pass over 128 states (A3). After E1, rescale
-  every range by measured ÷ assumed.
+  every range by measured ÷ assumed. A1 and A2 were set before the chat format and before games
+  kept their KV cache from move to move; E1 measures the real costs.
 - **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
   early. Only E5 and E6 turn extra time into more training by themselves.
 - **Game counts have a ceiling.** With 16 candidates, the dev split has 200 games and the test
