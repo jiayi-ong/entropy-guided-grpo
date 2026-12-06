@@ -13,7 +13,18 @@ from integration.artifacts import append_json
 from parser.base import QuestionParser
 from rl_pipeline.models import PolicyBackend
 
-TRANSCRIPT_VERSION = "plain-transcript-v1"
+# Q-ID mode renders the prompt and feedback with the model's chat template (v2).
+# Free-form mode keeps the plain transcript of plain-transcript-v1.
+TRANSCRIPT_VERSION = "chat-transcript-v2"
+
+# Measured as format C2 in docs/findings-2026-12-06-policy-context.md; do not reword
+# without a new probe, because the wording changes how often the base model answers
+# with a valid action.
+SYSTEM_MESSAGE = (
+    "You are playing an animal deduction game. Reply to every message with exactly one "
+    "action ID and nothing else: Q followed by a question number asks that question; "
+    "G followed by a candidate number is your one guess."
+)
 
 
 def _question_label(predicate: Predicate) -> str:
@@ -33,7 +44,10 @@ def public_prompt(
     """Render the original table. The target and surviving set are never rendered.
 
     In Q-ID mode the question list is the question catalog, so Qi in the prompt is the
-    same question the Q-ID parser reads for Qi. In free-form mode no Q-IDs are listed.
+    same question the Q-ID parser reads for Qi. The text has one header per section and
+    one line per question and candidate; it becomes the user message of the chat prompt
+    (see render_prompt). In free-form mode no Q-IDs are listed and the text is the plain
+    prompt of plain-transcript-v1.
 
     Args:
         game: The game to render.
@@ -50,22 +64,40 @@ def public_prompt(
         ValueError: If catalog is None and the table has a non-Boolean attribute, or if
             definitions is given but misses one of the table's columns.
     """
-    columns = list(next(iter(game.candidates.values())))
-    if free_form:
-        questions = "Ask one yes/no question."
-        if definitions is not None:
-            missing = [column for column in columns if column not in definitions]
-            if missing:
-                raise ValueError(f"No definition for attribute(s) {missing}")
-            questions += "\nAttributes: " + "; ".join(
-                f"{column}: {definitions[column]}" for column in columns
-            )
-    else:
+    if not free_form:
         # Building the catalog from the table fails fast on numeric columns, so a Zoo
         # prompt can never silently list Q-numbers that the parser reads differently.
         listed = catalog if catalog is not None else catalog_from_candidates(game.candidates)
-        questions = "Questions: " + "; ".join(
-            f"Q{i}={_question_label(predicate)}" for i, predicate in enumerate(listed)
+        question_lines = "\n".join(
+            f"Q{i}: {_question_label(predicate)}" for i, predicate in enumerate(listed)
+        )
+        candidate_lines = "\n".join(
+            f"G{i}: name={name} " + " ".join(f"{key}={value}" for key, value in attributes.items())
+            for i, (name, attributes) in enumerate(game.candidates.items())
+        )
+        return (
+            "## Game\n"
+            f"Animal deduction game {game.game_id}. You have {game.max_moves} moves.\n\n"
+            "## Rules\n"
+            "Each question may be asked only once; a repeated question uses a move and gets "
+            "no answer.\n"
+            "You get one guess, using exactly G plus the listed number. A correct guess wins "
+            "and a wrong guess loses; either ends the game.\n"
+            "Output exactly one action, with no explanation. Feedback will follow between "
+            "actions.\n\n"
+            f"## Questions\n{question_lines}\n\n"
+            f"## Candidates\n{candidate_lines}\n\n"
+            "## Your action\nReply with one action ID only: Q followed by a question number, "
+            "or G followed by a candidate number.\n"
+        )
+    columns = list(next(iter(game.candidates.values())))
+    questions = "Ask one yes/no question."
+    if definitions is not None:
+        missing = [column for column in columns if column not in definitions]
+        if missing:
+            raise ValueError(f"No definition for attribute(s) {missing}")
+        questions += "\nAttributes: " + "; ".join(
+            f"{column}: {definitions[column]}" for column in columns
         )
     rows = "\n".join(
         f"G{i} {name} " + " ".join(f"{key}={value}" for key, value in attributes.items())
@@ -79,6 +111,110 @@ def public_prompt(
         "Output exactly one action, with no explanation. Feedback will follow between actions.\n"
         f"Public candidate table:\n{rows}\nNext action:\n"
     )
+
+
+def render_prompt(
+    game: GameSpec,
+    tokenizer: Any,
+    *,
+    free_form: bool = False,
+    catalog: list[Predicate] | None = None,
+    definitions: dict[str, str] | None = None,
+) -> str:
+    """Render the text the policy reads before its first action.
+
+    In Q-ID mode the prompt is a chat: the system message, then public_prompt as the
+    user message, then the opening of the assistant's turn, all through the tokenizer's
+    chat template. The probes found that an instruct model given the plain text without
+    its chat template mostly fails to answer with a valid action. Free-form mode keeps
+    the plain text, so its runs stay comparable with earlier free-form runs.
+
+    Args:
+        game: The game to render.
+        tokenizer: The policy's tokenizer; its chat template is used in Q-ID mode.
+        free_form: Ask for one free-text question instead of a Q-ID.
+        catalog: Q-ID mode only. Passed to public_prompt.
+        definitions: Free-form mode only. Passed to public_prompt.
+
+    Returns:
+        The prompt text, ending where the policy's first action begins.
+    """
+    text = public_prompt(game, free_form=free_form, catalog=catalog, definitions=definitions)
+    if free_form:
+        return text
+    messages = [
+        {"role": "system", "content": SYSTEM_MESSAGE},
+        {"role": "user", "content": text},
+    ]
+    rendered: str = tokenizer.apply_chat_template(
+        messages, tokenize=False, add_generation_prompt=True
+    )
+    return rendered
+
+
+def _chat_user_turn(body: str) -> str:
+    """A new user turn after a closed assistant turn, then the opening of the next one.
+
+    This is the text ChatML puts after an assistant message's <|im_end|>.
+    """
+    return f"\n<|im_start|>user\n{body}<|im_end|>\n<|im_start|>assistant\n"
+
+
+def feedback_text(feedback: str, moves_remaining: int, *, chat: bool) -> str:
+    """The environment's text after a non-final move.
+
+    The wording is the same in both modes. In chat mode it is a user turn that follows
+    the assistant's closed action turn and opens the next assistant turn.
+
+    Args:
+        feedback: The environment's feedback word, such as "yes" or "repeated".
+        moves_remaining: Moves left after this move.
+        chat: Wrap the text as a chat turn (Q-ID mode).
+
+    Returns:
+        The text appended to the transcript, with mask 0.
+    """
+    body = f"Environment: {feedback}. Moves remaining: {moves_remaining}.\nNext action:"
+    if chat:
+        return _chat_user_turn(body)
+    return f"\n{body}\n"
+
+
+def check_chat_template(tokenizer: Any) -> None:
+    """Stop if the tokenizer's chat template is not the ChatML layout feedback_text assumes.
+
+    play_games builds the transcript piece by piece instead of re-rendering the whole
+    conversation each move, so it relies on ChatML: an action ends with <|im_end|> and
+    the feedback turn is exactly _chat_user_turn. This check renders a short conversation
+    both ways and requires the same text.
+
+    Args:
+        tokenizer: The policy's tokenizer.
+
+    Raises:
+        ValueError: If the end-of-turn token or the template differs from ChatML.
+    """
+    if tokenizer.eos_token != "<|im_end|>":
+        raise ValueError(
+            f"Q-ID mode needs a ChatML tokenizer whose eos token is <|im_end|>, "
+            f"got {tokenizer.eos_token!r}"
+        )
+    start = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    whole = start + [
+        {"role": "assistant", "content": "A"},
+        {"role": "user", "content": "f"},
+    ]
+    built = (
+        tokenizer.apply_chat_template(start, tokenize=False, add_generation_prompt=True)
+        + "A<|im_end|>"
+        + _chat_user_turn("f")
+    )
+    expected = tokenizer.apply_chat_template(whole, tokenize=False, add_generation_prompt=True)
+    if built != expected:
+        raise ValueError(
+            "Q-ID mode needs a ChatML chat template: rendering a conversation piece by "
+            f"piece gave {built!r}, the template gave {expected!r}"
+        )
 
 
 def play_games(

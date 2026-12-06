@@ -109,10 +109,26 @@ class TransformersPolicy(PolicyBackend):
             self.model.train(was_training)
 
 
+# ChatML, as Qwen2.5 renders system, user and assistant messages without tools. The tiny
+# fixture uses it so tests exercise the same transcript layout as the real policy.
+TINY_CHAT_TEMPLATE = (
+    "{%- for message in messages %}{{ '<|im_start|>' + message['role'] + '\n' + message['content']"
+    " + '<|im_end|>\n' }}{%- endfor %}{%- if add_generation_prompt %}{{ '<|im_start|>assistant\n' }}"
+    "{%- endif %}"
+)
+
+
 def create_tiny_assets(path: Path, *, context_length: int) -> None:
-    """Create a real small Transformer and tokenizer without network downloads."""
+    """Create a real small Transformer and tokenizer without network downloads.
+
+    The tokenizer knows only the chat markers and the action IDs; every other word maps to
+    [UNK]. Its end-of-turn token is <|im_end|>, as in Qwen2.5, and it carries a ChatML chat
+    template.
+    """
     vocabulary = (
-        ["[PAD]", "[UNK]", "[EOS]"] + [f"Q{i}" for i in range(5)] + [f"G{i}" for i in range(32)]
+        ["[PAD]", "[UNK]", "<|im_start|>", "<|im_end|>"]
+        + [f"Q{i}" for i in range(5)]
+        + [f"G{i}" for i in range(32)]
     )
     raw = Tokenizer(WordLevel(dict(zip(vocabulary, range(len(vocabulary)), strict=True)), "[UNK]"))
     raw.pre_tokenizer = WhitespaceSplit()
@@ -120,8 +136,10 @@ def create_tiny_assets(path: Path, *, context_length: int) -> None:
         tokenizer_object=raw,
         pad_token="[PAD]",
         unk_token="[UNK]",
-        eos_token="[EOS]",
+        eos_token="<|im_end|>",
+        additional_special_tokens=["<|im_start|>"],
     )
+    tokenizer.chat_template = TINY_CHAT_TEMPLATE
     tokenizer.padding_side = "left"
     model = GPT2LMHeadModel(
         GPT2Config(
