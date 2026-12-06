@@ -1,0 +1,89 @@
+{
+  "data": {
+    "dataset": "uci_zoo",
+    "games_path": "data/manifests/uci_zoo/games.jsonl",
+    "profile_audit_path": "data/processed/uci_zoo/profile_audit.json",
+    "manifests_sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b",
+    "variant": "named",
+    "candidate_count": 16,
+    "max_moves": 20
+  },
+  "model": {
+    "name": "Qwen/Qwen2.5-1.5B-Instruct",
+    "revision": null,
+    "fallback_name": "Qwen/Qwen2.5-0.5B-Instruct",
+    "fallback_revision": null,
+    "dtype": "float16",
+    "max_action_tokens": 4,
+    "max_context_tokens": 2048,
+    "max_completion_length": 512,
+    "gradient_checkpointing": null,
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.0,
+      "targets": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+    }
+  },
+  "reward": {
+    "move_cost": null,
+    "information_weight": 0.2,
+    "information_discount": 0.95,
+    "move_cost_grid": [0.005, 0.01, 0.02, 0.04]
+  },
+  "grpo": {
+    "group_size": 4,
+    "learning_rate": 2e-5,
+    "beta": 0.04,
+    "epsilon": 0.2,
+    "scale_rewards": "group",
+    "loss_type": "grpo",
+    "temperature": 1.0,
+    "micro_batch": null,
+    "groups_per_update": null,
+    "updates_per_run": null
+  },
+  "cost": {
+    "seconds_per_update": null
+  },
+  "sft": {
+    "learning_rate": 1e-4,
+    "start": null
+  },
+  "dpo": {
+    "beta": 0.1
+  },
+  "probe": {
+    "n_states": 128,
+    "max_depth": 4
+  },
+  "eval": {
+    "dev_games": 64,
+    "decoding": "greedy"
+  },
+  "seeds": {
+    "run": 0,
+    "controller": 0,
+    "sampling": [0, 1, 2],
+    "shuffle": 0,
+    "bootstrap": 0,
+    "sft_split": 0
+  },
+  "shared_store": {
+    "folder": "egrpo-shared",
+    "colab_path": "/content/drive/MyDrive/egrpo-shared",
+    "artifacts": {}
+  },
+  "pending": {
+    "model.revision": "E1",
+    "model.fallback_revision": "E1",
+    "model.gradient_checkpointing": "E1",
+    "grpo.micro_batch": "E1",
+    "grpo.groups_per_update": "E1",
+    "cost.seconds_per_update": "E1",
+    "reward.move_cost": "E2",
+    "sft.start": "E3",
+    "shared_store.artifacts": "E3, E4",
+    "grpo.updates_per_run": "E1, then E6"
+  }
+}
