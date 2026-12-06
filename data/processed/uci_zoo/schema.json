@@ -1,0 +1,232 @@
+{
+ "dataset_name": "uci_zoo",
+ "attributes": [
+  {
+   "name": "hair",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "has hair or fur",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "feathers",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "has feathers",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "eggs",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "lays eggs",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "milk",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "produces milk for its young",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "airborne",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "can fly / is airborne",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "aquatic",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "lives in or around water (habitat, not swimming ability)",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "predator",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "is a predator",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "toothed",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "has teeth",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "backbone",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "has a backbone (vertebrate)",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "breathes",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "breathes air",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "venomous",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "is venomous",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "fins",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "has fins",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "legs",
+   "type": "numeric",
+   "domain": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8
+   ],
+   "definition": "number of legs",
+   "thresholds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "ops": [
+    "eq",
+    "gt",
+    "ge",
+    "lt",
+    "le"
+   ]
+  },
+  {
+   "name": "tail",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "has a tail",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "domestic",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "is domestic / domesticated",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  },
+  {
+   "name": "catsize",
+   "type": "boolean",
+   "domain": [
+    0,
+    1
+   ],
+   "definition": "is about the size of a cat or larger",
+   "thresholds": [],
+   "ops": [
+    "eq"
+   ]
+  }
+ ],
+ "schema_version": "s-4b21942276"
+}
