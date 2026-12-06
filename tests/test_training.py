@@ -64,6 +64,14 @@ def test_native_grpo_masks_environment_tokens(
     batch = trainer._generate_and_score_completions([{"prompt": prompt} for _ in range(4)])
     mask = batch["completion_mask"] * batch["tool_mask"]
     assert (mask == 0).any() and (mask == 1).any()
+    # TRL must not end a completion at its first <|im_end|>: the transcript has one after
+    # every non-final move, and every token up to the last of them keeps completion_mask 1.
+    is_eos = batch["completion_ids"] == tokenizer.eos_token_id
+    assert is_eos.sum(1).min() >= 2
+    width = is_eos.shape[1]
+    last_eos = width - 1 - is_eos.flip(1).int().argmax(1)
+    up_to_last_eos = torch.arange(width)[None, :] <= last_eos[:, None]
+    assert (batch["completion_mask"][up_to_last_eos] == 1).all()
     assert torch.isfinite(batch["advantages"]).all()
     assert batch["advantages"].abs().sum() > 0
     with torch.no_grad():
@@ -163,6 +171,7 @@ def test_backup_has_verified_checkpoint_and_private_metadata(tmp_path: Path) -> 
     assert summary["action_tokens_per_second"] > 0
     metrics_text = (root / "metrics-0.jsonl").read_text()
     assert '"loss"' in metrics_text and '"grad_norm"' in metrics_text
+    assert '"tokens/completion"' in metrics_text
 
 
 def test_gradient_accumulation_keeps_complete_groups(tmp_path: Path) -> None:
