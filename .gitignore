@@ -62,3 +62,6 @@ Thumbs.db
 Desktop.ini
 
 # Keep Python version files, dependency lockfiles, source notebooks, and dataset manifests versioned.
+
+# Marker written by scripts/setup_hosted_runtime.py on Colab/Kaggle.
+/.hosted_setup.json
