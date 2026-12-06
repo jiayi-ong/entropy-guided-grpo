@@ -3,3 +3,5 @@
 *.md text eol=lf
 *.toml text eol=lf
 *.yml text eol=lf
+# Raw data tables are hashed into the game manifests, so their bytes must match on every OS.
+data/raw/*.data text eol=lf
