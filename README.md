@@ -153,8 +153,11 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
 - `ApiQuestionParser` (`api.py`) maps a free-form yes/no question onto the catalog
   through the Anthropic Messages API. It validates the reply, retries within limits,
   caches results and records every API attempt. It has been tested only with mocked
-  HTTP and has not made a live request yet. It sends `temperature: 0`, which Claude 4.7
-  and later models reject, so keep that in mind when choosing its model.
+  HTTP and has not made a live request yet. The intended model is Claude Haiku 5.5. It
+  sends no temperature, because Claude 4.7 and later models reject one, and turns thinking
+  off so the short JSON reply fits the 192-token limit. Models whose thinking cannot be
+  turned off, such as Claude Opus 5.5, reject the request. A reply cut off at the limit or
+  declined by the model is recorded under its own error code and not retried.
 - `audit.py` loads human-labelled questions and scores the API parser against them for
   gate G1. Run by `05_parser_audit`.
 - Parser decisions are recorded in docs/PERSON_B_DECISIONS.md.

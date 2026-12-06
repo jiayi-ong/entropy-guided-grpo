@@ -93,6 +93,42 @@ def test_html_404_is_still_not_retried(
     assert result.status == "failed" and len(result.attempts) == 1
 
 
+@pytest.mark.parametrize(
+    ("stop_reason", "content"),
+    [
+        # Cut off at the output limit partway through the JSON.
+        ("max_tokens", [{"type": "text", "text": '{"status": "val'}]),
+        # Declined by the model, with no text at all.
+        ("refusal", []),
+    ],
+)
+def test_unusable_stop_reason_is_recorded_and_not_retried(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    game: GameSpec,
+    stop_reason: str,
+    content: list[dict[str, str]],
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"content": content, "stop_reason": stop_reason})
+
+    parser = ApiQuestionParser(
+        ApiParserConfig("chosen-model", str(tmp_path), requests_per_minute=1e9, retry_seconds=0),
+        transport=httpx.MockTransport(handler),
+    )
+    result = parser.parse_batch(["Can it fly?"], [TableGameEnvironment().reset(game)])[0]
+    assert result.status == "failed" and len(requests) == 1
+    assert [(a.stage, a.error_code) for a in result.attempts] == [
+        ("output_validation", stop_reason)
+    ]
+    # A failed parse is never cached.
+    assert not list(tmp_path.glob("*.json"))
+
+
 def test_cache_changes_with_context(tmp_path: Path, game: GameSpec) -> None:
     from integration.artifacts import fingerprint
 
@@ -179,7 +215,10 @@ def test_cached_false_value_returns_canonical_predicate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    reply = {"content": [{"type": "text", "text": json.dumps(payload("hair", False))}]}
+    reply = {
+        "content": [{"type": "text", "text": json.dumps(payload("hair", False))}],
+        "stop_reason": "end_turn",
+    }
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -243,7 +282,10 @@ def sent_requests(
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        reply = {"content": [{"type": "text", "text": json.dumps(answer or payload("legs", 4))}]}
+        reply = {
+            "content": [{"type": "text", "text": json.dumps(answer or payload("legs", 4))}],
+            "stop_reason": "end_turn",
+        }
         return httpx.Response(200, json=reply)
 
     parser = ApiQuestionParser(
@@ -269,7 +311,9 @@ def test_request_prompt_lists_every_catalog_question_and_definition(
         tmp_path, {"catalog": catalog, "definitions": definitions}, ZOO_CONTEXT
     )
     body = json.loads(requests[0].content)
-    assert body["max_tokens"] == 192 and body["temperature"] == 0
+    assert body["max_tokens"] == 192 and body["thinking"] == {"type": "disabled"}
+    # Claude 4.7 and later reject a non-default temperature, so none is sent.
+    assert "temperature" not in body
     for predicate in catalog:
         assert question_text(predicate, definitions) in body["system"]
     assert definitions["aquatic"] in body["system"]
@@ -384,7 +428,10 @@ def test_cache_hit_does_not_build_the_prompt(
 ) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     context = TableGameEnvironment().reset(game)
-    reply = {"content": [{"type": "text", "text": json.dumps(payload("attribute_0", True))}]}
+    reply = {
+        "content": [{"type": "text", "text": json.dumps(payload("attribute_0", True))}],
+        "stop_reason": "end_turn",
+    }
     parser = ApiQuestionParser(
         ApiParserConfig("chosen-model", str(tmp_path), requests_per_minute=1e9),
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json=reply)),
@@ -444,9 +491,12 @@ def test_prompt_rules_text_changes_the_cache_file(
     assert len(list(tmp_path.glob("*.json"))) == 2
 
 
-@pytest.mark.parametrize("constant", ["PARSER_TEMPERATURE", "PARSER_MAX_OUTPUT_TOKENS"])
+@pytest.mark.parametrize(
+    ("constant", "value"),
+    [("PARSER_THINKING", {"type": "adaptive"}), ("PARSER_MAX_OUTPUT_TOKENS", 1)],
+)
 def test_request_settings_change_the_cache_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, constant: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, constant: str, value: object
 ) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     kwargs: dict[str, object] = {
@@ -454,7 +504,7 @@ def test_request_settings_change_the_cache_file(
         "definitions": {"hair": "x", "legs": "y"},
     }
     sent_requests(tmp_path, kwargs, ZOO_CONTEXT)
-    monkeypatch.setattr(f"parser.api.{constant}", 1)
+    monkeypatch.setattr(f"parser.api.{constant}", value)
     sent_requests(tmp_path, kwargs, ZOO_CONTEXT)
     assert len(list(tmp_path.glob("*.json"))) == 2
 

@@ -26,8 +26,19 @@ from parser.deterministic import parse_id
 # older prompt are never reused.
 PARSER_PROMPT_VERSION = "equality-parser-v2"
 # Request settings that are frozen with the prompt version.
-PARSER_TEMPERATURE = 0
+# No temperature is sent. Claude 4.7 and later models reject a non-default temperature with
+# HTTP 400, so replies use the API's default sampling. Temperature 0 never guaranteed identical
+# replies either; repeatability is measured by the repeat runs in 05_parser_audit instead.
+# Thinking is turned off so the reply is only the short JSON object: thinking tokens count
+# toward max_tokens and would use up the 192-token limit. The chosen parser model, Claude
+# Haiku 5.5, accepts this. Models whose thinking cannot be turned off, such as Claude Opus 5.5,
+# reject it with HTTP 400.
+PARSER_THINKING: dict[str, str] = {"type": "disabled"}
 PARSER_MAX_OUTPUT_TOKENS = 192
+# Stop reasons that leave no usable answer: the reply was cut off at the output limit, or the
+# model declined to answer. Sending the same request again would most likely stop the same way,
+# so these are recorded under their own error code and not retried.
+UNUSABLE_STOP_REASONS = frozenset({"max_tokens", "refusal"})
 # Comparisons are recognized but not executable: decision D2, docs/PERSON_B_DECISIONS.md.
 COMPARISON_OPERATORS = frozenset(OPS_BY_TYPE["numeric"]) - {"eq"}
 # Shown in the prompt instead of a definition nobody supplied, so none is ever invented.
@@ -302,7 +313,7 @@ class ApiQuestionParser(QuestionParser):
                 # actually separate cache entries.
                 "prompt": PARSER_PROMPT_VERSION,
                 "prompt_fingerprint": self._prompt_fingerprint,
-                "temperature": PARSER_TEMPERATURE,
+                "thinking": PARSER_THINKING,
                 "max_output_tokens": PARSER_MAX_OUTPUT_TOKENS,
                 "catalog": self.catalog,
                 "definitions": self.definitions,
@@ -338,7 +349,7 @@ class ApiQuestionParser(QuestionParser):
                     json={
                         "model": self.config.model,
                         "max_tokens": PARSER_MAX_OUTPUT_TOKENS,
-                        "temperature": PARSER_TEMPERATURE,
+                        "thinking": PARSER_THINKING,
                         "system": prompt,
                         "messages": [
                             {
@@ -383,26 +394,31 @@ class ApiQuestionParser(QuestionParser):
                     usage = body.get("usage", {})
                     input_tokens = int(usage.get("input_tokens", 0))
                     output_tokens = int(usage.get("output_tokens", 0))
-                    content = "".join(item.get("text", "") for item in body["content"])
-                    payload = json.loads(content)
-                    result = validate_payload(payload, context, self.catalog)
-                    attempts.append(
-                        ParseAttempt(
-                            number,
-                            time.monotonic() - started,
-                            "success",
-                            None,
-                            status,
-                            request_id,
-                            input_tokens,
-                            output_tokens,
+                    # Checked before the text is read, so a cut-off or declined reply is
+                    # recorded as what it is instead of as invalid JSON.
+                    if body["stop_reason"] in UNUSABLE_STOP_REASONS:
+                        code, retry = body["stop_reason"], False
+                    else:
+                        content = "".join(item.get("text", "") for item in body["content"])
+                        payload = json.loads(content)
+                        result = validate_payload(payload, context, self.catalog)
+                        attempts.append(
+                            ParseAttempt(
+                                number,
+                                time.monotonic() - started,
+                                "success",
+                                None,
+                                status,
+                                request_id,
+                                input_tokens,
+                                output_tokens,
+                            )
                         )
-                    )
-                    # A cache file is complete before another process may read it.
-                    cache.parent.mkdir(parents=True, exist_ok=True)
-                    with self._rate_lock:
-                        write_json(cache, canonical_payload(payload, result))
-                    return replace(result, attempts=tuple(attempts))
+                        # A cache file is complete before another process may read it.
+                        cache.parent.mkdir(parents=True, exist_ok=True)
+                        with self._rate_lock:
+                            write_json(cache, canonical_payload(payload, result))
+                        return replace(result, attempts=tuple(attempts))
             except httpx.TransportError as error:
                 code, retry = type(error).__name__, True
             except (ValueError, KeyError, TypeError) as error:
