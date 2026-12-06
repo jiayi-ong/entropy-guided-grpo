@@ -17,4 +17,4 @@ A second person must check every label against the guide and fill in `reviewer`
 (it stays `null` until then).
 
 `tests/test_parser_audit.py` checks the format, the label rules and the dev/final
-overlap whenever the files are present. `notebooks/02c_parser_audit.ipynb` runs the audit.
+overlap whenever the files are present. `notebooks/05_parser_audit.ipynb` runs the audit.

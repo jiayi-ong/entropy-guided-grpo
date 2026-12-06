@@ -63,7 +63,7 @@ uv sync --locked --extra cpu --group dev --group notebook
 uv run --locked --extra cpu python -m ipykernel install --user --name entropy-guided-grpo
 ```
 
-Choose that kernel in your notebook editor and open notebooks/03_train.ipynb.
+Choose that kernel in your notebook editor and open notebooks/06_train.ipynb.
 For hosted notebooks, follow docs/NOTEBOOK_RUNTIME_AND_RESUME.md to install into
 the active kernel and configure durable saves. Training settings are exposed in
 the notebook. Notebook cells import supporting Python functions.
@@ -82,7 +82,7 @@ the notebook. Notebook cells import supporting Python functions.
 | src/rl_pipeline/trainer.py | Narrow TRL generation adapter and checkpoint callbacks |
 | src/rl_pipeline/train.py | Seeded notebook/CLI entry point with native GRPO options |
 | src/integration/artifacts.py | Small persistence, checksum, and backup helpers |
-| notebooks/04_evaluation.ipynb | Loading setup and deliberately unfinished evaluation sections |
+| notebooks/07_evaluation.ipynb | Loading setup and deliberately unfinished evaluation sections |
 
 Read docs/CONTRACTS.md before changing shared behavior. The remaining developers'
 folders stay checklist-led. No scientific evaluation or statistical analysis is

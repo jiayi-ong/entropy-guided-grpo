@@ -29,13 +29,13 @@ Baseline status below).
 
 ## TL;DR
 
-- New notebooks 01 (data), 02 (environment checks) and 02b (base-model baseline) sit
-  next to your 03_train and 04_evaluation. Notebooks are the runnable entry points;
+- New notebooks 01 (data), 02 (environment checks) and 03 (base-model baseline) sit
+  next to your 06_train and 07_evaluation. Notebooks are the runnable entry points;
   logic stays in `src/`.
 - The environment now records **entropy before/after** and **expected information gain
   (EIG)** on every move, in the existing `Transition` record, so they appear in every
   saved trace (`turns.jsonl`, rollout JSON).
-- New **EIG reward**: `REWARD = "eig"` in 03_train. Default is unchanged.
+- New **EIG reward**: `REWARD = "eig"` in 06_train. Default is unchanged.
 - New **greedy rollout** option on `TransformersPolicy` (evaluation only; training still
   samples).
 - Conda environment (`environment.yml`) with JupyterLab, pinned to `uv.lock`.
@@ -53,7 +53,7 @@ About 70 lines in total. Each change is additive; defaults keep current behaviou
 | `src/rl_pipeline/config.py` | `RunConfig.information_weight = 0.1`; `reward` also accepts `"eig"`. |
 | `src/rl_pipeline/train.py` | Picks the scorer from a small dict (`fixture` / `task` / `eig`). |
 | `src/rl_pipeline/models.py` | `TransformersPolicy(..., greedy=False)`. With `greedy=True` it decodes greedily, and a temperature other than 1.0 raises `ValueError`. The trainer never sets it. |
-| `notebooks/03_train.ipynb` | Adds the `INFORMATION_WEIGHT` setting and passes it to `RunConfig`. |
+| `notebooks/06_train.ipynb` | Adds the `INFORMATION_WEIGHT` setting and passes it to `RunConfig`. |
 | `docs/CONTRACTS.md` | One row updated to describe the new `Transition` fields. |
 
 Note: any code that constructs `Transition(...)` positionally now needs the three extra
@@ -72,7 +72,7 @@ fields. Only the environment and tests do this today.
 | `data/raw/zoo.data`, `data/raw/PROVENANCE.md` | Raw UCI Zoo file and provenance. |
 | `notebooks/01_data.ipynb` | Builds and audits the data and manifests. |
 | `notebooks/02_environment.ipynb` | Plays manifest games through your environment and parser; scripted trace with entropy/EIG; EIG reward on one game; greedy rollout demo. |
-| `notebooks/02b_baseline_rollouts.ipynb` | Greedy Qwen2.5-1.5B-Instruct baseline on dev games, named vs anonymous. |
+| `notebooks/03_baseline_rollouts.ipynb` | Greedy Qwen2.5-1.5B-Instruct baseline on dev games, named vs anonymous. |
 | `results/baseline-dev-c16-n50/` | Results and raw records of the 50-game baseline, with a README. |
 | `notebooks/README.md` | Run order and conda setup. |
 | `docs/DATA_DECISIONS.md` | Data defaults and how to change them. |
@@ -105,7 +105,7 @@ Hand check (test): 8 → 4 → 2 → 1 candidates gives 3, 2, 1, 0 bits.
 - Charged moves and the failure charge are exactly `TaskReward`'s, so the arms differ
   only in the information term.
 - Repeated questions (rejected, not information-eligible) and the guess earn no bonus.
-- Turn it on in `03_train.ipynb`: `REWARD = "eig"`, `INFORMATION_WEIGHT = 0.1`.
+- Turn it on in `06_train.ipynb`: `REWARD = "eig"`, `INFORMATION_WEIGHT = 0.1`.
 - The values 0.02 and 0.1 now come only from `RunConfig` for `EIGReward`, `summarize()`,
   and notebooks 02 and 02b; the first two have no defaults of their own. The one
   exception is `TaskReward(move_cost=0.02)`: it is Jia Yi's code and existing tests use that
@@ -135,7 +135,7 @@ Pick the kernel "Python 3.12 (entropy-guided-grpo)". The uv setup in the README 
 works and installs the same versions. After `uv.lock` changes, regenerate
 `requirements-conda.txt` (command at the top of that file).
 
-Run order: 01_data → 02_environment → 02b_baseline_rollouts → 03_train → 04_evaluation.
+Run order: 01_data → 02_environment → 03_baseline_rollouts → 04_controller_baselines → 05_parser_audit → 06_train → 07_evaluation.
 
 ## Data decisions (defaults, all reversible)
 
@@ -160,14 +160,14 @@ revision, is in [results/baseline-dev-c16-n50-onceguess/](../results/baseline-de
 win rate 0.06 in both variants (3 of 50, about the 1/16 of a blind guess), mean task
 reward -0.317, and no questions asked. The model guesses on move 1, mostly `G13`.
 
-`02b_baseline_rollouts.ipynb` runs Qwen2.5-1.5B-Instruct greedily through the same
+`03_baseline_rollouts.ipynb` runs Qwen2.5-1.5B-Instruct greedily through the same
 prompt, Q-ID parser, environment and token protocol as training. Metrics: win rate,
 charged moves, per-action invalid/unsupported/wrong-guess rates, repeat rate, mean EIG
 and realized entropy drop per answered question, final entropy, and mean task/EIG reward.
 Raw per-turn and per-game records are saved under `runs/`.
 
 - On Apple MPS, left-padded batches returned NaN logits, so the default device is CPU.
-- 02b sets its seeds and records the git commit, and whether tracked files had changes,
+- 03_baseline_rollouts sets its seeds and records the git commit, and whether tracked files had changes,
   in `summary.json`. The saved run below predates this.
 
 **Observations** (50 dev games, 16 candidates, at most 20 moves, CPU float32). Full
@@ -197,7 +197,7 @@ Paired wins: both 19, named only 14, anonymous only 9, neither 8 (exact McNemar 
 
 ## Open questions for the team
 
-1. **Training data**: `03_train` still loads `tests/fixtures/animals.json` via
+1. **Training data**: `06_train` still loads `tests/fixtures/animals.json` via
    `game_environment.fixtures.load_games`. Switching it to the Zoo manifests means
    calling `to_game_spec()` on `games.jsonl` rows in `train.py`. Who makes that change?
 2. **`legs` questions (resolved by person B, PR #3)**: the old Q-ID language only asked

@@ -51,7 +51,7 @@ subprocess.check_call([
    Verify the locked Torch/Transformers/TRL versions after restarting. Preinstalled
    optional vision/audio packages can conflict with a changed Torch version;
    a clean project kernel avoids those unrelated dependencies.
-5. Configure persistent output before the expensive run. Open 03_train.ipynb,
+5. Configure persistent output before the expensive run. Open 06_train.ipynb,
    set USE_CPU=False, NUM_PROCESSES to the allocated GPU count, and choose fp16 or
    bf16 only when supported by the GPU. T4 profiling should use fp16.
 6. Run configuration cells before launching. GPU model loading happens inside
