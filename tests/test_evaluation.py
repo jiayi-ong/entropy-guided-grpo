@@ -174,6 +174,21 @@ def test_play_behavior_is_nan_without_guesses() -> None:
     assert all(math.isnan(numbers[key]) for key in ("guess_fit_share", "first_rows_gap"))
 
 
+def test_play_behavior_treats_nan_as_missing() -> None:
+    """Rows read back through pandas hold NaN, not None, where a game made no guess."""
+    rows: list[dict[str, Any]] = [
+        {"n_candidates": 16, "question_share": 1.0, "success": False,
+         "failure_cause": "move_limit", "guess_row": math.nan, "target_row": 2.0,
+         "guess_survivors": math.nan},
+        {"n_candidates": 16, "question_share": math.nan, "success": True,
+         "failure_cause": math.nan, "guess_row": 1.0, "target_row": 1.0,
+         "guess_survivors": 2.0},
+    ]  # fmt: skip
+    numbers = play_behavior(rows)
+    assert numbers["guesses"] == 1 and numbers["question_share"] == 1.0
+    assert numbers["guess_fit_share"] == 1.0 and numbers["guess_fit_chance"] == 2 / 16
+
+
 def test_play_eval_games_is_deterministic(assets: Path, tokenizer: Any, tmp_path: Path) -> None:
     model = AutoModelForCausalLM.from_pretrained(assets)
     games = load_games(Path("tests/fixtures/animals.json"), seed=1, count=3, max_moves=4)

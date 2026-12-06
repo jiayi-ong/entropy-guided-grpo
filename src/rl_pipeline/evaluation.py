@@ -198,7 +198,8 @@ def play_behavior(rows: list[dict[str, Any]], *, first_rows: int = 5) -> dict[st
       where the targets sit.
 
     Args:
-        rows: game_summary rows of one policy. NaN may be stored as None (JSON).
+        rows: game_summary rows of one policy. A missing value may be None (from JSON)
+            or NaN (from a pandas table); both mean missing.
         first_rows: How many top rows count as "first rows" (5: G0 to G4, as in the
             findings report).
 
@@ -206,12 +207,12 @@ def play_behavior(rows: list[dict[str, Any]], *, first_rows: int = 5) -> dict[st
         The numbers above, plus first_rows_guess_share, first_rows_target_share, and the
         counts games and guesses. Guess numbers are NaN when no game ends with a guess.
     """
-    shares = [
-        row["question_share"]
-        for row in rows
-        if row["question_share"] is not None and not math.isnan(row["question_share"])
-    ]
-    guesses = [row for row in rows if row["guess_row"] is not None]
+
+    def missing(value: Any) -> bool:
+        return value is None or (isinstance(value, float) and math.isnan(value))
+
+    shares = [row["question_share"] for row in rows if not missing(row["question_share"])]
+    guesses = [row for row in rows if not missing(row["guess_row"])]
 
     def mean(values: list[float]) -> float:
         return sum(values) / len(values) if values else math.nan
