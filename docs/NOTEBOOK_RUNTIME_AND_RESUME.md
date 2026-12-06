@@ -31,7 +31,9 @@ subprocess.check_call([sys.executable, "-m", "pip", "install", "uv==0.13.9"])
 requirements = Path("/tmp/grpo-locked-requirements.txt")
 subprocess.check_call([
     sys.executable, "-m", "uv", "export", "--locked", "--extra", EXTRA,
-    "--no-dev", "--no-emit-project", "--no-hashes", "-o", str(requirements),
+    # --no-group notebook: keep the hosted runtime's own ipykernel and Jupyter packages.
+    "--no-dev", "--no-group", "notebook", "--no-emit-project", "--no-hashes",
+    "-o", str(requirements),
 ])
 wheel_index = "https://download.pytorch.org/whl/cu126" if EXTRA == "cuda" else (
     "https://download.pytorch.org/whl/cpu"
@@ -51,7 +53,7 @@ subprocess.check_call([
    Verify the locked Torch/Transformers/TRL versions after restarting. Preinstalled
    optional vision/audio packages can conflict with a changed Torch version;
    a clean project kernel avoids those unrelated dependencies.
-5. Configure persistent output before the expensive run. Open 03_train.ipynb,
+5. Configure persistent output before the expensive run. Open 06_train.ipynb,
    set USE_CPU=False, NUM_PROCESSES to the allocated GPU count, and choose fp16 or
    bf16 only when supported by the GPU. T4 profiling should use fp16.
 6. Run configuration cells before launching. GPU model loading happens inside
@@ -85,7 +87,9 @@ private game manifest and audit traces, so use a private destination.
 
 No keys are put in configuration files or logs. For frontier parsing, read
 ANTHROPIC_API_KEY from Colab/Kaggle Secrets into the environment and set a model
-ID. Shared parser concurrency and requests/minute are divided across workers;
+ID. On a local machine, put the key in the project's `.env` file instead (copy
+`.env.example`; git ignores `.env`); 05_parser_audit loads it, and a key already
+in the environment is kept. Shared parser concurrency and requests/minute are divided across workers;
 divide the remaining account budget across independently running seeds yourself.
 The starter does not enforce a provider-wide token-per-minute budget. Provider
 limits still apply and are handled through bounded errors/retries.

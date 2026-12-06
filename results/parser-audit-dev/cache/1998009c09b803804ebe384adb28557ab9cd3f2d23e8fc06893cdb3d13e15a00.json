@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "legs",
+    "operator": "eq",
+    "value": 10,
+    "negated": false
+  }
+}

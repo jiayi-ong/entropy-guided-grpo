@@ -1,0 +1,2578 @@
+{
+ "dataset_name": "uci_zoo",
+ "schema": {
+  "dataset_name": "uci_zoo",
+  "attributes": [
+   {
+    "name": "hair",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "has hair or fur",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "feathers",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "has feathers",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "eggs",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "lays eggs",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "milk",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "produces milk for its young",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "airborne",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "can fly / is airborne",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "aquatic",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "lives in or around water (habitat, not swimming ability)",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "predator",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "is a predator",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "toothed",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "has teeth",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "backbone",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "has a backbone (vertebrate)",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "breathes",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "breathes air",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "venomous",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "is venomous",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "fins",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "has fins",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "legs",
+    "type": "numeric",
+    "domain": [
+     0,
+     2,
+     4,
+     5,
+     6,
+     8
+    ],
+    "definition": "number of legs",
+    "thresholds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ops": [
+     "eq",
+     "gt",
+     "ge",
+     "lt",
+     "le"
+    ]
+   },
+   {
+    "name": "tail",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "has a tail",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "domestic",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "is domestic / domesticated",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   },
+   {
+    "name": "catsize",
+    "type": "boolean",
+    "domain": [
+     0,
+     1
+    ],
+    "definition": "is about the size of a cat or larger",
+    "thresholds": [],
+    "ops": [
+     "eq"
+    ]
+   }
+  ]
+ },
+ "schema_version": "s-4b21942276",
+ "n_rows": 101,
+ "n_profiles": 59,
+ "n_eligible_profiles": 59,
+ "duplicated_names": [
+  "frog"
+ ],
+ "anonymous_seed": 20261125,
+ "profiles": [
+  {
+   "profile_id": "p03a6f452df",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r097",
+   "representative_name": "wallaby",
+   "member_row_ids": [
+    "r097"
+   ],
+   "member_names": [
+    "wallaby"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "wallaby",
+   "anonymous_name": "BF"
+  },
+  {
+   "profile_id": "p0b4e0f463e",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 1,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r088",
+   "representative_name": "swan",
+   "member_row_ids": [
+    "r088"
+   ],
+   "member_names": [
+    "swan"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "swan",
+   "anonymous_name": "AL"
+  },
+  {
+   "profile_id": "p0c47da153b",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 0,
+    "domestic": 1,
+    "catsize": 1
+   },
+   "representative_row_id": "r030",
+   "representative_name": "girl",
+   "member_row_ids": [
+    "r030"
+   ],
+   "member_names": [
+    "girl"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [
+    "name_flagged_for_review"
+   ],
+   "display_name": "girl",
+   "anonymous_name": "BA"
+  },
+  {
+   "profile_id": "p19d028f28e",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 1,
+    "catsize": 1
+   },
+   "representative_row_id": "r007",
+   "representative_name": "calf",
+   "member_row_ids": [
+    "r007",
+    "r032",
+    "r066",
+    "r071"
+   ],
+   "member_names": [
+    "calf",
+    "goat",
+    "pony",
+    "reindeer"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "calf",
+   "anonymous_name": "AQ"
+  },
+  {
+   "profile_id": "p22b925d259",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r031",
+   "representative_name": "gnat",
+   "member_row_ids": [
+    "r031"
+   ],
+   "member_names": [
+    "gnat"
+   ],
+   "excluded_columns": {
+    "type": [
+     "6"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "gnat",
+   "anonymous_name": "F"
+  },
+  {
+   "profile_id": "p28291e59ba",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 0,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r014",
+   "representative_name": "clam",
+   "member_row_ids": [
+    "r014"
+   ],
+   "member_names": [
+    "clam"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "clam",
+   "anonymous_name": "AI"
+  },
+  {
+   "profile_id": "p338e3fe13f",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r026",
+   "representative_name": "frog",
+   "member_row_ids": [
+    "r026"
+   ],
+   "member_names": [
+    "frog"
+   ],
+   "excluded_columns": {
+    "type": [
+     "5"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [
+    "duplicated_name"
+   ],
+   "display_name": "frog",
+   "anonymous_name": "K"
+  },
+  {
+   "profile_id": "p34019467b0",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 8,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r073",
+   "representative_name": "scorpion",
+   "member_row_ids": [
+    "r073"
+   ],
+   "member_names": [
+    "scorpion"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "scorpion",
+   "anonymous_name": "AU"
+  },
+  {
+   "profile_id": "p39c8a5e485",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 8,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r054",
+   "representative_name": "octopus",
+   "member_row_ids": [
+    "r054"
+   ],
+   "member_names": [
+    "octopus"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "octopus",
+   "anonymous_name": "X"
+  },
+  {
+   "profile_id": "p3fe6a27c08",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 0,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r077",
+   "representative_name": "seasnake",
+   "member_row_ids": [
+    "r077"
+   ],
+   "member_names": [
+    "seasnake"
+   ],
+   "excluded_columns": {
+    "type": [
+     "3"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "seasnake",
+   "anonymous_name": "H"
+  },
+  {
+   "profile_id": "p4073e48625",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r044",
+   "representative_name": "lark",
+   "member_row_ids": [
+    "r044",
+    "r060",
+    "r084",
+    "r101"
+   ],
+   "member_names": [
+    "lark",
+    "pheasant",
+    "sparrow",
+    "wren"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "lark",
+   "anonymous_name": "AD"
+  },
+  {
+   "profile_id": "p464a1dc322",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r002",
+   "representative_name": "antelope",
+   "member_row_ids": [
+    "r002",
+    "r006",
+    "r018",
+    "r023",
+    "r029",
+    "r056"
+   ],
+   "member_names": [
+    "antelope",
+    "buffalo",
+    "deer",
+    "elephant",
+    "giraffe",
+    "oryx"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "antelope",
+   "anonymous_name": "AX"
+  },
+  {
+   "profile_id": "p4881bbc6f5",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r017",
+   "representative_name": "crow",
+   "member_row_ids": [
+    "r017",
+    "r038"
+   ],
+   "member_names": [
+    "crow",
+    "hawk"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "crow",
+   "anonymous_name": "R"
+  },
+  {
+   "profile_id": "p4d9076c636",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r003",
+   "representative_name": "bass",
+   "member_row_ids": [
+    "r003",
+    "r009",
+    "r013",
+    "r039",
+    "r062"
+   ],
+   "member_names": [
+    "bass",
+    "catfish",
+    "chub",
+    "herring",
+    "piranha"
+   ],
+   "excluded_columns": {
+    "type": [
+     "4"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "bass",
+   "anonymous_name": "J"
+  },
+  {
+   "profile_id": "p4f5e8d6433",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 0,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r082",
+   "representative_name": "slug",
+   "member_row_ids": [
+    "r082",
+    "r100"
+   ],
+   "member_names": [
+    "slug",
+    "worm"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "slug",
+   "anonymous_name": "S"
+  },
+  {
+   "profile_id": "p5477ccd193",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r033",
+   "representative_name": "gorilla",
+   "member_row_ids": [
+    "r033"
+   ],
+   "member_names": [
+    "gorilla"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "gorilla",
+   "anonymous_name": "BB"
+  },
+  {
+   "profile_id": "p55a666a4db",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 1,
+    "catsize": 0
+   },
+   "representative_row_id": "r012",
+   "representative_name": "chicken",
+   "member_row_ids": [
+    "r012",
+    "r021",
+    "r058"
+   ],
+   "member_names": [
+    "chicken",
+    "dove",
+    "parakeet"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "chicken",
+   "anonymous_name": "I"
+  },
+  {
+   "profile_id": "p5740531e4d",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r015",
+   "representative_name": "crab",
+   "member_row_ids": [
+    "r015"
+   ],
+   "member_names": [
+    "crab"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "crab",
+   "anonymous_name": "AG"
+  },
+  {
+   "profile_id": "p585ecf2b1a",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r085",
+   "representative_name": "squirrel",
+   "member_row_ids": [
+    "r085"
+   ],
+   "member_names": [
+    "squirrel"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "squirrel",
+   "anonymous_name": "AK"
+  },
+  {
+   "profile_id": "p58fad44ea7",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r037",
+   "representative_name": "hare",
+   "member_row_ids": [
+    "r037",
+    "r095"
+   ],
+   "member_names": [
+    "hare",
+    "vole"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "hare",
+   "anonymous_name": "AT"
+  },
+  {
+   "profile_id": "p59472b82e4",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r042",
+   "representative_name": "kiwi",
+   "member_row_ids": [
+    "r042"
+   ],
+   "member_names": [
+    "kiwi"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "kiwi",
+   "anonymous_name": "BE"
+  },
+  {
+   "profile_id": "p5c98aab9c5",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 1,
+    "catsize": 0
+   },
+   "representative_row_id": "r040",
+   "representative_name": "honeybee",
+   "member_row_ids": [
+    "r040"
+   ],
+   "member_names": [
+    "honeybee"
+   ],
+   "excluded_columns": {
+    "type": [
+     "6"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "honeybee",
+   "anonymous_name": "AE"
+  },
+  {
+   "profile_id": "p5dbfc97ca3",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r041",
+   "representative_name": "housefly",
+   "member_row_ids": [
+    "r041",
+    "r052"
+   ],
+   "member_names": [
+    "housefly",
+    "moth"
+   ],
+   "excluded_columns": {
+    "type": [
+     "6"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "housefly",
+   "anonymous_name": "Y"
+  },
+  {
+   "profile_id": "p63f914b424",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 1,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r022",
+   "representative_name": "duck",
+   "member_row_ids": [
+    "r022"
+   ],
+   "member_names": [
+    "duck"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "duck",
+   "anonymous_name": "A"
+  },
+  {
+   "profile_id": "p695fd9b561",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 1,
+    "catsize": 0
+   },
+   "representative_row_id": "r036",
+   "representative_name": "hamster",
+   "member_row_ids": [
+    "r036"
+   ],
+   "member_names": [
+    "hamster"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "hamster",
+   "anonymous_name": "AC"
+  },
+  {
+   "profile_id": "p6aad7e355b",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 0,
+    "domestic": 1,
+    "catsize": 0
+   },
+   "representative_row_id": "r010",
+   "representative_name": "cavy",
+   "member_row_ids": [
+    "r010"
+   ],
+   "member_names": [
+    "cavy"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "cavy",
+   "anonymous_name": "AY"
+  },
+  {
+   "profile_id": "p6d296b459e",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 5,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r086",
+   "representative_name": "starfish",
+   "member_row_ids": [
+    "r086"
+   ],
+   "member_names": [
+    "starfish"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "starfish",
+   "anonymous_name": "Z"
+  },
+  {
+   "profile_id": "p6ddad8b902",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r059",
+   "representative_name": "penguin",
+   "member_row_ids": [
+    "r059"
+   ],
+   "member_names": [
+    "penguin"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "penguin",
+   "anonymous_name": "AF"
+  },
+  {
+   "profile_id": "p77fdf79cf7",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 1,
+    "catsize": 1
+   },
+   "representative_row_id": "r069",
+   "representative_name": "pussycat",
+   "member_row_ids": [
+    "r069"
+   ],
+   "member_names": [
+    "pussycat"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "pussycat",
+   "anonymous_name": "BD"
+  },
+  {
+   "profile_id": "p7d202c29bd",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r081",
+   "representative_name": "slowworm",
+   "member_row_ids": [
+    "r081"
+   ],
+   "member_names": [
+    "slowworm"
+   ],
+   "excluded_columns": {
+    "type": [
+     "3"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "slowworm",
+   "anonymous_name": "V"
+  },
+  {
+   "profile_id": "p7e7b25965e",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r034",
+   "representative_name": "gull",
+   "member_row_ids": [
+    "r034",
+    "r079",
+    "r080"
+   ],
+   "member_names": [
+    "gull",
+    "skimmer",
+    "skua"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "gull",
+   "anonymous_name": "AV"
+  },
+  {
+   "profile_id": "p88874afefd",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r019",
+   "representative_name": "dogfish",
+   "member_row_ids": [
+    "r019",
+    "r061",
+    "r093"
+   ],
+   "member_names": [
+    "dogfish",
+    "pike",
+    "tuna"
+   ],
+   "excluded_columns": {
+    "type": [
+     "4"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "dogfish",
+   "anonymous_name": "N"
+  },
+  {
+   "profile_id": "p8b2aeb752d",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 4,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r027",
+   "representative_name": "frog",
+   "member_row_ids": [
+    "r027"
+   ],
+   "member_names": [
+    "frog"
+   ],
+   "excluded_columns": {
+    "type": [
+     "5"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [
+    "duplicated_name",
+    "display_name_disambiguated"
+   ],
+   "display_name": "frog (2)",
+   "anonymous_name": "D"
+  },
+  {
+   "profile_id": "p8e1d2cb893",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 0,
+    "venomous": 1,
+    "fins": 1,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r087",
+   "representative_name": "stingray",
+   "member_row_ids": [
+    "r087"
+   ],
+   "member_names": [
+    "stingray"
+   ],
+   "excluded_columns": {
+    "type": [
+     "4"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "stingray",
+   "anonymous_name": "AZ"
+  },
+  {
+   "profile_id": "p90554debb0",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r025",
+   "representative_name": "flea",
+   "member_row_ids": [
+    "r025",
+    "r089"
+   ],
+   "member_names": [
+    "flea",
+    "termite"
+   ],
+   "excluded_columns": {
+    "type": [
+     "6"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "flea",
+   "anonymous_name": "C"
+  },
+  {
+   "profile_id": "p93231e30ac",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 0,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r075",
+   "representative_name": "seal",
+   "member_row_ids": [
+    "r075"
+   ],
+   "member_names": [
+    "seal"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "seal",
+   "anonymous_name": "BC"
+  },
+  {
+   "profile_id": "p9639c76a4c",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r035",
+   "representative_name": "haddock",
+   "member_row_ids": [
+    "r035",
+    "r074",
+    "r083"
+   ],
+   "member_names": [
+    "haddock",
+    "seahorse",
+    "sole"
+   ],
+   "excluded_columns": {
+    "type": [
+     "4"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "haddock",
+   "anonymous_name": "W"
+  },
+  {
+   "profile_id": "p9b9c112104",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r072",
+   "representative_name": "rhea",
+   "member_row_ids": [
+    "r072"
+   ],
+   "member_names": [
+    "rhea"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "rhea",
+   "anonymous_name": "E"
+  },
+  {
+   "profile_id": "pa254efe671",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r076",
+   "representative_name": "sealion",
+   "member_row_ids": [
+    "r076"
+   ],
+   "member_names": [
+    "sealion"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "sealion",
+   "anonymous_name": "M"
+  },
+  {
+   "profile_id": "pa72d0d55dc",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r049",
+   "representative_name": "mink",
+   "member_row_ids": [
+    "r049"
+   ],
+   "member_names": [
+    "mink"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "mink",
+   "anonymous_name": "AS"
+  },
+  {
+   "profile_id": "pb2a99282a4",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r020",
+   "representative_name": "dolphin",
+   "member_row_ids": [
+    "r020",
+    "r067"
+   ],
+   "member_names": [
+    "dolphin",
+    "porpoise"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "dolphin",
+   "anonymous_name": "AO"
+  },
+  {
+   "profile_id": "pb4a942e34c",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r050",
+   "representative_name": "mole",
+   "member_row_ids": [
+    "r050",
+    "r055"
+   ],
+   "member_names": [
+    "mole",
+    "opossum"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "mole",
+   "anonymous_name": "B"
+  },
+  {
+   "profile_id": "pb6ecb96d6e",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 1,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 1,
+    "catsize": 0
+   },
+   "representative_row_id": "r008",
+   "representative_name": "carp",
+   "member_row_ids": [
+    "r008"
+   ],
+   "member_names": [
+    "carp"
+   ],
+   "excluded_columns": {
+    "type": [
+     "4"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "carp",
+   "anonymous_name": "AW"
+  },
+  {
+   "profile_id": "pbcf86d41d9",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 0,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 0,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r078",
+   "representative_name": "seawasp",
+   "member_row_ids": [
+    "r078"
+   ],
+   "member_names": [
+    "seawasp"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "seawasp",
+   "anonymous_name": "Q"
+  },
+  {
+   "profile_id": "pbe4d81e07d",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r091",
+   "representative_name": "tortoise",
+   "member_row_ids": [
+    "r091"
+   ],
+   "member_names": [
+    "tortoise"
+   ],
+   "excluded_columns": {
+    "type": [
+     "3"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "tortoise",
+   "anonymous_name": "AP"
+  },
+  {
+   "profile_id": "pd0eecd3443",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r005",
+   "representative_name": "boar",
+   "member_row_ids": [
+    "r005",
+    "r011",
+    "r045",
+    "r046",
+    "r048",
+    "r051",
+    "r065",
+    "r068",
+    "r070",
+    "r099"
+   ],
+   "member_names": [
+    "boar",
+    "cheetah",
+    "leopard",
+    "lion",
+    "lynx",
+    "mongoose",
+    "polecat",
+    "puma",
+    "raccoon",
+    "wolf"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "boar",
+   "anonymous_name": "AN"
+  },
+  {
+   "profile_id": "pd5e8e5fe73",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r024",
+   "representative_name": "flamingo",
+   "member_row_ids": [
+    "r024"
+   ],
+   "member_names": [
+    "flamingo"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "flamingo",
+   "anonymous_name": "AB"
+  },
+  {
+   "profile_id": "pd64324736b",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r001",
+   "representative_name": "aardvark",
+   "member_row_ids": [
+    "r001",
+    "r004"
+   ],
+   "member_names": [
+    "aardvark",
+    "bear"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "aardvark",
+   "anonymous_name": "T"
+  },
+  {
+   "profile_id": "pd6be623ed9",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r096",
+   "representative_name": "vulture",
+   "member_row_ids": [
+    "r096"
+   ],
+   "member_names": [
+    "vulture"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "vulture",
+   "anonymous_name": "P"
+  },
+  {
+   "profile_id": "pd7f01831a9",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 0,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r016",
+   "representative_name": "crayfish",
+   "member_row_ids": [
+    "r016",
+    "r047"
+   ],
+   "member_names": [
+    "crayfish",
+    "lobster"
+   ],
+   "excluded_columns": {
+    "type": [
+     "7"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "crayfish",
+   "anonymous_name": "AJ"
+  },
+  {
+   "profile_id": "pda4f357b06",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r043",
+   "representative_name": "ladybird",
+   "member_row_ids": [
+    "r043"
+   ],
+   "member_names": [
+    "ladybird"
+   ],
+   "excluded_columns": {
+    "type": [
+     "6"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "ladybird",
+   "anonymous_name": "O"
+  },
+  {
+   "profile_id": "pdb22333aad",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 1,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r064",
+   "representative_name": "platypus",
+   "member_row_ids": [
+    "r064"
+   ],
+   "member_names": [
+    "platypus"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "platypus",
+   "anonymous_name": "L"
+  },
+  {
+   "profile_id": "pde578b39f5",
+   "attributes": {
+    "hair": 0,
+    "feathers": 1,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 1
+   },
+   "representative_row_id": "r057",
+   "representative_name": "ostrich",
+   "member_row_ids": [
+    "r057"
+   ],
+   "member_names": [
+    "ostrich"
+   ],
+   "excluded_columns": {
+    "type": [
+     "2"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "ostrich",
+   "anonymous_name": "AM"
+  },
+  {
+   "profile_id": "pe74484887d",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r090",
+   "representative_name": "toad",
+   "member_row_ids": [
+    "r090"
+   ],
+   "member_names": [
+    "toad"
+   ],
+   "excluded_columns": {
+    "type": [
+     "5"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "toad",
+   "anonymous_name": "AH"
+  },
+  {
+   "profile_id": "pec638440d3",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 0,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r063",
+   "representative_name": "pitviper",
+   "member_row_ids": [
+    "r063"
+   ],
+   "member_names": [
+    "pitviper"
+   ],
+   "excluded_columns": {
+    "type": [
+     "3"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "pitviper",
+   "anonymous_name": "BG"
+  },
+  {
+   "profile_id": "peed4104b98",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 0,
+    "backbone": 0,
+    "breathes": 1,
+    "venomous": 1,
+    "fins": 0,
+    "legs": 6,
+    "tail": 0,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r098",
+   "representative_name": "wasp",
+   "member_row_ids": [
+    "r098"
+   ],
+   "member_names": [
+    "wasp"
+   ],
+   "excluded_columns": {
+    "type": [
+     "6"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "wasp",
+   "anonymous_name": "AR"
+  },
+  {
+   "profile_id": "pf580ad99b9",
+   "attributes": {
+    "hair": 1,
+    "feathers": 0,
+    "eggs": 0,
+    "milk": 1,
+    "airborne": 1,
+    "aquatic": 0,
+    "predator": 0,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 2,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r028",
+   "representative_name": "fruitbat",
+   "member_row_ids": [
+    "r028",
+    "r094"
+   ],
+   "member_names": [
+    "fruitbat",
+    "vampire"
+   ],
+   "excluded_columns": {
+    "type": [
+     "1"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "fruitbat",
+   "anonymous_name": "G"
+  },
+  {
+   "profile_id": "pfd58d5b351",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 0,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r092",
+   "representative_name": "tuatara",
+   "member_row_ids": [
+    "r092"
+   ],
+   "member_names": [
+    "tuatara"
+   ],
+   "excluded_columns": {
+    "type": [
+     "3"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "tuatara",
+   "anonymous_name": "U"
+  },
+  {
+   "profile_id": "pfeb860ce0e",
+   "attributes": {
+    "hair": 0,
+    "feathers": 0,
+    "eggs": 1,
+    "milk": 0,
+    "airborne": 0,
+    "aquatic": 1,
+    "predator": 1,
+    "toothed": 1,
+    "backbone": 1,
+    "breathes": 1,
+    "venomous": 0,
+    "fins": 0,
+    "legs": 4,
+    "tail": 1,
+    "domestic": 0,
+    "catsize": 0
+   },
+   "representative_row_id": "r053",
+   "representative_name": "newt",
+   "member_row_ids": [
+    "r053"
+   ],
+   "member_names": [
+    "newt"
+   ],
+   "excluded_columns": {
+    "type": [
+     "5"
+    ]
+   },
+   "eligible": true,
+   "review_flags": [],
+   "display_name": "newt",
+   "anonymous_name": "AA"
+  }
+ ],
+ "dataset_sha256": "c8fa022839d4cf8bfc1fa178769fa9b8be05f6b2663f81e905ea5176c7c6c47d"
+}

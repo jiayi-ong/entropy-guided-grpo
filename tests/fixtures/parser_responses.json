@@ -6,6 +6,7 @@
         "text": "{\"status\": \"valid\", \"predicate\": {\"attribute\": \"attribute_0\", \"operator\": \"eq\", \"value\": true, \"negated\": false}}"
       }
     ],
+    "stop_reason": "end_turn",
     "usage": {
       "input_tokens": 12,
       "output_tokens": 8
@@ -17,7 +18,8 @@
         "type": "text",
         "text": "{\"status\":\"valid\",\"predicate\":{\"attribute\":\"invented\"}}"
       }
-    ]
+    ],
+    "stop_reason": "end_turn"
   },
   "not_found": {
     "error": {

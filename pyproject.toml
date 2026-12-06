@@ -12,6 +12,8 @@ dependencies = [
   "httpx==0.28.1",
   "tensorboard==2.20.0",
   "numpy>=2.2,<3",
+  "pandas>=3.1,<4",
+  "python-dotenv>=1.1,<2",  # Loads the parser API key from a local .env file (05_parser_audit).
 ]
 
 [project.optional-dependencies]
@@ -20,7 +22,7 @@ cuda = ["torch==2.8.0"]
 
 [dependency-groups]
 dev = ["ruff==0.14.6", "pytest==8.4.2", "mypy==1.18.2", "nbformat==5.10.4"]
-notebook = ["ipykernel>=6.30,<8"]
+notebook = ["ipykernel>=6.30,<8", "ipywidgets>=8.1,<9", "matplotlib>=3.9,<4"]
 
 [build-system]
 requires = ["setuptools>=80,<85"]
@@ -35,6 +37,10 @@ where = ["src"]
 
 [tool.uv]
 conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+# A plain `uv sync` removes packages from groups it was not asked for. Making
+# "notebook" a default group keeps ipykernel installed, so the notebook kernel
+# keeps working after any later `uv sync`.
+default-groups = ["dev", "notebook"]
 
 [tool.uv.sources]
 torch = [

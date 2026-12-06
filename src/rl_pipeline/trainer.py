@@ -19,7 +19,7 @@ from transformers import TrainerCallback
 from trl import GRPOTrainer
 from trl.models import unwrap_model_for_generation
 
-from contracts import GameSpec
+from contracts import GameSpec, Predicate
 from integration.artifacts import (
     append_json,
     fingerprint,
@@ -82,12 +82,17 @@ class GameGRPOTrainer(GRPOTrainer):
         parser: QuestionParser,
         scorer: RewardCalculator,
         run: RunConfig,
+        catalog: list[Predicate] | None = None,
+        definitions: dict[str, str] | None = None,
         **kwargs: Any,
     ) -> None:
         self.games_by_prompt = games_by_prompt
         self.parser = parser
         self.scorer = scorer
         self.run_config = run
+        # Rollouts rebuild each prompt; they must use the catalog games_by_prompt was keyed with.
+        self.catalog = catalog
+        self.definitions = definitions
         super().__init__(reward_funcs=episode_reward, **kwargs)
 
     def publish(self) -> None:
@@ -195,6 +200,8 @@ class GameGRPOTrainer(GRPOTrainer):
                 max_completion_tokens=self.max_completion_length,
                 turn_log=folder / "turns.jsonl",
                 free_form=self.run_config.free_form_questions,
+                catalog=self.catalog,
+                definitions=self.definitions,
             )
         rewards = [
             self.scorer.score(trace, game) for trace, game in zip(traces, games, strict=True)

@@ -99,6 +99,12 @@ class Transition:
     done: bool
     success: bool
     end_reason: str | None
+    # Private belief evidence in bits. Entropy is log2(surviving count) under the
+    # uniform belief. EIG is computed from the candidates left before the question and
+    # is 0 for guesses and for actions that are not executed as questions.
+    entropy_before: float
+    entropy_after: float
+    expected_information_gain: float
 
 
 @dataclass(frozen=True)

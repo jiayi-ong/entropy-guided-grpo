@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "domestic",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}
