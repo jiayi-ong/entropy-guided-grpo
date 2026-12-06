@@ -236,6 +236,8 @@ python-dateutil==4.0.0
     #   jupyter-client
     #   matplotlib
     #   pandas
+python-dotenv==1.2.4
+    # via entropy-guided-grpo
 pyyaml==6.0.4
     # via
     #   accelerate
