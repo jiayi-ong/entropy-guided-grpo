@@ -19,7 +19,10 @@ design behind them is in the exploratory-notebook spec; the shared code is in `s
 | `E8_question_preferences_dpo` | GPU | ~60 min | E3 | whether DPO becomes a secondary baseline |
 
 **Run order.** E1, E2 and E7 can run now, in parallel. E3 needs E1. E4 and E8 need E3. E5
-needs E4. E6 needs E5, or runs in parallel with provisional settings. A notebook that needs
+needs E4. E6 needs E5, or runs in parallel with provisional settings. Two later reads are
+optional: E7's coverage section uses E4's sibling samples (`e4_siblings`) once they are
+registered, and E8's cost comparison reads E5's decision record
+(`results/explore/E5/summary.json`) once it is committed. A notebook that needs
 an undecided value stops in its "required values" cell and names the notebook to run first
 (see the `pending` map in `shared.json`).
 
