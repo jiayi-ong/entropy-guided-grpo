@@ -14,7 +14,7 @@ from baselines_sft.demos import ReplayPolicy, action_text
 from contracts import GameSpec, Predicate, Trajectory
 from game_environment.fixtures import load_games
 from parser.deterministic import QuestionIDParser
-from rl_pipeline.evaluation import failure_cause, game_summary, play_eval_games
+from rl_pipeline.evaluation import failure_cause, game_summary, play_behavior, play_eval_games
 from rl_pipeline.models import TransformersPolicy
 from rl_pipeline.rollout import check_token_limits, play_games
 
@@ -96,6 +96,84 @@ def test_stop_rate_counts_actions_without_eos(
     assert summary["stop_rate"] == pytest.approx(5 / 6)
 
 
+def test_question_share_counts_questions_among_valid_actions(
+    game: GameSpec, tokenizer: Any, tmp_path: Path
+) -> None:
+    script = ["Q0", "Q1", "Q9", g_text(game, game.target_id)]  # Q9 is not in the catalog
+    summary = game_summary(
+        scripted(game, script, tokenizer, tmp_path), game, eos_token_id=tokenizer.eos_token_id
+    )
+    assert summary["n_valid"] == 3
+    assert summary["question_share"] == pytest.approx(2 / 3)
+
+
+def test_question_share_is_nan_without_valid_actions(
+    game: GameSpec, tokenizer: Any, tmp_path: Path
+) -> None:
+    trace = scripted(game, ["Q9"] * game.max_moves, tokenizer, tmp_path)
+    assert math.isnan(game_summary(trace, game, eos_token_id=0)["question_share"])
+
+
+def test_summary_places_the_guess_against_the_answers_and_the_target(
+    game: GameSpec, tokenizer: Any, tmp_path: Path
+) -> None:
+    agree, _ = split_after_q0(game)
+    wrong = next(c for c in agree if c != game.target_id)
+    trace = scripted(game, ["Q0", g_text(game, wrong)], tokenizer, tmp_path)
+    summary = game_summary(trace, game, eos_token_id=tokenizer.eos_token_id)
+    order = list(game.candidates)
+    assert summary["guess_row"] == order.index(wrong)
+    assert summary["target_row"] == order.index(game.target_id)
+    assert summary["guess_survivors"] == len(agree)
+    assert summary["n_candidates"] == len(order)
+
+
+def test_summary_has_no_guess_when_the_game_ends_without_one(
+    game: GameSpec, tokenizer: Any, tmp_path: Path
+) -> None:
+    trace = scripted(game, ["Q0"] * game.max_moves, tokenizer, tmp_path)
+    summary = game_summary(trace, game, eos_token_id=tokenizer.eos_token_id)
+    assert summary["guess_row"] is None and summary["guess_survivors"] is None
+    assert summary["target_row"] == list(game.candidates).index(game.target_id)
+    assert summary["question_share"] == 1.0
+
+
+def test_play_behavior_compares_guesses_with_answers_and_targets() -> None:
+    common = {"n_candidates": 16}
+    rows: list[dict[str, Any]] = [
+        # A first-move guess: no answers yet, so it fits them, and so would any guess.
+        {**common, "question_share": 0.0, "success": False, "failure_cause": "early_guess",
+         "guess_row": 0, "target_row": 9, "guess_survivors": 16},
+        {**common, "question_share": 0.5, "success": True, "failure_cause": None,
+         "guess_row": 9, "target_row": 9, "guess_survivors": 1},
+        {**common, "question_share": 0.75, "success": False, "failure_cause": "ruled_out_guess",
+         "guess_row": 3, "target_row": 12, "guess_survivors": 4},
+        # No guess: counts for the question share only.
+        {**common, "question_share": 1.0, "success": False, "failure_cause": "move_limit",
+         "guess_row": None, "target_row": 2, "guess_survivors": None},
+        # No valid action (question_share NaN, stored as None): skipped for the share.
+        {**common, "question_share": None, "success": False, "failure_cause": "move_limit",
+         "guess_row": None, "target_row": 4, "guess_survivors": None},
+    ]  # fmt: skip
+    numbers = play_behavior(rows)
+    assert numbers["games"] == 5 and numbers["guesses"] == 3
+    assert numbers["question_share"] == pytest.approx((0.0 + 0.5 + 0.75 + 1.0) / 4)
+    assert numbers["guess_fit_share"] == pytest.approx(2 / 3)
+    assert numbers["guess_fit_chance"] == pytest.approx((16 / 16 + 1 / 16 + 4 / 16) / 3)
+    assert numbers["first_rows_guess_share"] == pytest.approx(2 / 3)  # rows 0 and 3
+    assert numbers["first_rows_target_share"] == 0.0  # targets 9, 9, 12 of the same games
+    assert numbers["first_rows_gap"] == pytest.approx(2 / 3)
+
+
+def test_play_behavior_is_nan_without_guesses() -> None:
+    row = {"n_candidates": 16, "question_share": 1.0, "success": False,
+           "failure_cause": "move_limit", "guess_row": None, "target_row": 2,
+           "guess_survivors": None}  # fmt: skip
+    numbers = play_behavior([row])
+    assert numbers["guesses"] == 0 and numbers["question_share"] == 1.0
+    assert all(math.isnan(numbers[key]) for key in ("guess_fit_share", "first_rows_gap"))
+
+
 def test_play_eval_games_is_deterministic(assets: Path, tokenizer: Any, tmp_path: Path) -> None:
     model = AutoModelForCausalLM.from_pretrained(assets)
     games = load_games(Path("tests/fixtures/animals.json"), seed=1, count=3, max_moves=4)
@@ -171,15 +249,16 @@ def test_play_eval_games_matches_the_reference_greedy_driver(
     assets: Path, tokenizer: Any, tmp_path: Path
 ) -> None:
     model, games, catalog = eval_setup(assets)
-    limits = {"max_action_tokens": 2, "max_context_tokens": 2048, "max_completion_tokens": 512}
     cached = play_eval_games(
         model, tokenizer, games, QuestionIDParser(catalog), catalog=catalog,
-        turn_log=tmp_path / "a.jsonl", batch_size=2, label="dev", **limits,
+        max_action_tokens=2, max_context_tokens=2048, max_completion_tokens=512,
+        turn_log=tmp_path / "a.jsonl", batch_size=2, label="dev",
     )  # fmt: skip
     groups = [f"dev-{game.game_id}" for game in games]
     reference = play_games(
         games, TransformersPolicy(model, tokenizer, greedy=True), QuestionIDParser(catalog),
         tokenizer, group_ids=groups, rollout_ids=[f"{g}-0" for g in groups],
-        turn_log=tmp_path / "b.jsonl", catalog=catalog, **limits,
+        max_action_tokens=2, max_context_tokens=2048, max_completion_tokens=512,
+        turn_log=tmp_path / "b.jsonl", catalog=catalog,
     )  # fmt: skip
     assert [t.completion_ids for t in cached] == [t.completion_ids for t in reference]
