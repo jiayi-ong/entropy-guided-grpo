@@ -25,7 +25,7 @@ class TokenScript(PolicyBackend):
         self.actions = list(actions)
 
     def generate_batch(
-        self, prefixes: list[list[int]], *, max_new_tokens: int, **_: Any
+        self, prefixes: list[list[int]], *, max_new_tokens: int, rollout_ids: list[str]
     ) -> list[GeneratedTurn]:
         ids = self.actions.pop(0)
         assert len(ids) <= max_new_tokens

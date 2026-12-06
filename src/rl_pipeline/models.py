@@ -12,6 +12,7 @@ from tokenizers.pre_tokenizers import WhitespaceSplit
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
+    DynamicCache,
     GenerationConfig,
     GPT2Config,
     GPT2LMHeadModel,
@@ -27,9 +28,28 @@ class PolicyBackend(ABC):
 
     @abstractmethod
     def generate_batch(
-        self, prefixes: list[list[int]], *, max_new_tokens: int
+        self, prefixes: list[list[int]], *, max_new_tokens: int, rollout_ids: list[str]
     ) -> list[GeneratedTurn]:
-        """Return one newly generated action for each prefix, in order."""
+        """Return one newly generated action for each prefix, in order.
+
+        rollout_ids names the game each prefix belongs to, so a policy may keep work from
+        an earlier call for the same game (see CachedTransformersPolicy).
+        """
+
+    def release(self) -> None:
+        """Forget anything kept between calls. play_games calls it when it returns.
+
+        The default keeps nothing between calls, so there is nothing to forget.
+        """
+        return None
+
+    def batch_stats(self) -> dict[str, int]:
+        """Token counts of the last call, for the rollout_wave log. Empty if not measured.
+
+        fed_tokens counts every token position passed to the model, padding and blank
+        slots included; blank_tokens counts the padding and blank slots among them.
+        """
+        return {}
 
 
 class TransformersPolicy(PolicyBackend):
@@ -55,10 +75,15 @@ class TransformersPolicy(PolicyBackend):
         self.tokenizer = tokenizer
         self.temperature = temperature
         self.greedy = greedy
+        self._stats: dict[str, int] = {}
+
+    def batch_stats(self) -> dict[str, int]:
+        return dict(self._stats)
 
     def generate_batch(
-        self, prefixes: list[list[int]], *, max_new_tokens: int
+        self, prefixes: list[list[int]], *, max_new_tokens: int, rollout_ids: list[str]
     ) -> list[GeneratedTurn]:
+        """Re-read every whole prefix; rollout_ids is not used (this is the reference path)."""
         width = max(map(len, prefixes))
         device = next(self.model.parameters()).device
         ids = torch.tensor(
@@ -104,7 +129,203 @@ class TransformersPolicy(PolicyBackend):
                             selected[index, : len(tokens)].tolist(),
                         )
                     )
+                # generate reads the left-padded prefixes once, then feeds one column per
+                # later step for every row, including rows that have already ended.
+                steps = generated.shape[1]
+                rows = len(prefixes)
+                self._stats = {
+                    "fed_tokens": rows * width + rows * (steps - 1),
+                    "blank_tokens": sum(width - len(prefix) for prefix in prefixes)
+                    + sum((steps - 1) - min(len(r.token_ids), steps - 1) for r in results),
+                }
                 return results
+        finally:
+            self.model.train(was_training)
+
+
+class CachedTransformersPolicy(PolicyBackend):
+    """Keep each game's KV cache across moves, so every token is read by the model once.
+
+    TransformersPolicy re-reads the whole prompt and history at every move. This class
+    keeps one batch cache for the games of one play_games call and feeds only the tokens
+    each game gained since the previous call: the end of the last action, the feedback
+    turn, and then one sampled token per step.
+
+    Rows of the batch gain different numbers of tokens, so new chunks are left-padded and
+    rows that end their turn early receive pad tokens on later steps. Those padding and
+    blank slots get attention mask 0, and every real token gets an explicit position (its
+    index among the row's real tokens), so each game is computed as if it were alone. A
+    game that has ended is removed from the cache when the next call does not include it.
+
+    The sampled tokens and their log probabilities follow the same rule as
+    TransformersPolicy: temperature only, no top-k or top-p, and the stored log probability
+    is log_softmax(logits / temperature) of the chosen token. Tests check them against a
+    plain forward pass within 1e-5 (fp32).
+    """
+
+    def __init__(
+        self, model: Any, tokenizer: Any, *, temperature: float = 1.0, greedy: bool = False
+    ) -> None:
+        """Set greedy=True for deterministic decoding (evaluation and debugging only).
+
+        Greedy decoding always takes the most likely token. GRPO training must sample,
+        because its probability ratios assume actions were drawn from the policy; the
+        trainer never sets greedy.
+
+        Raises:
+            ValueError: If greedy is True and temperature is not 1.0.
+        """
+        if greedy and temperature != 1.0:
+            raise ValueError("greedy decoding ignores temperature; leave it at 1.0")
+        self.model = model
+        self.tokenizer = tokenizer
+        self.temperature = temperature
+        self.greedy = greedy
+        self._stats: dict[str, int] = {}
+        self.release()
+
+    def release(self) -> None:
+        """Drop the cache and the record of which tokens it holds."""
+        self._cache: DynamicCache | None = None
+        # [rows, columns] mask over every cached column: 1 for real tokens, 0 for padding
+        # and blank slots.
+        self._mask: torch.Tensor | None = None
+        # Rollout ID of each cache row, in row order.
+        self._order: list[str] = []
+        # Per rollout, the real tokens the cache holds, in order.
+        self._tokens: dict[str, list[int]] = {}
+
+    def batch_stats(self) -> dict[str, int]:
+        return dict(self._stats)
+
+    def _pick(self, log_probs: torch.Tensor) -> torch.Tensor:
+        """Choose one token per row: the most likely one, or a sample from log_probs."""
+        if self.greedy:
+            return log_probs.argmax(-1)
+        return torch.multinomial(log_probs.exp(), 1).squeeze(-1)
+
+    def _new_chunks(self, prefixes: list[list[int]], rollout_ids: list[str]) -> list[list[int]]:
+        """Check the call against the cache and return the tokens each row has not read yet.
+
+        Everything is checked before the cache is changed, so a rejected call leaves the
+        cache as it was.
+        """
+        if len(set(rollout_ids)) != len(rollout_ids):
+            raise ValueError(f"duplicate rollout IDs in one call: {rollout_ids}")
+        if self._cache is None:
+            return [list(prefix) for prefix in prefixes]
+        unknown = [rollout for rollout in rollout_ids if rollout not in self._tokens]
+        if unknown:
+            raise ValueError(
+                f"unknown rollout(s) {unknown}: the cache holds {self._order}; "
+                "call release() before starting new games"
+            )
+        chunks = []
+        for prefix, rollout in zip(prefixes, rollout_ids, strict=True):
+            cached = self._tokens[rollout]
+            if prefix[: len(cached)] != cached or len(prefix) == len(cached):
+                raise ValueError(
+                    f"prefix of rollout {rollout!r} must extend the {len(cached)} tokens "
+                    "already in the cache"
+                )
+            chunks.append(prefix[len(cached) :])
+        return chunks
+
+    def _forward(
+        self, ids: list[list[int]], mask: list[list[int]], positions: list[list[int]]
+    ) -> torch.Tensor:
+        """Append one block of columns to the cache and return each row's last logits."""
+        device = next(self.model.parameters()).device
+        new_mask = torch.tensor(mask, device=device)
+        self._mask = new_mask if self._mask is None else torch.cat([self._mask, new_mask], dim=1)
+        output = self.model(
+            input_ids=torch.tensor(ids, device=device),
+            attention_mask=self._mask,
+            position_ids=torch.tensor(positions, device=device),
+            past_key_values=self._cache if self._cache is not None else DynamicCache(),
+            use_cache=True,
+            logits_to_keep=1,
+        )
+        self._cache = output.past_key_values
+        logits: torch.Tensor = output.logits[:, -1]
+        return logits
+
+    def generate_batch(
+        self, prefixes: list[list[int]], *, max_new_tokens: int, rollout_ids: list[str]
+    ) -> list[GeneratedTurn]:
+        """Return one action per prefix, reading only the tokens not already cached.
+
+        Raises:
+            ValueError: If rollout_ids repeats an ID, names a game the cache does not hold
+                (while a cache exists), or a prefix does not extend that game's cached
+                tokens.
+        """
+        pad = self.tokenizer.pad_token_id
+        eos = self.tokenizer.eos_token_id
+        was_training = self.model.training
+        self.model.eval()
+        try:
+            with torch.inference_mode():
+                chunks = self._new_chunks(prefixes, rollout_ids)
+                if self._cache is not None:
+                    assert self._mask is not None
+                    # Keep and reorder the rows to this call's order; ended games drop out.
+                    rows = [self._order.index(rollout) for rollout in rollout_ids]
+                    self._cache.batch_select_indices(torch.tensor(rows, device=self._mask.device))
+                    self._mask = self._mask[rows]
+                self._tokens = {rollout: self._tokens.get(rollout, []) for rollout in rollout_ids}
+                self._order = list(rollout_ids)
+
+                # Read the new chunks, left-padded to one width.
+                width = max(map(len, chunks))
+                ids, mask, positions = [], [], []
+                for chunk, rollout in zip(chunks, rollout_ids, strict=True):
+                    gap = width - len(chunk)
+                    start = len(self._tokens[rollout])
+                    ids.append([pad] * gap + chunk)
+                    mask.append([0] * gap + [1] * len(chunk))
+                    positions.append([0] * gap + list(range(start, start + len(chunk))))
+                    self._tokens[rollout].extend(chunk)
+                fed = len(chunks) * width
+                blank = sum(width - len(chunk) for chunk in chunks)
+                logits = self._forward(ids, mask, positions)
+
+                tokens: list[list[int]] = [[] for _ in rollout_ids]
+                chosen_log_probs: list[list[float]] = [[] for _ in rollout_ids]
+                open_rows = [True] * len(rollout_ids)
+                for step in range(max_new_tokens):
+                    log_probs = (logits.float() / self.temperature).log_softmax(-1)
+                    # Every row is sampled, as generate does; only open rows keep theirs.
+                    picks = self._pick(log_probs)
+                    picked_log_probs = log_probs.gather(-1, picks.unsqueeze(-1)).squeeze(-1)
+                    took = list(open_rows)
+                    for row, is_open in enumerate(took):
+                        if is_open:
+                            token = int(picks[row])
+                            tokens[row].append(token)
+                            chosen_log_probs[row].append(float(picked_log_probs[row]))
+                            open_rows[row] = token != eos
+                    if not any(open_rows) or step == max_new_tokens - 1:
+                        # The last tokens are read at the start of the next call.
+                        break
+                    column = [[tokens[row][-1]] if took[row] else [pad] for row in range(len(took))]
+                    column_mask = [[1] if took[row] else [0] for row in range(len(took))]
+                    column_positions = [[len(self._tokens[rollout])] for rollout in rollout_ids]
+                    for row, rollout in enumerate(rollout_ids):
+                        if took[row]:
+                            self._tokens[rollout].append(tokens[row][-1])
+                    fed += len(took)
+                    blank += took.count(False)
+                    logits = self._forward(column, column_mask, column_positions)
+                self._stats = {"fed_tokens": fed, "blank_tokens": blank}
+                return [
+                    GeneratedTurn(
+                        self.tokenizer.decode(row_tokens, skip_special_tokens=True),
+                        row_tokens,
+                        row_log_probs,
+                    )
+                    for row_tokens, row_log_probs in zip(tokens, chosen_log_probs, strict=True)
+                ]
         finally:
             self.model.train(was_training)
 
