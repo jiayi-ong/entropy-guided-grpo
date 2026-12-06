@@ -63,3 +63,4 @@ shows every game move by move.
 | `summary.json` | Settings, commit, model revision, game IDs, and metrics per variant |
 | `named-games.jsonl`, `anonymous-games.jsonl` | One record per game |
 | `named-turns.jsonl`, `anonymous-turns.jsonl` | One record per turn plus timing records |
+| `02b_baseline_rollouts.executed.ipynb` | The notebook as it ran, with its printed outputs (setup, summary, first games) |
