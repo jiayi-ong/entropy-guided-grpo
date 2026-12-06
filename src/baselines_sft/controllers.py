@@ -37,21 +37,27 @@ def predicate_answer(predicate: Predicate, row: dict[str, Scalar]) -> bool:
 class _CatalogController(ABC):
     """Shared state tracking and guess rule; subclasses choose the next question."""
 
-    def __init__(self, catalog: list[Predicate], seed: int) -> None:
-        """Store the question list and seed.
+    def __init__(self, catalog: list[Predicate], seed: int, *, guess_at: int = 1) -> None:
+        """Store the question list, seed and guess threshold.
 
         Args:
             catalog: Ordered questions the controller may ask. The order is used to
                 break ties and to define "earliest".
             seed: Base seed. The per-game RNG is built from it in `reset`.
+            guess_at: Guess a random survivor once at most this many survive. The default
+                1 is decision D4 (guess only when one survives); larger values make
+                early, sometimes wrong guesses (graded players in E2).
 
         Raises:
-            ValueError: If the catalog is empty.
+            ValueError: If the catalog is empty or guess_at is below 1.
         """
         if not catalog:
             raise ValueError("The controller needs at least one catalog question")
+        if guess_at < 1:
+            raise ValueError("guess_at must be at least 1")
         self.catalog = catalog
         self.seed = seed
+        self.guess_at = guess_at
 
     def reset(self, observation: Observation) -> None:
         """Start a new game from its first observation.
@@ -170,6 +176,10 @@ class _CatalogController(ABC):
         """
         if len(self._survivors) == 1:
             return Action(guess_id=self._survivors[0])
+        # Checked after the one-survivor case so the default never draws from the RNG here,
+        # which keeps every recorded controller result unchanged.
+        if len(self._survivors) <= self.guess_at:
+            return Action(guess_id=self.rng.choice(self._survivors))
         # The last move must be a guess; a question could not be followed by anything.
         if observation.moves_remaining == 1:
             return Action(guess_id=self.rng.choice(self._survivors))
@@ -244,6 +254,43 @@ class GreedyController(_CatalogController):
         return best
 
 
+class EpsilonGreedyController(GreedyController):
+    """With probability epsilon ask a random splitting question; otherwise ask greedily.
+
+    The random branch draws only from questions that split the current survivors, so a
+    random move still removes at least one candidate but usually less information than
+    the greedy one. Epsilon therefore grades the player's question quality from greedy (0)
+    to uniformly random among useful questions (1), without the wasted moves of
+    `RandomController`. E2 uses these graded players to see how each arm's reward spreads
+    within groups.
+    """
+
+    def __init__(
+        self, catalog: list[Predicate], seed: int, *, epsilon: float, guess_at: int = 1
+    ) -> None:
+        """Store the settings.
+
+        Args:
+            catalog: Ordered questions the controller may ask.
+            seed: Base seed for the per-game RNG.
+            epsilon: Probability of a random question at each question move.
+            guess_at: See `_CatalogController`.
+
+        Raises:
+            ValueError: If epsilon is not in [0, 1].
+        """
+        if not 0 <= epsilon <= 1:
+            raise ValueError(f"epsilon must be in [0, 1], got {epsilon}")
+        super().__init__(catalog, seed, guess_at=guess_at)
+        self.epsilon = epsilon
+
+    def _choose_question(self, observation: Observation, splitting: list[Predicate]) -> Predicate:
+        """Pick a random splitting question with probability epsilon, else the greedy one."""
+        if self.rng.random() < self.epsilon:
+            return self.rng.choice(splitting)
+        return super()._choose_question(observation, splitting)
+
+
 @dataclass
 class ControllerGame:
     """The record of one finished controller game.
@@ -292,9 +339,7 @@ class ControllerGame:
         return self.actual_moves if self.success else self.max_moves + 1
 
 
-def play_controller_game(
-    controller: RandomController | GreedyController, game: GameSpec
-) -> ControllerGame:
+def play_controller_game(controller: _CatalogController, game: GameSpec) -> ControllerGame:
     """Play one full game between a controller and a fresh table environment.
 
     Args:
