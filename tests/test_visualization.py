@@ -23,7 +23,7 @@ from contracts import (
     Transition,
 )
 from parser.deterministic import QuestionIDParser
-from reward_design.rewards import EIGReward
+from reward_design.rewards import EIGReward, InformationReward, SpeedReward
 from rl_pipeline.baseline import run_rollouts, summarize
 from rl_pipeline.models import PolicyBackend
 from visualization import plots
@@ -37,6 +37,7 @@ from visualization.parser_audit_tables import (
     status_crosstab,
 )
 from visualization.rollout_tables import (
+    arm_reward_terms,
     controller_moves,
     inspect_games,
     load_rollout_run,
@@ -156,6 +157,50 @@ def test_reward_terms_add_up_to_the_game_reward(
     expected = EIGReward(move_cost=MOVE_COST, weight=WEIGHT).score(trajectory, spec).total
     assert sum(sum(term.values()) for term in terms) == pytest.approx(expected)
     assert all(term["outcome"] == 0.0 for term in terms[:-1])
+
+
+@pytest.mark.parametrize(("weight", "discount"), [(0.2, 0.95), (0.2, 1.0), (0.0, 0.95)])
+@pytest.mark.parametrize(
+    "transitions",
+    [
+        [transition("yes", 32, 16, False, False), transition("correct", 16, 16, True, True)],
+        [
+            transition("invalid", 32, 32, False, False),
+            transition("yes", 32, 8, False, False),
+            transition("incorrect", 8, 8, True, False),
+        ],
+    ],  # fmt: skip
+)
+def test_arm_reward_terms_add_up_to_the_scorers(
+    rows: dict[str, dict[str, Any]], transitions: list[Transition], weight: float, discount: float
+) -> None:
+    spec = GameSpec("g", rows, "animal-31", 6)
+    trajectory = Trajectory("g", "g", "g", transitions=transitions)
+    terms = arm_reward_terms(
+        transitions,
+        max_moves=6,
+        move_cost=MOVE_COST,
+        information_weight=weight,
+        discount=discount,
+        candidate_count=len(rows),
+    )
+    scorer = InformationReward(move_cost=MOVE_COST, weight=weight, discount=discount)
+    assert sum(sum(term.values()) for term in terms) == pytest.approx(
+        scorer.score(trajectory, spec).total
+    )
+    if weight == 0.0:
+        speed = SpeedReward(move_cost=MOVE_COST).score(trajectory, spec).total
+        assert sum(sum(term.values()) for term in terms) == pytest.approx(speed)
+
+
+def test_inspect_games_checks_arm_terms(run_dir: Path, specs: list[GameSpec]) -> None:
+    _, games = load_rollout_run(run_dir, {"named": specs}, {"MAX_MOVES": 6})
+    catalog = catalog_from_candidates(specs[0].candidates)
+    steps, table = inspect_games(
+        games, catalog=catalog, move_cost=MOVE_COST, information_weight=0.2, discount=0.95
+    )
+    assert len(table) == len(games)
+    assert {"r_move_cost", "r_information", "r_outcome"} <= set(steps.columns)
 
 
 def test_saved_run_loads_and_matches_the_rollout_code(run_dir: Path, specs: list[GameSpec]) -> None:

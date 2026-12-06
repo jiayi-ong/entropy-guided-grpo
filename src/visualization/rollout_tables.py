@@ -14,6 +14,7 @@ the real `TableGameEnvironment`; every replayed transition must equal the logged
 """
 
 import json
+import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -25,7 +26,7 @@ from baselines_sft.controllers import ControllerGame
 from contracts import Action, GameSpec, ParseResult, Predicate, Trajectory, Transition
 from game_environment.environment import TableGameEnvironment
 from game_environment.profiles import name_for
-from reward_design.rewards import EIGReward, TaskReward
+from reward_design.rewards import EIGReward, InformationReward, SpeedReward, TaskReward
 
 # Action types, in the order charts stack them. They group the environment's feedback:
 # a question the parser could not map to one supported, unambiguous question gets no
@@ -296,6 +297,61 @@ def reward_terms(
     return terms
 
 
+def arm_reward_terms(
+    transitions: Sequence[Transition],
+    *,
+    max_moves: int,
+    move_cost: float,
+    information_weight: float,
+    discount: float,
+    candidate_count: int,
+) -> list[dict[str, float]]:
+    """Split one complete game's arm return (B, I or U) into per-move bookkeeping terms.
+
+    The return (`InformationReward`; `SpeedReward` when information_weight is 0) is
+
+        R = 1[success] - c * M + lambda * sum_t delta^(t-1) * dH_t / H0,
+
+    with M = moves for a win and max_moves + 1 for a loss. Each move is charged c, each
+    information-eligible question gets its discounted bonus, and the last move carries the
+    rest: +1 for a win, or the failure surcharge -c * (max_moves + 1 - moves) for a loss.
+    The terms add up exactly to R. They are a display aid; the method has no per-move reward.
+
+    Args:
+        transitions: The game's transitions, in order. Must not be empty.
+        max_moves: The game's move limit.
+        move_cost: c, the reward per charged move.
+        information_weight: lambda.
+        discount: delta.
+        candidate_count: The number of candidates at the start (H0 = log2 of it).
+
+    Returns:
+        One dict per move with the terms "move_cost", "information" and "outcome".
+    """
+    assert transitions, "A game with no moves has no per-move terms."
+    success = transitions[-1].success
+    moves = len(transitions)
+    start_entropy = math.log2(candidate_count)
+    terms = []
+    for index, transition in enumerate(transitions, start=1):
+        outcome = 0.0
+        if index == moves:
+            outcome = 1.0 if success else -move_cost * (max_moves + 1 - moves)
+        drop = transition.entropy_before - transition.entropy_after
+        terms.append(
+            {
+                "move_cost": -move_cost,
+                "information": (
+                    information_weight * discount ** (index - 1) * drop / start_entropy
+                    if transition.information_eligible
+                    else 0.0
+                ),
+                "outcome": outcome,
+            }
+        )
+    return terms
+
+
 def real_name_map(profiles: dict[str, dict[str, Any]], variant: str) -> dict[str, str]:
     """Map the names a variant shows to the profiles' real names.
 
@@ -376,20 +432,25 @@ def inspect_games(
     move_cost: float,
     information_weight: float,
     real_names: dict[str, str] | None = None,
+    discount: float | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Build the move table and the game table for finished games.
 
     Each game is replayed (`replay_survivors`) and its reward terms are checked against
-    `TaskReward` and `EIGReward`, so every number in the tables comes from the shared
-    environment and reward code.
+    the reward classes, so every number in the tables comes from the shared environment
+    and reward code. With discount None the classes are `TaskReward` and `EIGReward`. With
+    a discount they are the main-run arms: `SpeedReward` (B) in the "task_reward" column
+    and `InformationReward` (I, or U when discount is 1) in the "eig_reward" column.
 
     Args:
         games: The games to inspect.
         catalog: The question catalog that defines the Q-numbers.
         move_cost: Reward subtracted per charged move.
-        information_weight: Reward per bit of expected information gain.
+        information_weight: Reward per bit of expected information gain, or lambda for
+            the arm rewards.
         real_names: Shown candidate name to real name, for anonymous games. None shows
             names as they appear in the game.
+        discount: None for the starter rewards; delta to show the arm rewards instead.
 
     Returns:
         `(steps, games)`: one row per move and one row per game. Column meanings are
@@ -400,19 +461,36 @@ def inspect_games(
             game do not add up to the reward classes' totals.
     """
     names = real_names or {}
-    task_reward = TaskReward(move_cost=move_cost)
-    eig_reward = EIGReward(move_cost=move_cost, weight=information_weight)
+    task_reward: TaskReward | SpeedReward = TaskReward(move_cost=move_cost)
+    eig_reward: EIGReward | InformationReward = EIGReward(
+        move_cost=move_cost, weight=information_weight
+    )
+    if discount is not None:
+        task_reward = SpeedReward(move_cost=move_cost)
+        eig_reward = InformationReward(
+            move_cost=move_cost, weight=information_weight, discount=discount
+        )
     step_rows: list[dict[str, Any]] = []
     game_rows: list[dict[str, Any]] = []
     for game in games:
         spec = game.spec
         transitions = game.transitions()
-        terms = reward_terms(
-            transitions,
-            max_moves=spec.max_moves,
-            move_cost=move_cost,
-            information_weight=information_weight,
-        )
+        if discount is None:
+            terms = reward_terms(
+                transitions,
+                max_moves=spec.max_moves,
+                move_cost=move_cost,
+                information_weight=information_weight,
+            )
+        else:
+            terms = arm_reward_terms(
+                transitions,
+                max_moves=spec.max_moves,
+                move_cost=move_cost,
+                information_weight=information_weight,
+                discount=discount,
+                candidate_count=len(spec.candidates),
+            )
         task_total = task_reward.score(game.trajectory(), spec).total
         eig_total = eig_reward.score(game.trajectory(), spec).total
         task_from_terms = sum(t["move_cost"] + t["outcome"] for t in terms)
