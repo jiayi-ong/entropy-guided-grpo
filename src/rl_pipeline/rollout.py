@@ -13,7 +13,7 @@ from integration.artifacts import append_json
 from parser.base import QuestionParser
 from rl_pipeline.models import PolicyBackend
 
-TRANSCRIPT_VERSION = "plain-transcript-v1"
+TRANSCRIPT_VERSION = "plain-transcript-v2"
 
 
 def _question_label(predicate: Predicate) -> str:

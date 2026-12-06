@@ -89,6 +89,15 @@ encoded environment feedback with mask 0. It never reconstructs older sampled
 tokens from decoded text. Training and inference use this same protocol. Native
 chat-template support is future work rather than an implicit loader behavior.
 
+plain-transcript-v2 is plain-transcript-v1 with one rule made explicit: every
+policy action ends with the tokenizer's EOS token. The EOS is part of the action, so
+it has policy mask 1 and is trained on: the model learns when an action stops, not
+only what it says. Actions are decoded with special tokens skipped, so the parsers
+see the same text as before. max_action_tokens is the longest action's token count
+plus one for the EOS. Scripted demonstrations (baselines_sft.demos) replay controller
+games through the same rollout code, so they carry exactly these tokens and masks.
+The change is a label on recorded runs: v1 runs are not comparable token by token.
+
 GameGRPOTrainer overrides only _generate_single_turn in pinned TRL 0.29.0.
 That release's ordinary Transformers path does not call the custom rollout hook,
 so the narrow override returns the native generation tuple plus env_mask and
