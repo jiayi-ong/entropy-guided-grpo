@@ -133,6 +133,22 @@ def test_start_adapter_is_merged_and_is_the_reference(tmp_path: Path, assets: Pa
     assert torch.allclose(policy, expected, atol=1e-5)
 
 
+def test_start_adapter_leaves_only_the_rl_adapter(
+    tmp_path: Path, assets: Path, recwarn: pytest.WarningsRecorder
+) -> None:
+    warm = get_peft_model(
+        AutoModelForCausalLM.from_pretrained(assets),
+        LoraConfig(task_type="CAUSAL_LM", r=2, lora_alpha=4, target_modules=["c_attn"],
+                   fan_in_fan_out=True),
+    )  # fmt: skip
+    warm.save_pretrained(str(tmp_path / "warm"))
+    run = replace(RunConfig(dataset_path=FIXTURE), start_adapter=str(tmp_path / "warm"))
+    model, _ = load_training_policy(run, assets, dtype=torch.float32)
+    assert not [w for w in recwarn if "peft_config" in str(w.message)]
+    assert list(model.peft_config) == ["default"]
+    assert model.peft_config["default"].r == run.lora_rank
+
+
 def test_exploratory_options_pass_validation_and_save_no_checkpoints(tmp_path: Path) -> None:
     run = RunConfig(dataset_path=FIXTURE, max_moves=3, backup_rollouts=False)
     options = {**default_trainer_options(str(tmp_path)), "save_strategy": "no"}
