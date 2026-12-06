@@ -26,6 +26,36 @@ registered, and E8's cost comparison reads E5's decision record
 an undecided value stops in its "required values" cell and names the notebook to run first
 (see the `pending` map in `shared.json`).
 
+## Run length
+
+The times above are the defaults, sized to fit 1–1.5 hours. They are targets, not
+measurements: no notebook has run on a T4 yet. Every notebook's config cell marks the keys
+that set its run time with ⏱ and gives rough totals for longer settings. A "Run length"
+table under the config cell says what each longer setting buys.
+
+- **Assumed unit costs.** About 90 s per GRPO update (A1), about 1.5 s per greedy dev game at
+  batch 32 (A2), and about 1 minute per probe pass over 128 states (A3). After E1, rescale
+  every range by measured ÷ assumed.
+- **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
+  early. Only E5 and E6 turn extra time into more training by themselves.
+- **No resume.** A disconnect loses the run. Run anything longer than about 3 hours on Kaggle
+  as a background run (Save Version → Save & Run All). Kaggle allows about 12 hours per GPU
+  session (some sources say 9) and about 30 GPU hours a week per account; check your account
+  panel.
+- **Where extra time pays, most first:**
+  1. E6 `TIME_BUDGET_MIN` 180: the forecast is checked near the main-run length (about 100
+     updates) instead of about 20.
+  2. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
+  3. E4 `sibling_games` 16–32: the group-size decision rests on 32 prompts instead of 8.
+  4. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.
+  5. E2 `games` 400–800: CPU only.
+
+  E1 and E7 measure time; their larger error is an unrepresentative workload, which a longer
+  run does not fix.
+- **E5's default may not fit.** At A1–A3, E5's defaults need about 95–100 minutes, against a
+  90-minute budget. Its up-front check then stops before any training: lower `probe_points`
+  to 4, or raise `TIME_BUDGET_MIN` to 105.
+
 ## Running a notebook
 
 1. Open the notebook in Colab or Kaggle (File → Open notebook → GitHub, this repository)
