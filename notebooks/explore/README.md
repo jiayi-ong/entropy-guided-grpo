@@ -422,7 +422,10 @@ table under the config cell says what each longer setting buys.
    `HF_TOKEN`. The models are public; the token only avoids anonymous rate limits.
 3. Run the first cell. It clones the repository at `GIT_REF`, installs the locked
    packages, and the first time asks you to restart the runtime. Restart, then run all
-   cells again; the install is skipped once its marker matches the lockfile.
+   cells again; the install is skipped once its marker matches the lockfile. **Restart the
+   session before every run** (Colab: Runtime → Restart session), also when re-running a
+   notebook: a checkout does not reload modules a session has already imported, so the run
+   would execute the old code while recording the new commit.
 4. Run the rest top to bottom. Each run writes a folder
    `runs/explore/E#/<UTC time>-<sha7>-<mode>/` with `config.json`, `environment.json`, the
    raw `*.jsonl` rows, `figures/`, `summary.json` and `decision.md`.
