@@ -59,7 +59,7 @@
     "max_depth": 4
   },
   "eval": {
-    "dev_games": 64,
+    "dev_games": 200,
     "decoding": "greedy"
   },
   "seeds": {
@@ -88,7 +88,7 @@
         },
         "e4_siblings": {
           "drive_file_id": "12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto",
-          "sha256": "sha256f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68"
+          "sha256": "f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68"
         }
       }
   },
