@@ -302,7 +302,7 @@ needed it.
 | Notebook | Hardware | Time | Run after | Decides (keys in `shared.json`) |
 |---|---|---|---|---|
 | `E1_t4_memory_and_cost` | GPU | ~60 min | — | `model.revision`, `model.fallback_revision`, `model.gradient_checkpointing`, `grpo.micro_batch`, `grpo.groups_per_update`, `cost.seconds_per_update`, a first `grpo.updates_per_run` |
-| `E2_reward_signal` | CPU | ~20 min | — | `reward.move_cost`; confirms `reward.information_weight` and `reward.information_discount` |
+| `E2_reward_signal` | CPU | ~3 min | — | `reward.move_cost`; confirms `reward.information_weight` and `reward.information_discount` |
 | `E3_sft_warm_start_and_headroom` | GPU (Colab) | ~75 min | E1 | `sft.start`, `shared_store.artifacts` (SFT adapter, probe states, held-out demonstrations) |
 | `E4_grpo_update_audit` | GPU | ~60 min | E3 | `grpo.group_size`, `grpo.scale_rewards`, `grpo.loss_type`, `grpo.beta`, `grpo.learning_rate`; E4's sibling samples |
 | `E5_reward_arm_pilot` | GPU | ~90 min | E4 | freezes `reward.*` and the `eval` protocol; flags exploits |
@@ -404,7 +404,8 @@ table under the config cell says what each longer setting buys.
   3. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
   4. E4 `sibling_games` 16–32: the group-size decision rests on 32 prompts instead of 8.
   5. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.
-  6. E2 `games` 400–800: CPU only.
+  6. E2 `games` 2000: about 5 minutes on CPU, but its decisions were already settled
+     at 400 games.
 
   E1 and E7 measure time; their larger error is an unrepresentative workload, which a longer
   run does not fix.
