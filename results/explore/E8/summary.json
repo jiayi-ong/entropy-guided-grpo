@@ -1,0 +1,71 @@
+{
+  "notebook": "E8",
+  "observed": {
+    "probe_eig_change": -0.03074369794345981,
+    "dev_M_change": 1.0,
+    "chosen_logprob_change": -14.327753067016602,
+    "rejected_logprob_change": -24.484201431274414,
+    "heldout_pref_accuracy": 0.7391304347826086,
+    "heldout_raw_accuracy_start": 0.7304347826086957,
+    "valid_action_rate": 0.9875,
+    "gpu_minutes": 35.86428149878332,
+    "conditional_probe_eig_change": 0.05742247280247483,
+    "question_mass_change": -0.10725376488377136
+  },
+  "predictions": [
+    {
+      "name": "probe_eig_change",
+      "observed": -0.0307436979,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "dev_M_change",
+      "observed": 1.0,
+      "op": ">",
+      "threshold": -0.25,
+      "passed": true
+    },
+    {
+      "name": "chosen_logprob_change",
+      "observed": -14.327753067,
+      "op": "<",
+      "threshold": 0.0,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "heldout_pref_accuracy",
+      "observed": 0.7391304348,
+      "op": ">",
+      "threshold": 0.6,
+      "passed": true
+    },
+    {
+      "name": "probe_eig_change",
+      "observed": -0.0307436979,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "valid_action_rate",
+      "observed": 0.9875,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "name": "gpu_minutes",
+      "observed": 35.8642814988,
+      "op": "<=",
+      "threshold": 60.0,
+      "passed": true
+    }
+  ],
+  "decides": {
+    "dpo.secondary_baseline": false
+  }
+}
