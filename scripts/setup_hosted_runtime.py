@@ -5,12 +5,14 @@ Run from the project root: python scripts/setup_hosted_runtime.py --extra cuda
 It follows the recipe in docs/NOTEBOOK_RUNTIME_AND_RESUME.md, plus the "hosted" group
 (gdown). uv.lock is the source of truth. A marker file records the lockfile hash, so a
 second run in the same runtime (for example after the required kernel restart) skips the
-install. This script deliberately uses only the standard library: it runs before the
+install. Every run also removes the preinstalled packages in CONFLICTING_PACKAGES.
+This script deliberately uses only the standard library: it runs before the
 project's own packages are installed.
 """
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import subprocess
 import sys
@@ -20,7 +22,12 @@ MARKER = ".hosted_setup.json"
 UV_VERSION = "0.13.9"
 # The Python versions uv.lock is resolved for; must match requires-python in pyproject.toml.
 SUPPORTED_PYTHONS = ((3, 12), (3, 13))
-# Exit code meaning "packages were installed; restart the kernel before importing them".
+# Colab preinstalls these, built for its own torch. Once the locked torch replaces that torch,
+# importing them fails, and transformers imports torchvision whenever it is installed, so
+# `from transformers import PreTrainedModel` breaks ("operator torchvision::nms does not
+# exist"). The project uses neither, and a test checks that neither is locked.
+CONFLICTING_PACKAGES = ("torchvision", "torchaudio")
+# Exit code meaning "packages changed; restart the kernel before importing them".
 RESTART_EXIT = 3
 WHEEL_INDEX = {
     "cuda": "https://download.pytorch.org/whl/cu126",
@@ -40,6 +47,18 @@ def check_python(version: tuple[int, int]) -> None:
             f"Select a Python {supported} runtime; found {version[0]}.{version[1]}. "
             "Installing the locked wheels into another Python would fail or mix versions."
         )
+
+
+def installed_conflicts() -> list[str]:
+    """Return the packages in CONFLICTING_PACKAGES installed in this interpreter."""
+    found = []
+    for name in CONFLICTING_PACKAGES:
+        try:
+            importlib.metadata.distribution(name)
+        except importlib.metadata.PackageNotFoundError:
+            continue
+        found.append(name)
+    return found
 
 
 def _lock_hash(project: Path) -> str:
@@ -74,17 +93,25 @@ def install(project: Path, extra: str) -> None:
 
 
 def main() -> None:
-    """Install once per runtime, then exit with RESTART_EXIT so the setup cell stops."""
+    """Remove conflicts and install once per runtime; exit with RESTART_EXIT on any change.
+
+    A change needs a restart because the kernel may already hold an old or broken import.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extra", choices=sorted(WHEEL_INDEX), default="cuda")
     arguments = parser.parse_args()
     check_python(sys.version_info[:2])
     project = Path.cwd()
-    if not needs_install(project, arguments.extra):
+    conflicts = installed_conflicts()
+    if conflicts:
+        subprocess.check_call([sys.executable, "-m", "pip", "uninstall", "-y", *conflicts])
+        print(f"Removed preinstalled packages built for another torch: {', '.join(conflicts)}.")
+    if needs_install(project, arguments.extra):
+        install(project, arguments.extra)
+        print("Installed the locked packages.")
+    elif not conflicts:
         print("Locked packages already installed.")
         return
-    install(project, arguments.extra)
-    print("Installed the locked packages.")
     raise SystemExit(RESTART_EXIT)
 
 

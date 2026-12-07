@@ -45,7 +45,7 @@ else:
     )
     print(setup.stdout[-3000:] + setup.stderr[-3000:])
     if setup.returncode == 3:
-        raise SystemExit("Packages installed. Restart the runtime, then run all cells again.")
+        raise SystemExit("Packages changed. Restart the runtime, then run all cells again.")
     if setup.returncode != 0:
         raise RuntimeError(f"Package setup failed (exit code {setup.returncode}); see above.")
 os.chdir(PROJECT)

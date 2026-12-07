@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import sys
 import tomllib
 from pathlib import Path
 from types import ModuleType
@@ -38,6 +39,50 @@ def test_supported_pythons_match_pyproject() -> None:
     allowed = SpecifierSet(project["project"]["requires-python"])
     for minor in range(10, 16):
         assert (f"3.{minor}.0" in allowed) == ((3, minor) in setup.SUPPORTED_PYTHONS)
+
+
+def test_conflicting_packages_are_never_locked() -> None:
+    """Removing Colab's torch extensions must never remove a package the project locks."""
+    setup = _setup_module()
+    lock = tomllib.loads(Path("uv.lock").read_text(encoding="utf-8"))
+    locked = {package["name"] for package in lock["package"]}
+    assert set(setup.CONFLICTING_PACKAGES).isdisjoint(locked)
+
+
+def _run_main(
+    setup: ModuleType, project: Path, monkeypatch: pytest.MonkeyPatch, found: list[str]
+) -> tuple[list[list[str]], int | None]:
+    """Run main() with the locked packages already installed and `found` preinstalled."""
+    (project / "uv.lock").write_text("version = 1\n")
+    marker = {"lock_sha256": file_hash(project / "uv.lock"), "extra": "cuda"}
+    (project / ".hosted_setup.json").write_text(json.dumps(marker))
+    monkeypatch.chdir(project)
+    monkeypatch.setattr(sys, "argv", ["setup_hosted_runtime.py", "--extra", "cuda"])
+    monkeypatch.setattr(setup, "installed_conflicts", lambda: found)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(setup.subprocess, "check_call", lambda command: calls.append(command))
+    try:
+        setup.main()
+    except SystemExit as stop:
+        return calls, int(stop.code) if stop.code is not None else None
+    return calls, None
+
+
+def test_main_removes_conflicting_packages_and_asks_for_restart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup = _setup_module()
+    calls, code = _run_main(setup, tmp_path, monkeypatch, ["torchvision"])
+    assert calls == [[sys.executable, "-m", "pip", "uninstall", "-y", "torchvision"]]
+    assert code == setup.RESTART_EXIT  # A kernel may already hold the broken import.
+
+
+def test_main_does_nothing_when_installed_and_clean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup = _setup_module()
+    calls, code = _run_main(setup, tmp_path, monkeypatch, [])
+    assert calls == [] and code is None
 
 
 def test_needs_install_follows_lock_hash(tmp_path: Path) -> None:
