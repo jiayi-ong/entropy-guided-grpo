@@ -2,10 +2,12 @@
 
 import importlib.util
 import json
+import tomllib
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+from packaging.specifiers import SpecifierSet
 
 from integration.artifacts import file_hash
 
@@ -20,11 +22,22 @@ def _setup_module() -> ModuleType:
     return module
 
 
-def test_check_python_rejects_other_versions() -> None:
+def test_check_python_accepts_only_supported_versions() -> None:
     setup = _setup_module()
     setup.check_python((3, 12))
-    with pytest.raises(SystemExit, match="3.11"):
-        setup.check_python((3, 11))
+    setup.check_python((3, 13))  # Colab's runtime moved to Python 3.13 in 2026.
+    for version in [(3, 11), (3, 14)]:
+        with pytest.raises(SystemExit, match=f"{version[0]}.{version[1]}"):
+            setup.check_python(version)
+
+
+def test_supported_pythons_match_pyproject() -> None:
+    """The hosted check and requires-python must name the same versions."""
+    setup = _setup_module()
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+    allowed = SpecifierSet(project["project"]["requires-python"])
+    for minor in range(10, 16):
+        assert (f"3.{minor}.0" in allowed) == ((3, minor) in setup.SUPPORTED_PYTHONS)
 
 
 def test_needs_install_follows_lock_hash(tmp_path: Path) -> None:
@@ -44,3 +57,14 @@ def test_setup_cell_is_valid_python() -> None:
     compile(source, "setup_cell.py", "exec")
     assert "GIT_REF" in source
     assert "print(os.environ" not in source
+
+
+def test_setup_cell_stops_on_any_failed_install() -> None:
+    """A failed install must stop the cell and show why, not fall through to imports.
+
+    Colab does not show a subprocess's own output, so the cell captures and prints it.
+    """
+    source = Path("notebooks/explore/setup_cell.py").read_text(encoding="utf-8")
+    assert "capture_output=True" in source
+    assert "returncode == 3" in source
+    assert "returncode != 0" in source

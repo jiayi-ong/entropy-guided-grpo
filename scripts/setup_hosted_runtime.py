@@ -18,6 +18,8 @@ from pathlib import Path
 
 MARKER = ".hosted_setup.json"
 UV_VERSION = "0.13.9"
+# The Python versions uv.lock is resolved for; must match requires-python in pyproject.toml.
+SUPPORTED_PYTHONS = ((3, 12), (3, 13))
 # Exit code meaning "packages were installed; restart the kernel before importing them".
 RESTART_EXIT = 3
 WHEEL_INDEX = {
@@ -27,14 +29,15 @@ WHEEL_INDEX = {
 
 
 def check_python(version: tuple[int, int]) -> None:
-    """Stop unless the kernel runs Python 3.12, the only version the lockfile targets.
+    """Stop unless the kernel runs a Python version the lockfile is resolved for.
 
     Raises:
         SystemExit: With a message naming the version found.
     """
-    if version != (3, 12):
+    if version not in SUPPORTED_PYTHONS:
+        supported = " or ".join(f"{major}.{minor}" for major, minor in SUPPORTED_PYTHONS)
         raise SystemExit(
-            f"Select a Python 3.12 runtime; found {version[0]}.{version[1]}. "
+            f"Select a Python {supported} runtime; found {version[0]}.{version[1]}. "
             "Installing the locked wheels into another Python would fail or mix versions."
         )
 

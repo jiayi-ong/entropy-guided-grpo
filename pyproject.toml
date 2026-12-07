@@ -2,7 +2,7 @@
 name = "entropy-guided-grpo"
 version = "0.1.0"
 description = "A small, inspectable multi-turn GRPO research starter."
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.14"
 dependencies = [
   "torch==2.8.0",
   "transformers==4.57.1",

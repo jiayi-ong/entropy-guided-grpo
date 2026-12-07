@@ -401,7 +401,8 @@ table under the config cell says what each longer setting buys.
 ## Running a notebook
 
 1. Open the notebook in Colab or Kaggle (File → Open notebook → GitHub, this repository)
-   and pick a GPU runtime (T4) with Python 3.12. E2 needs no GPU.
+   and pick a GPU runtime (T4). Python 3.12 or 3.13 works; Colab runs 3.13. E2 needs
+   no GPU.
 2. **Kaggle:** turn on Internet in the notebook settings (it needs a phone-verified
    account). Optionally add a secret named `HF_TOKEN`. **Colab:** optionally add the secret
    `HF_TOKEN`. The models are public; the token only avoids anonymous rate limits.
