@@ -416,6 +416,31 @@ table under the config cell says what each longer setting buys.
 report, set it to a full commit SHA in the first cell, so the run can be repeated exactly.
 `environment.json` records the commit that actually ran.
 
+### Opening notebooks in Colab from GitHub
+
+Open notebooks straight from the repository; don't upload copies to Drive, which go out of
+date when the branch changes.
+
+- **How.** In Colab: File → Open notebook → GitHub tab → `jiayi-ong/entropy-guided-grpo`,
+  branch `rl-experiments`, then `notebooks/explore/E#_….ipynb`. A direct link also works:
+  `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/rl-experiments/notebooks/explore/<file>.ipynb`.
+- **`GIT_REF` while testing.** Leave it as `rl-experiments`. The notebook you open and the
+  code its first cell fetches both come from the tip of that branch, so they match. If
+  someone pushes to the branch after you opened the notebook, reopen it before running.
+- **`GIT_REF` for a reported run.** Pin both to the same commit: open the notebook through
+  the link with `rl-experiments` replaced by the full commit SHA, and set `GIT_REF` to that
+  SHA.
+- **Several people at once.** Each person gets a private copy in their own session. Edits
+  are not saved to GitHub and nobody else sees them; File → Save a copy in Drive keeps them
+  in your own `Colab Notebooks` folder. Lasting changes to a notebook go through a commit,
+  not through Colab's "Save a copy in GitHub". Run zips never collide: each is named by its
+  UTC start time.
+- **Artifacts can collide.** E3 and E4 write fixed names (`sft_adapter.zip`,
+  `probe_states.zip`, `heldout_demos.zip`, `e4_siblings.zip`) into
+  `egrpo-shared/artifacts/`, so a second run overwrites the first. Agree who produces each
+  artifact. A later notebook refuses a zip whose sha256 differs from the one registered in
+  `shared.json`, so an overwrite stops it with an error instead of being used silently.
+
 **Modes.** `EXPLORE_MODE=pilot` (the default) is the real run. `EXPLORE_MODE=smoke` runs a few
 fixture games on CPU with a tiny local model; CI uses it to check the plumbing, and its
 numbers mean nothing.
