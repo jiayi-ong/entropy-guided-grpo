@@ -51,7 +51,8 @@
     "start": "greedy"
   },
   "dpo": {
-    "beta": 0.1
+    "beta": 0.1,
+    "secondary_baseline": false
   },
   "probe": {
     "n_states": 128,
