@@ -356,11 +356,23 @@ players, policy sampling (the same seed for a given seed index in every arm), th
 shuffle, bootstrap resampling, and the SFT train/validation split. The manifests themselves
 are fixed.
 
-**No checkpoint or resume.** Each notebook fits in one session. A time budget
-(`TIME_BUDGET_MIN`) stops new work with a message and keeps the completed raw rows. Where
-equal work per condition matters, it is fixed before the work starts: E5 sets the same
-number of updates for every arm and checks up front that all arms fit, so a short budget
-stops the notebook rather than shortening one arm.
+**No checkpoint or resume.** Each notebook fits in one session. Its time budget
+(`TIME_BUDGET_MIN`) is not a hard stop. It is checked only between units of work (a model,
+a player, an arm, a seed pair), and a unit that has started always finishes, so a run can
+go over by up to one unit. The clock starts in the cell that creates the run folder, so
+time spent waiting between cells counts too. Rows already written to the run folder are
+kept when a run stops. What the budget does differs by notebook, and a comment above
+`TIME_BUDGET_MIN` in each one says which:
+- **Sizes the work up front:** E6 sets its number of updates from it, and E9 works out how
+  many seed pairs fit.
+- **Starts no new unit once it runs low:** E1 (the next model), E2 (the next player) and E9
+  (the next seed pair).
+- **Stops with an error before work that may not fit:** E4 (the arm-I updates), E5 (all
+  arms up front, then each arm) and E9 (if fewer than two seed pairs fit). Where equal work
+  per condition matters, the work is fixed before it starts: E5 gives every arm the same
+  number of updates, so a short budget stops the notebook rather than shortening one arm.
+- **Only displayed,** as "min left": E3, E7 and E8. Nothing stops on it; size these runs
+  with their ⏱ keys.
 
 ## Run length
 
@@ -374,7 +386,9 @@ table under the config cell says what each longer setting buys.
   every range by measured ÷ assumed. A1 and A2 were set before the chat format and before
   games kept their KV cache from move to move; E1 measures the real costs.
 - **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
-  early. Only E5 and E6 turn extra time into more training by themselves.
+  early (E1, E2, E4, E5, E9) or shrink it (E6: fewer updates; E9: fewer seed pairs). In E3,
+  E7 and E8 the budget is only displayed. Only E6 turns extra time into more training by
+  itself; E9 runs at most its `training_seeds` pairs.
 - **Game counts have a ceiling.** With 16 candidates, the dev split has 200 games and the test
   split 500 (train: 2,000). Any dev-game key (`eval_games`, `probe_games`) tops out at 200;
   asking for more stops the notebook with an error.
