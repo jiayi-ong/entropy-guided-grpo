@@ -36,8 +36,8 @@
     "learning_rate": 2e-5,
     "beta": 0.04,
     "epsilon": 0.2,
-    "scale_rewards": "group",
-    "loss_type": "grpo",
+    "scale_rewards": "none",
+    "loss_type": "dr_grpo",
     "temperature": 1.0,
     "micro_batch": 4,
     "groups_per_update": 8,
@@ -51,7 +51,8 @@
     "start": "greedy"
   },
   "dpo": {
-    "beta": 0.1
+    "beta": 0.1,
+    "secondary_baseline": false
   },
   "probe": {
     "n_states": 128,
@@ -84,11 +85,14 @@
         "heldout_demos": {
           "drive_file_id": "1XWWVXUBDexYwI-4GoZj_erZMiYgPZH3R",
           "sha256": "59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811"
+        },
+        "e4_siblings": {
+          "drive_file_id": "12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto",
+          "sha256": "sha256f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68"
         }
       }
   },
   "pending": {
-    "shared_store.artifacts": "E4",
     "grpo.updates_per_run": "E6"
   }
 }
