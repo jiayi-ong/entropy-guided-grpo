@@ -13,6 +13,7 @@ from baselines_sft.demos import controller_demonstrations
 from baselines_sft.sft import (
     action_batch,
     action_token_logprobs,
+    first_action_position,
     masked_nll,
     sft_step,
     trajectory_sequence,
@@ -69,6 +70,13 @@ def test_logits_to_keep_matches_full_logits(assets: Path) -> None:
         full = full.gather(-1, ids[:, 1:].unsqueeze(-1)).squeeze(-1) * mask[:, 1:]
     assert kept.shape == full.shape
     assert torch.allclose(kept, full, atol=1e-6)
+
+
+def test_first_action_position_is_the_earliest_over_rows() -> None:
+    """Position j predicts token j + 1, so SEQ_B's first action token (index 2) gives 1."""
+    assert first_action_position(batch(SEQ_A, SEQ_B, SEQ_C)["loss_mask"]) == 1
+    assert first_action_position(batch(SEQ_A, SEQ_C)["loss_mask"]) == 2
+    assert first_action_position(torch.zeros(2, 5, dtype=torch.long)) is None
 
 
 def test_token_weighted_accumulation_equals_one_big_batch(assets: Path) -> None:

@@ -45,6 +45,17 @@ def action_batch(
     }
 
 
+def first_action_position(loss_mask: torch.Tensor) -> int | None:
+    """The first position j that predicts an action token in any row, or None if none does.
+
+    Position j predicts token j + 1, so this is the first column where loss_mask[:, j + 1] is
+    set. Logits are needed only from here on: `action_token_logprobs` keeps length - j
+    positions, and E1's memory accounting counts the same ones.
+    """
+    positions = loss_mask[:, 1:].any(dim=0).nonzero()
+    return int(positions[0]) if len(positions) else None
+
+
 def action_token_logprobs(model: Any, batch: dict[str, torch.Tensor]) -> torch.Tensor:
     """Log-probability of each next token, kept only where that token is an action token.
 
@@ -59,10 +70,9 @@ def action_token_logprobs(model: Any, batch: dict[str, torch.Tensor]) -> torch.T
     ids = batch["input_ids"]
     target_mask = batch["loss_mask"][:, 1:]
     out = torch.zeros(target_mask.shape, device=ids.device)
-    positions = target_mask.any(dim=0).nonzero()
-    if len(positions) == 0:
+    start = first_action_position(batch["loss_mask"])
+    if start is None:
         return out
-    start = int(positions[0])
     keep = ids.shape[1] - start
     logits = model(
         input_ids=ids, attention_mask=batch["attention_mask"], logits_to_keep=keep
