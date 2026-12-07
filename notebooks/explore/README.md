@@ -377,14 +377,19 @@ kept when a run stops. What the budget does differs by notebook, and a comment a
 ## Run length
 
 The times above are the defaults, sized to fit 1–1.5 hours. They are targets, not
-measurements: no notebook has run on a T4 yet. Every notebook's config cell marks the keys
-that set its run time with ⏱ and gives rough totals for longer settings. A "Run length"
-table under the config cell says what each longer setting buys.
+measurements, except E4's: its ranges are rescaled from its first T4 run. Every notebook's
+config cell marks the keys that set its run time with ⏱ and gives rough totals for longer
+settings. A "Run length" table under the config cell says what each longer setting buys.
 
 - **Assumed unit costs.** About 90 s per GRPO update (A1), about 1.5 s per greedy dev game at
   batch 32 (A2), and about 1 minute per probe pass over 128 states (A3). After E1, rescale
   every range by measured ÷ assumed. A1 and A2 were set before the chat format and before
   games kept their KV cache from move to move; E1 measures the real costs.
+- **Measured unit costs** (T4). An update takes about 88 s on games of about 11 moves (E1's
+  random-controller workload) and about 57 s at the SFT start's 5-move games (E4); a sampled
+  game takes about 0.45 s at batch 32. An update costs more the longer the games, so A1 fits
+  a policy that asks many questions and overstates updates from the SFT start by about a
+  third. Only E4's ranges use these numbers so far.
 - **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
   early (E1, E2, E4, E5, E9) or shrink it (E6: fewer updates; E9: fewer seed pairs). In E3,
   E7 and E8 the budget is only displayed. Only E6 turns extra time into more training by
@@ -402,7 +407,9 @@ table under the config cell says what each longer setting buys.
   2. E9 `training_seeds` 4–6: the seed SD, which sets how many seeds each main arm needs, is
      known within [0.57, 3.7] × its estimate at 4 seeds instead of [0.52, 6.3] at 3.
   3. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
-  4. E4 `sibling_games` 16–32: the group-size decision rests on 32 prompts instead of 8.
+  4. E4's 2 h option (`updates` 96, `sibling_games` 200): the KL trajectory under the decided
+     scaling and loss type covers about two thirds of a main run's ~150 updates instead of
+     about a quarter, for the learning-rate and β decisions.
   5. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.
   6. E2 `games` 2000: about 5 minutes on CPU, but its decisions were already settled
      at 400 games.
