@@ -26,7 +26,7 @@
     }
   },
   "reward": {
-    "move_cost": null,
+    "move_cost": 0.01,
     "information_weight": 0.2,
     "information_discount": 0.95,
     "move_cost_grid": [0.005, 0.01, 0.02, 0.04]
@@ -88,7 +88,6 @@
       }
   },
   "pending": {
-    "reward.move_cost": "E2",
     "shared_store.artifacts": "E4",
     "grpo.updates_per_run": "E6"
   }
