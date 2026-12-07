@@ -4,6 +4,7 @@ GPU work is asynchronous: a Python timer around a CUDA call measures only the la
 time_call therefore synchronizes the device before and after each call.
 """
 
+import gc
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -43,8 +44,16 @@ def time_call(
 
 
 def reset_peak_memory(device: torch.device) -> None:
-    """Start a new peak-memory measurement on a CUDA device; do nothing on CPU."""
+    """Start a new peak-memory measurement on a CUDA device; do nothing on CPU.
+
+    The allocator keeps freed blocks reserved, and resetting the peak statistics starts the
+    reserved peak at what is reserved now. So cached blocks are released first: otherwise a
+    stage would inherit the reserved memory of the stages before it. gc.collect() first frees
+    tensors held only by reference cycles, such as the frames of an out-of-memory traceback.
+    """
     if device.type == "cuda":
+        gc.collect()
+        torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats(device)
 
 

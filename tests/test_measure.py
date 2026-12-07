@@ -2,10 +2,12 @@
 
 from pathlib import Path
 
+import pytest
 import torch
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM
 
+from rl_pipeline import measure
 from rl_pipeline.measure import (
     kv_cache_bytes,
     lora_trainable_parameters,
@@ -27,6 +29,20 @@ def test_peak_memory_is_zero_on_cpu() -> None:
     device = torch.device("cpu")
     reset_peak_memory(device)
     assert peak_memory_gb(device) == {"allocated_gb": 0.0, "reserved_gb": 0.0}
+
+
+def test_reset_peak_memory_releases_cached_memory_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each stage's peak must be its own, not memory still cached from earlier stages.
+
+    On a T4, E1 read a stage that allocated 4 GB as 15 GB reserved, inherited from the stage
+    before it. No GPU is needed here: the CUDA calls are recorded in order.
+    """
+    calls: list[str] = []
+    monkeypatch.setattr(measure.gc, "collect", lambda: calls.append("gc"))
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: calls.append("empty_cache"))
+    monkeypatch.setattr(torch.cuda, "reset_peak_memory_stats", lambda device: calls.append("reset"))
+    reset_peak_memory(torch.device("cuda"))
+    assert calls == ["gc", "empty_cache", "reset"]
 
 
 def test_kv_cache_formula_matches_real_cache(assets: Path) -> None:
