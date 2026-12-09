@@ -1,7 +1,7 @@
 # Decision (2026-12-08): show the candidates still possible (the "candidate hint")
 
-**Status.** Adopted for the re-runs of E3, E4 and E5. It is not yet a decision for the main
-runs. E1, E2 and E6–E9 have not been updated (see
+**Status.** Adopted for the re-runs of E3, E4 and E5, and for E6. It is not yet a decision
+for the main runs. E1, E2 and E7–E9 have not been updated (see
 [Notebooks not updated](#notebooks-not-updated)).
 
 ## In short
@@ -155,6 +155,10 @@ These are expectations, not results. The E3–E5 re-runs test them.
   - `run_config` sets `show_remaining` on the `RunConfig`, which reaches every arm.
   - The log-prob gap games and the evaluation games pass the flag.
   - The demonstrations it builds in smoke mode pass it too.
+- **E6:** `run_config` sets `show_remaining` on the `RunConfig`, which reaches training.
+  Its evaluation games and smoke-mode demonstrations pass the flag. In pilot mode its
+  probe states and held-out demonstrations come from E3's artifacts, so they carry the
+  hint already.
 
 **Checks done:**
 
@@ -187,7 +191,7 @@ These are expectations, not results. The E3–E5 re-runs test them.
 |---|---|
 | E1 | Does not use the hint. It reads the new limits, so a re-run checks memory at 2,440 tokens, which is what the hint needs. |
 | E2 | Unaffected. Its controllers track the candidates themselves, and rewards come from the game transitions. |
-| E6, E7, E8, E9 | **Do not run them yet.** They do not pass the flag, so they play without the hint, but their `config.json` will show `environment.show_remaining: true`, read from `shared.json`. In pilot mode they stop until E3's artifacts are registered. After that, they would play hint-free games with a hint-trained adapter. Give each the same small edit as E4 and E5 first. |
+| E7, E8, E9 | **Do not run them yet.** They do not pass the flag, so they play without the hint, but their `config.json` will show `environment.show_remaining: true`, read from `shared.json`. In pilot mode they stop until E3's artifacts are registered. After that, they would play hint-free games with a hint-trained adapter. Give each the same small edit as E4 and E5 first. |
 
 README sections 2 and 7 still describe the hint-free protocol and the old 560 and 1,640
 limits. Update them if the main runs adopt the hint.
