@@ -8,6 +8,9 @@
     "candidate_count": 16,
     "max_moves": 20
   },
+  "environment": {
+    "show_remaining": true
+  },
   "model": {
     "name": "Qwen/Qwen2.5-1.5B-Instruct",
     "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
@@ -15,8 +18,8 @@
     "fallback_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
     "dtype": "float16",
     "max_action_tokens": 4,
-    "max_context_tokens": 1640,
-    "max_completion_length": 560,
+    "max_context_tokens": 2440,
+    "max_completion_length": 1360,
     "gradient_checkpointing": true,
     "lora": {
       "rank": 8,
@@ -73,26 +76,10 @@
   "shared_store": {
     "folder": "egrpo-shared",
     "colab_path": "/content/drive/MyDrive/egrpo-shared",
-    "artifacts": {
-        "sft_adapter": {
-          "drive_file_id": "16WhhPt3RcyALU93g9WhVONAASXGaBw3M",
-          "sha256": "be12a4eaa93ccf802d19e9d030359337a5b981042e4040ee59b555044baf5584"
-        },
-        "probe_states": {
-          "drive_file_id": "1N8ixrHrvDPllmFvZauW35uCS8EzOFnju",
-          "sha256": "7e904cce6d24fab17498e6449a8d21d5b609d4dad5f3d81f0fa6527be4ee4871"
-        },
-        "heldout_demos": {
-          "drive_file_id": "1XWWVXUBDexYwI-4GoZj_erZMiYgPZH3R",
-          "sha256": "59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811"
-        },
-        "e4_siblings": {
-          "drive_file_id": "12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto",
-          "sha256": "f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68"
-        }
-      }
+    "artifacts": {}
   },
   "pending": {
+    "shared_store.artifacts": "E3",
     "grpo.updates_per_run": "E6"
   }
 }
