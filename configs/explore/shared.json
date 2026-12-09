@@ -76,10 +76,25 @@
   "shared_store": {
     "folder": "egrpo-shared",
     "colab_path": "/content/drive/MyDrive/egrpo-shared",
-    "artifacts": {}
+    "artifacts": {
+      "sft_adapter": {
+        "file_name": "sft_adapter-20261209T060547Z-3440aa4-pilot.zip",
+        "drive_file_id": "1zt6xUhGi6kq1JCcOVRUIUZfqNe1199eU",
+        "sha256": "3a3125b3b2eb29b0f3af987a48d51979b88f0fde8aa95ce5516c88efc20fa438"
+      },
+      "probe_states": {
+        "file_name": "probe_states-20261209T060547Z-3440aa4-pilot.zip",
+        "drive_file_id": "1foGyFDjv9YdHz3NUrOlTD4EiCdbmYPNN",
+        "sha256": "1459d9b446cda68bd6a6b13b102f0bbde0eff6358f08d471aaaf72b792247c0a"
+      },
+      "heldout_demos": {
+        "file_name": "heldout_demos-20261209T060547Z-3440aa4-pilot.zip",
+        "drive_file_id": "14haZ5wONDd4LZF_LziIEUCjKOSNOFCAC",
+        "sha256": "55e9cea370c14c08cfb19de211ce2c9c4cd9f6db090586764f301b84edbfbf42"
+      }
+    }
   },
   "pending": {
-    "shared_store.artifacts": "E3",
     "grpo.updates_per_run": "E6"
   }
 }
