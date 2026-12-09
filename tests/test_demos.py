@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from baselines_sft.catalog import catalog_from_candidates
-from baselines_sft.controllers import EpsilonGreedyController, GreedyController
+from baselines_sft.controllers import EpsilonGreedyController, GreedyController, predicate_answer
 from baselines_sft.demos import ReplayPolicy, action_text, controller_demonstrations
 from contracts import Action, GameSpec
 from game_environment.environment import TableGameEnvironment
@@ -15,7 +15,11 @@ from parser.deterministic import parse_id
 from rl_pipeline import rollout
 from rl_pipeline.rollout import feedback_text
 
-LIMITS = {"max_action_tokens": 2, "max_context_tokens": 2048, "max_completion_tokens": 1024}
+LIMITS: dict[str, Any] = {
+    "max_action_tokens": 2,
+    "max_context_tokens": 2048,
+    "max_completion_tokens": 1024,
+}
 
 
 def fixture_games(count: int = 6) -> list[GameSpec]:
@@ -101,3 +105,41 @@ def test_replay_fails_when_the_script_runs_out(tokenizer: Any) -> None:
     policy.generate_batch([[0]], max_new_tokens=2, rollout_ids=["r"])
     with pytest.raises(AssertionError, match="script"):
         policy.generate_batch([[0]], max_new_tokens=2, rollout_ids=["r"])
+
+
+def test_demonstrations_can_show_the_candidates_still_possible(
+    tokenizer: Any, tmp_path: Path
+) -> None:
+    games = fixture_games(3)
+    catalog = catalog_from_candidates(games[0].candidates)
+    traces = controller_demonstrations(
+        games, GreedyController(catalog, 0), catalog, tokenizer,
+        turn_log=tmp_path / "turns.jsonl", label="demo", show_remaining=True, **LIMITS,
+    )  # fmt: skip
+    for trace, game in zip(traces, games, strict=True):
+        # Survivors derived here from the table: rows that agree with the target on every
+        # question asked so far.
+        target = game.candidates[game.target_id]
+        asked = []
+        expected = []
+        for i, (text, transition) in enumerate(
+            zip(trace.action_texts[:-1], trace.transitions[:-1], strict=True)
+        ):
+            if text.startswith("Q"):
+                asked.append(catalog[int(text[1:])])
+            labels = [
+                f"G{j}"
+                for j, row in enumerate(game.candidates.values())
+                if all(predicate_answer(q, row) == predicate_answer(q, target) for q in asked)
+            ]
+            text_turn = feedback_text(
+                transition.feedback, game.max_moves - i - 1, chat=True, still_possible=labels
+            )
+            expected.append(tokenizer.encode(text_turn, add_special_tokens=False))
+        runs: list[tuple[int, list[int]]] = []
+        for token, flag in zip(trace.completion_ids, trace.policy_mask, strict=True):
+            if runs and runs[-1][0] == flag:
+                runs[-1][1].append(token)
+            else:
+                runs.append((flag, [token]))
+        assert [tokens for flag, tokens in runs if flag == 0] == expected

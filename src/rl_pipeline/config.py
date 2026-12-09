@@ -44,6 +44,9 @@ class RunConfig:
     parser_requests_per_minute: float = 30
     parser_max_attempts: int = 2
     free_form_questions: bool = False
+    # Each feedback turn also lists the candidates still possible (TableGameEnvironment's
+    # show_remaining). Off by default: the earlier runs never showed the list.
+    show_remaining: bool = False
     backup_dir: str | None = None
     hub_repo: str | None = None
     backup_rollouts: bool = True

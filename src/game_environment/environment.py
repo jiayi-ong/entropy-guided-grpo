@@ -25,7 +25,15 @@ class TableGameEnvironment(GameEnvironment):
     the feedback "repeated", no answer, and no filtering. A game has one guess: a correct
     guess wins and a wrong guess loses, and either ends the game. Running out of moves
     without guessing is a loss.
+
+    With show_remaining, each observation also lists the candidates still consistent with
+    every answer. The list is computed from public answers only, so it is not leakage; it
+    takes over the player's state tracking. It is off by default.
     """
+
+    def __init__(self, show_remaining: bool = False) -> None:
+        """Args: show_remaining: Put the surviving candidates in every observation."""
+        self.show_remaining = show_remaining
 
     def reset(self, game: GameSpec) -> Observation:
         if game.target_id not in game.candidates or game.max_moves < 1:
@@ -38,11 +46,19 @@ class TableGameEnvironment(GameEnvironment):
         return self._observation()
 
     def _observation(self) -> Observation:
+        # Table order, not set order: set iteration order changes with PYTHONHASHSEED,
+        # which would make transcripts irreproducible.
+        remaining = (
+            tuple(c for c in self.game.candidates if c in self.remaining)
+            if self.show_remaining
+            else None
+        )
         return Observation(
             self.game.game_id,
             self.game.candidates,
             tuple(self.history),
             self.game.max_moves - len(self.history),
+            remaining,
         )
 
     def step(self, result: ParseResult) -> StepResult:

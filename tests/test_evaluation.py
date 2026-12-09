@@ -277,3 +277,41 @@ def test_play_eval_games_matches_the_reference_greedy_driver(
         turn_log=tmp_path / "b.jsonl", catalog=catalog,
     )  # fmt: skip
     assert [t.completion_ids for t in cached] == [t.completion_ids for t in reference]
+
+
+def test_play_eval_games_can_show_the_candidates_still_possible(
+    assets: Path, tokenizer: Any, tmp_path: Path
+) -> None:
+    model, games, catalog = eval_setup(assets)
+    hidden, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=2, max_context_tokens=4096,
+        max_completion_tokens=4096, catalog=catalog,
+    )  # fmt: skip
+    shown, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=2, max_context_tokens=4096,
+        max_completion_tokens=4096, catalog=catalog, show_remaining=True,
+    )  # fmt: skip
+    # A limit that fits the hidden protocol is too small once the candidates are shown.
+    with pytest.raises(ValueError, match="completion limit"):
+        play_eval_games(
+            model, tokenizer, games, QuestionIDParser(catalog), catalog=catalog,
+            max_action_tokens=2, max_context_tokens=4096, max_completion_tokens=hidden,
+            turn_log=tmp_path / "a.jsonl", batch_size=2, label="dev", show_remaining=True,
+        )  # fmt: skip
+    traces = play_eval_games(
+        model, tokenizer, games, QuestionIDParser(catalog), catalog=catalog,
+        max_action_tokens=2, max_context_tokens=4096, max_completion_tokens=shown,
+        turn_log=tmp_path / "b.jsonl", batch_size=2, label="dev", show_remaining=True,
+    )  # fmt: skip
+    # The tiny tokenizer reads each listed label as one G token (except the last, which
+    # carries the full stop), so a shown list puts G tokens into the environment's (mask 0)
+    # part of every game that has feedback.
+    g_ids = {tokenizer.convert_tokens_to_ids(f"G{i}") for i in range(32)}
+    with_feedback = [t for t in traces if 0 in t.policy_mask]
+    assert with_feedback
+    for trace in with_feedback:
+        environment_tokens = [
+            token for token, mask in zip(trace.completion_ids, trace.policy_mask, strict=True)
+            if mask == 0
+        ]  # fmt: skip
+        assert g_ids & set(environment_tokens)

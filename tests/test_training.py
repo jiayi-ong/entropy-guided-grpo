@@ -17,8 +17,8 @@ from parser.base import QuestionParser
 from reward_design.rewards import FixtureReward
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_inference_policy, load_training_policy
-from rl_pipeline.rollout import public_prompt
-from rl_pipeline.train import default_trainer_options, train_worker
+from rl_pipeline.rollout import check_token_limits, public_prompt
+from rl_pipeline.train import default_trainer_options, load_training_games, train_worker
 from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
 
@@ -37,16 +37,21 @@ class UnsupportedParser(QuestionParser):
         return [ParseResult("unsupported") for _ in texts]
 
 
+@pytest.mark.parametrize("show_remaining", [False, True])
 def test_native_grpo_masks_environment_tokens(
     tmp_path: Path,
     assets: Path,
     game: GameSpec,
     monkeypatch: pytest.MonkeyPatch,
+    show_remaining: bool,
 ) -> None:
     torch.set_num_threads(1)
-    run = replace(run_config(), max_moves=3)
+    run = replace(run_config(), max_moves=3, show_remaining=show_remaining)
     model, tokenizer = load_training_policy(run, assets, dtype=torch.float32)
     options = default_trainer_options(str(tmp_path))
+    if show_remaining:
+        # Two feedback turns that each list all 32 fixture candidates need more room.
+        options["max_completion_length"] = 256
     prompt = public_prompt(game)
     trainer = GameGRPOTrainer(
         games_by_prompt={prompt: game},
@@ -64,6 +69,11 @@ def test_native_grpo_masks_environment_tokens(
     batch = trainer._generate_and_score_completions([{"prompt": prompt} for _ in range(4)])
     mask = batch["completion_mask"] * batch["tool_mask"]
     assert (mask == 0).any() and (mask == 1).any()
+    # Candidate labels reach the environment's tokens only through the shown list, and
+    # those tokens are never trained.
+    g_ids = torch.tensor([tokenizer.convert_tokens_to_ids(f"G{i}") for i in range(32)])
+    environment_tokens = batch["completion_ids"][batch["tool_mask"] == 0]
+    assert bool(torch.isin(environment_tokens, g_ids).any()) == show_remaining
     # TRL must not end a completion at its first <|im_end|>: the transcript has one after
     # every non-final move, and every token up to the last of them keeps completion_mask 1.
     is_eos = batch["completion_ids"] == tokenizer.eos_token_id
@@ -193,3 +203,35 @@ def test_train_worker_rejects_a_completion_limit_below_the_worst_case(tmp_path: 
     with pytest.raises(ValueError, match="completion limit 8"):
         train_worker(run_config(), options)
     assert not (tmp_path / "run.json").exists()
+
+
+def test_train_worker_checks_and_records_the_shown_candidates(
+    tmp_path: Path, tokenizer: Any
+) -> None:
+    run = replace(run_config(), show_remaining=True)
+    games, catalog, _ = load_training_games(run)
+    hidden, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=run.max_action_tokens, max_context_tokens=10**6,
+        max_completion_tokens=10**6, catalog=catalog,
+    )  # fmt: skip
+    shown, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=run.max_action_tokens, max_context_tokens=10**6,
+        max_completion_tokens=10**6, catalog=catalog, show_remaining=True,
+    )  # fmt: skip
+    # The hidden protocol's worst case is too small once the candidates are shown.
+    options = {**default_trainer_options(str(tmp_path / "small")), "max_completion_length": hidden}
+    with pytest.raises(ValueError, match=f"completion limit {hidden}"):
+        train_worker(run, options)
+    # Refused before the run writes anything.
+    assert not (tmp_path / "small" / "run.json").exists()
+    root = tmp_path / "large"
+    options = {
+        **default_trainer_options(str(root)),
+        "max_completion_length": shown,
+        "max_steps": 1,
+        "save_strategy": "no",
+    }
+    train_worker(run, options)
+    assert json.loads((root / "run.json").read_text())["contract_version"] == (
+        "chat-transcript-v2-remaining"
+    )

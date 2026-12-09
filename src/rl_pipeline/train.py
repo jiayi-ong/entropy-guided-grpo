@@ -253,6 +253,7 @@ def build_trainer(
         free_form=run.free_form_questions,
         catalog=catalog,
         definitions=definitions,
+        show_remaining=run.show_remaining,
     )
     # The dataset's prompt strings are only lookup keys for the games: rollouts rebuild
     # the exact prompt token IDs themselves (play_games), so TRL never tokenizes them.
@@ -298,7 +299,11 @@ def train_worker(
     from trl import GRPOConfig
 
     from rl_pipeline.models import create_tiny_assets, load_training_policy
-    from rl_pipeline.rollout import TRANSCRIPT_VERSION, check_token_limits
+    from rl_pipeline.rollout import (
+        REMAINING_TRANSCRIPT_VERSION,
+        TRANSCRIPT_VERSION,
+        check_token_limits,
+    )
     from rl_pipeline.trainer import RunCallback
 
     options = dict(trainer_options)
@@ -314,6 +319,7 @@ def train_worker(
     set_seed(options["seed"])
     args = GRPOConfig(**options)
     games, catalog, definitions = load_training_games(run)
+    contract = REMAINING_TRANSCRIPT_VERSION if run.show_remaining else TRANSCRIPT_VERSION
     identity_options = {k: v for k, v in options.items() if k not in {"output_dir", "logging_dir"}}
     identity_run = {k: v for k, v in asdict(run).items() if k not in {"backup_dir", "hub_repo"}}
     source_root = Path(__file__).resolve().parents[1]
@@ -339,7 +345,7 @@ def train_worker(
             "trainer": identity_options,
             "games": games,
             "world_size": state.num_processes,
-            "contract": TRANSCRIPT_VERSION,
+            "contract": contract,
             "source_version": source_version,
             "versions": versions,
         }
@@ -373,6 +379,7 @@ def train_worker(
         free_form=run.free_form_questions,
         catalog=catalog,
         definitions=definitions,
+        show_remaining=run.show_remaining,
     )
     resolved_revision = getattr(model.config, "_commit_hash", None)
     if (
@@ -387,7 +394,7 @@ def train_worker(
             metadata_path,
             {
                 "identity": identity,
-                "contract_version": TRANSCRIPT_VERSION,
+                "contract_version": contract,
                 "run": run,
                 "trainer_options": options,
                 "world_size": state.num_processes,

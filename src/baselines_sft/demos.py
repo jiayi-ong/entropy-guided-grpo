@@ -72,6 +72,7 @@ def controller_demonstrations(
     max_completion_tokens: int,
     turn_log: Path,
     label: str,
+    show_remaining: bool = False,
 ) -> list[Trajectory]:
     """Play each game with the controller, then replay it through the rollout code.
 
@@ -85,6 +86,8 @@ def controller_demonstrations(
         max_completion_tokens: As in `play_games`.
         turn_log: Where `play_games` appends its turn records.
         label: Prefix of the group IDs (f"{label}-{game_id}").
+        show_remaining: Feedback turns list the candidates still possible (as in
+            `play_games`). Probe states cut from these demonstrations inherit the list.
 
     Returns:
         One trajectory per game, in order. Log probabilities are 0.0: a demonstration has
@@ -110,6 +113,7 @@ def controller_demonstrations(
             max_completion_tokens=max_completion_tokens,
             turn_log=turn_log,
             catalog=catalog,
+            show_remaining=show_remaining,
         )
         assert trace.transitions == played.transitions, f"{game.game_id}: replay differs."
         trajectories.append(trace)

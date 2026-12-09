@@ -75,3 +75,24 @@ def test_hidden_target_does_not_change_rendered_prompt(game: GameSpec, tokenizer
     other = GameSpec(game.game_id, game.candidates, "animal-00", game.max_moves)
     assert other.target_id != game.target_id
     assert render_prompt(game, tokenizer) == render_prompt(other, tokenizer)
+
+
+def test_feedback_lists_the_candidates_still_possible(tokenizer: Any) -> None:
+    assert (
+        feedback_text("yes", 4, chat=False, still_possible=["G0", "G3"])
+        == "\nEnvironment: yes. Moves remaining: 4.\nStill possible: G0 G3.\nNext action:\n"
+    )
+    body = "Environment: no. Moves remaining: 3.\nStill possible: G7.\nNext action:"
+    start = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    whole = start + [
+        {"role": "assistant", "content": "Q1"},
+        {"role": "user", "content": body},
+    ]
+    expected = tokenizer.apply_chat_template(whole, tokenize=False, add_generation_prompt=True)
+    built = (
+        tokenizer.apply_chat_template(start, tokenize=False, add_generation_prompt=True)
+        + "Q1"
+        + tokenizer.eos_token
+        + feedback_text("no", 3, chat=True, still_possible=["G7"])
+    )
+    assert built == expected

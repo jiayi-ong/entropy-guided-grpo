@@ -205,6 +205,7 @@ class GameGRPOTrainer(GRPOTrainer):
                 free_form=self.run_config.free_form_questions,
                 catalog=self.catalog,
                 definitions=self.definitions,
+                show_remaining=self.run_config.show_remaining,
             )
         rewards = [
             self.scorer.score(trace, game) for trace, game in zip(traces, games, strict=True)

@@ -7,7 +7,13 @@ smaller implemented slice; checklist items are not claims of completed work.
 
 1. The environment alone answers questions and updates surviving candidates.
 2. Player and parser receive the original public table and relevant history.
-   Neither receives the target, filtered set, entropy, or rewards.
+   Neither receives the target, entropy, or rewards. The filtered set (the candidates
+   still consistent with the answers) stays private by default. With the environment's
+   `show_remaining` option, the observation also carries it and every feedback turn lists
+   it ("Still possible: G0 G3 G7."). It is a function of the public table and answers
+   only, so it reveals nothing more about the target; it takes over the player's state
+   tracking, which changes the task. Runs record such transcripts as
+   chat-transcript-v2-remaining.
 3. Each policy action consumes one move; internal parser retries consume none.
    Each question may be asked once: a repeat (negation included) gets the feedback
    "repeated", no answer, and no filtering. A game has one guess of a listed ID: a
@@ -97,8 +103,12 @@ Its rule carries over: the end-of-turn token (EOS, <|im_end|> for Qwen) is part 
 action, so it has policy mask 1 and is trained on: the model learns when an action stops,
 not only what it says. Actions are decoded with special tokens skipped, so the parsers see
 the same text as before. max_action_tokens is the longest action's token count plus one for
-the EOS. Scripted demonstrations (baselines_sft.demos) replay controller games through the
-same rollout code, so they carry exactly these tokens and masks, chat markers included.
+the EOS. chat-transcript-v2-remaining is the same protocol, except that each feedback turn
+has one more line listing the G labels of the candidates still possible, in table order;
+the initial prompt is identical. Its worst-case game lists every candidate in every
+feedback turn, so it needs larger token limits. Scripted demonstrations
+(baselines_sft.demos) replay controller games through the same rollout code, so they carry
+exactly these tokens and masks, chat markers included.
 
 GameGRPOTrainer overrides only _generate_single_turn in pinned TRL 0.29.0.
 That release's ordinary Transformers path does not call the custom rollout hook,

@@ -30,6 +30,7 @@ def play_eval_games(
     turn_log: Path,
     batch_size: int,
     label: str,
+    show_remaining: bool = False,
 ) -> list[Trajectory]:
     """Play each game once with greedy decoding, batch_size games at a time.
 
@@ -45,6 +46,8 @@ def play_eval_games(
         turn_log: Where turn records are appended.
         batch_size: Games played together; it changes speed and padding only.
         label: Prefix of the group IDs (f"{label}-{game_id}").
+        show_remaining: Feedback turns list the candidates still possible (as in
+            `play_games`). Evaluate with the protocol the policy was trained under.
 
     Returns:
         One trajectory per game, in the order of games.
@@ -59,6 +62,7 @@ def play_eval_games(
         max_context_tokens=max_context_tokens,
         max_completion_tokens=max_completion_tokens,
         catalog=catalog,
+        show_remaining=show_remaining,
     )
     # The cached driver is the one training samples with, so evaluation reads each token
     # once and plays exactly as the trainer's driver would with greedy decoding.
@@ -79,6 +83,7 @@ def play_eval_games(
             max_completion_tokens=max_completion_tokens,
             turn_log=turn_log,
             catalog=catalog,
+            show_remaining=show_remaining,
         )
     return traces
 

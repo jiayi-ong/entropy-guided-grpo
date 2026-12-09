@@ -26,7 +26,8 @@ def test_five_questions_then_explicit_guess(game: GameSpec) -> None:
     assert trace.success
     assert TaskReward().score(trace, game).total == 1 - 0.02 * 6
     assert not hasattr(observation, "target_id")
-    assert not hasattr(observation, "remaining")
+    # By default the surviving candidates stay private.
+    assert observation.remaining is None
 
 
 def test_repeat_unknown_and_invalid_consume_moves(game: GameSpec) -> None:
@@ -87,3 +88,50 @@ def test_failed_parser_is_not_a_game_failure(game: GameSpec) -> None:
     with pytest.raises(RuntimeError, match="not a game action"):
         env.step(ParseResult("failed"))
     assert env.step(ParseResult("valid", Action(guess_id="animal-31"))).transition.turn_index == 1
+
+
+def test_show_remaining_lists_the_survivors_in_table_order(game: GameSpec) -> None:
+    # The fixture's attributes are the bits of the row number (attribute_0 is the 16s bit),
+    # and the target animal-31 has every attribute true, so each yes halves the rows.
+    env = TableGameEnvironment(show_remaining=True)
+    observation = env.reset(game)
+    assert observation.remaining == tuple(game.candidates)
+    parser = QuestionIDParser()
+    shown = []
+    for action in ["Q0", "Q1", "Q2", "Q3", "Q4"]:
+        observation = env.step(parser.parse_batch([action], [observation])[0]).observation
+        shown.append(observation.remaining)
+    assert shown == [
+        tuple(f"animal-{i:02d}" for i in range(16, 32)),
+        tuple(f"animal-{i:02d}" for i in range(24, 32)),
+        ("animal-28", "animal-29", "animal-30", "animal-31"),
+        ("animal-30", "animal-31"),
+        ("animal-31",),
+    ]
+
+
+def test_show_remaining_is_unchanged_by_repeats_and_invalid_actions(game: GameSpec) -> None:
+    env = TableGameEnvironment(show_remaining=True)
+    observation = env.reset(game)
+    parser = QuestionIDParser()
+    shown = []
+    for action in ["Q0", "Q0", "bad", "G99"]:
+        observation = env.step(parser.parse_batch([action], [observation])[0]).observation
+        shown.append(observation.remaining)
+    assert shown == [tuple(f"animal-{i:02d}" for i in range(16, 32))] * 4
+
+
+def test_shown_survivors_depend_only_on_the_public_answers(game: GameSpec) -> None:
+    # animal-30 differs from the target animal-31 only in attribute_4 (question Q4), so the
+    # two games answer Q0..Q3 identically and must show identical observations.
+    other = GameSpec(game.game_id, game.candidates, "animal-30", game.max_moves)
+    parser = QuestionIDParser()
+    observations = []
+    for spec in (game, other):
+        env = TableGameEnvironment(show_remaining=True)
+        observation = env.reset(spec)
+        for action in ["Q0", "Q1", "Q2", "Q3"]:
+            observation = env.step(parser.parse_batch([action], [observation])[0]).observation
+        observations.append(observation)
+    assert observations[0] == observations[1]
+    assert observations[0].remaining == ("animal-30", "animal-31")

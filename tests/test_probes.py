@@ -22,7 +22,11 @@ from rl_pipeline.probes import (
     save_probe_states,
 )
 
-LIMITS = {"max_action_tokens": 2, "max_context_tokens": 2048, "max_completion_tokens": 1024}
+LIMITS: dict[str, Any] = {
+    "max_action_tokens": 2,
+    "max_context_tokens": 2048,
+    "max_completion_tokens": 1024,
+}
 
 
 def demos_for(

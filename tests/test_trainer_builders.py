@@ -193,3 +193,22 @@ def test_measure_callback_runs_in_eval_mode_at_requested_steps() -> None:
         callback.on_step_end(None, SimpleNamespace(global_step=step), None, model=model)
         assert model.training
     assert seen == [(1, False, False), (2, False, False)]
+
+
+def test_build_trainer_checks_limits_with_the_shown_candidates(
+    tmp_path: Path, assets: Path
+) -> None:
+    run = RunConfig(dataset_path=FIXTURE, max_moves=3, show_remaining=True)
+    model, tokenizer = load_training_policy(run, assets, dtype=torch.float32)
+    games, catalog, definitions = load_training_games(run)
+    hidden, _ = check_token_limits(
+        games, tokenizer, max_action_tokens=run.max_action_tokens,
+        max_context_tokens=run.max_context_tokens, max_completion_tokens=10**6, catalog=catalog,
+    )  # fmt: skip
+    options = {**default_trainer_options(str(tmp_path)), "max_completion_length": hidden}
+    with pytest.raises(ValueError, match="completion limit"):
+        build_trainer(
+            run, GRPOConfig(**options), model=model, tokenizer=tokenizer, games=games,
+            catalog=catalog, definitions=definitions, parser=TextHashParser(),
+            scorer=build_scorer(run),
+        )  # fmt: skip
