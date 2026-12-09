@@ -3,8 +3,9 @@
 On Colab the Drive folder is mounted, so artifacts are read and written by path. Kaggle
 cannot mount Drive: it downloads artifacts by file ID over the public link with gdown,
 and the person running the notebook uploads the run's zip by hand. Every artifact is a
-single zip whose sha256 is recorded in configs/explore/shared.json, so a partial download
-or a replaced file is caught before anything is loaded.
+single zip whose file name and sha256 are recorded in configs/explore/shared.json, so a
+partial download or a replaced file is caught before anything is loaded. Each run gives
+its artifact zips new names, so a re-run never overwrites a zip another notebook uses.
 """
 
 import os
@@ -66,12 +67,20 @@ def export_zip(zip_path: Path, destination: Path) -> Path:
 
 
 def fetch_artifact(
-    name: str, *, drive_file_id: str, sha256: str, shared_dir: Path | None, cache_dir: Path
+    name: str,
+    *,
+    file_name: str,
+    drive_file_id: str,
+    sha256: str,
+    shared_dir: Path | None,
+    cache_dir: Path,
 ) -> Path:
     """Get a shared artifact, check its sha256, and extract it into a fresh folder.
 
     Args:
-        name: The artifact's name; its zip is artifacts/<name>.zip in the shared folder.
+        name: The artifact's name, for example "sft_adapter"; it names the extracted folder.
+        file_name: The zip's name in the shared folder's artifacts/ folder. It names the run
+            that made it, for example "sft_adapter-20261208T101500Z-1089a7c-pilot.zip".
         drive_file_id: The zip's Google Drive file ID, used when the folder is not mounted.
         sha256: The recorded hash of the zip.
         shared_dir: The mounted shared folder (Colab), or None to download (Kaggle, local).
@@ -83,14 +92,14 @@ def fetch_artifact(
     Raises:
         ValueError: If the zip's sha256 differs from the recorded one.
     """
-    mounted = shared_dir / "artifacts" / f"{name}.zip" if shared_dir else None
+    mounted = shared_dir / "artifacts" / file_name if shared_dir else None
     if mounted is not None and mounted.exists():
         zip_path = mounted
     else:
         import gdown  # Installed by the "hosted" dependency group; needed only here.
 
         cache_dir.mkdir(parents=True, exist_ok=True)
-        zip_path = cache_dir / f"{name}.zip"
+        zip_path = cache_dir / file_name
         gdown.download(id=drive_file_id, output=str(zip_path), quiet=False)
     found = file_hash(zip_path)
     if found != sha256:

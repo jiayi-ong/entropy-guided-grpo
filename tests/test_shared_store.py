@@ -44,25 +44,30 @@ def test_export_zip_copies_and_verifies(tmp_path: Path) -> None:
     assert file_hash(copied) == sha
 
 
-def _artifact(tmp_path: Path) -> tuple[Path, str]:
-    source = tmp_path / "source" / "probe_states"
+def _artifact(tmp_path: Path, run: str = "20261208T120000Z-abc1234-pilot") -> tuple[Path, str]:
+    """Zip a probe_states artifact under a run-specific name, as E3 and E4 export it."""
+    source = tmp_path / run / "probe_states"
     source.mkdir(parents=True)
-    (source / "states.jsonl").write_text('{"depth": 0}\n')
-    return package_run(source, exclude_suffixes=())
+    (source / "states.jsonl").write_text(f'{{"run": "{run}"}}\n')
+    zip_path, sha = package_run(source, exclude_suffixes=())
+    return zip_path.replace(zip_path.with_name(f"probe_states-{run}.zip")), sha
 
 
-def test_fetch_artifact_reads_the_mounted_folder(tmp_path: Path) -> None:
-    zip_path, sha = _artifact(tmp_path)
+def test_fetch_artifact_reads_the_registered_file_among_other_runs(tmp_path: Path) -> None:
     shared = tmp_path / "drive"
-    export_zip(zip_path, shared / "artifacts")
+    older, _ = _artifact(tmp_path, "20261207T090000Z-1111111-pilot")
+    newer, sha = _artifact(tmp_path, "20261208T090000Z-2222222-pilot")
+    export_zip(older, shared / "artifacts")
+    export_zip(newer, shared / "artifacts")
     folder = fetch_artifact(
         "probe_states",
+        file_name=newer.name,
         drive_file_id="unused",
         sha256=sha,
         shared_dir=shared,
         cache_dir=tmp_path / "c",
     )
-    assert (folder / "states.jsonl").read_text() == '{"depth": 0}\n'
+    assert (folder / "states.jsonl").read_text() == '{"run": "20261208T090000Z-2222222-pilot"}\n'
 
 
 def test_fetch_artifact_downloads_when_not_mounted(
@@ -79,6 +84,7 @@ def test_fetch_artifact_downloads_when_not_mounted(
     monkeypatch.setitem(sys.modules, "gdown", types.SimpleNamespace(download=download))
     folder = fetch_artifact(
         "probe_states",
+        file_name=zip_path.name,
         drive_file_id="FILE123",
         sha256=sha,
         shared_dir=None,
@@ -95,6 +101,7 @@ def test_fetch_artifact_rejects_hash_mismatch(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="sha256"):
         fetch_artifact(
             "probe_states",
+            file_name=zip_path.name,
             drive_file_id="x",
             sha256="0" * 64,
             shared_dir=shared,
@@ -110,7 +117,12 @@ def test_fetch_artifact_replaces_stale_extraction(tmp_path: Path) -> None:
     stale.mkdir(parents=True)
     (stale / "old.jsonl").write_text("stale")
     folder = fetch_artifact(
-        "probe_states", drive_file_id="x", sha256=sha, shared_dir=shared, cache_dir=tmp_path / "c"
+        "probe_states",
+        file_name=zip_path.name,
+        drive_file_id="x",
+        sha256=sha,
+        shared_dir=shared,
+        cache_dir=tmp_path / "c",
     )
     assert not (folder / "old.jsonl").exists()
     assert (folder / "states.jsonl").exists()

@@ -461,11 +461,11 @@ date when the branch changes.
   in your own `Colab Notebooks` folder. Lasting changes to a notebook go through a commit,
   not through Colab's "Save a copy in GitHub". Run zips never collide: each is named by its
   UTC start time.
-- **Artifacts can collide.** E3 and E4 write fixed names (`sft_adapter.zip`,
-  `probe_states.zip`, `heldout_demos.zip`, `e4_siblings.zip`) into
-  `egrpo-shared/artifacts/`, so a second run overwrites the first. Agree who produces each
-  artifact. A later notebook refuses a zip whose sha256 differs from the one registered in
-  `shared.json`, so an overwrite stops it with an error instead of being used silently.
+- **Artifacts never collide either.** E3 and E4 name each artifact zip after their run,
+  for example `sft_adapter-20261208T101500Z-1089a7c-pilot.zip`, so a second run adds new
+  zips next to the first instead of overwriting them. `shared.json` names the file each
+  later notebook reads, and a later notebook refuses a zip whose sha256 differs from the
+  registered one.
 
 **Modes.** `EXPLORE_MODE=pilot` (the default) is the real run. `EXPLORE_MODE=smoke` runs a few
 fixture games on CPU with a tiny local model; CI uses it to check the plumbing, and its
@@ -492,10 +492,12 @@ demonstrations, E4's sibling samples) are single zips under `egrpo-shared/artifa
 register one:
 1. In Drive, right-click the zip → Share → Copy link. The file ID is the part between
    `/d/` and `/view`.
-2. Add an entry to `shared_store.artifacts` in `configs/explore/shared.json`:
-   `"sft_adapter": {"drive_file_id": "<ID>", "sha256": "<sha printed by the notebook>"}`.
-3. Commit the change. Later notebooks download the zip by its ID and refuse it if the
-   sha256 differs.
+2. Add the entry the notebook printed to `shared_store.artifacts` in
+   `configs/explore/shared.json`, with the file ID pasted in:
+   `"sft_adapter": {"file_name": "<printed>", "drive_file_id": "<ID>", "sha256": "<printed>"}`.
+3. Commit the change. On Colab, later notebooks read `artifacts/<file_name>` from the
+   mounted folder; elsewhere they download the zip by its ID. Either way they refuse it if
+   the sha256 differs.
 
 ## Recording a decision
 

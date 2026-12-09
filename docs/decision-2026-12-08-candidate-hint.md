@@ -168,19 +168,18 @@ These are expectations, not results. The E3–E5 re-runs test them.
 
 1. **Commit and push** these changes to `rl-experiments`. The notebooks clone the code at
    `GIT_REF`.
-2. **Move the old zips aside in Drive.** E3 writes `sft_adapter.zip`, `probe_states.zip`
-   and `heldout_demos.zip` to `egrpo-shared/artifacts/` and would overwrite them. Move
-   those three and `e4_siblings.zip` into a new folder `egrpo-shared/artifacts/list-off/`.
-   Moving keeps their Drive file IDs.
-3. **Run E3** on Colab, after restarting the session. If no start passes its gates, stop:
+2. **Run E3** on Colab, after restarting the session. If no start passes its gates, stop:
    E4 and E5 need an SFT adapter. E3's fallback, 32 candidates, would need far larger
-   token limits with the hint.
-4. **Register E3's three artifacts** in `shared_store.artifacts`, using the Drive file IDs
-   and the sha256 values E3 prints. Remove `"shared_store.artifacts"` from `pending`,
-   update `sft.start` if E3 chose differently, then commit and push.
-5. **Run E4**, after restarting the session. Record its decisions in `shared.json`.
+   token limits with the hint. E3 names each artifact zip after its run, for example
+   `sft_adapter-20261208T101500Z-1089a7c-pilot.zip`, so the old zips are not overwritten
+   and can stay where they are.
+3. **Register E3's three artifacts** in `shared_store.artifacts`. E3 prints each entry
+   with its file name and sha256; add the Drive file IDs. Remove
+   `"shared_store.artifacts"` from `pending`, update `sft.start` if E3 chose differently,
+   then commit and push.
+4. **Run E4**, after restarting the session. Record its decisions in `shared.json`.
    Register `e4_siblings` too: E7 reads it. Then commit and push.
-6. **Run E5**, after restarting the session. Record its decisions and commit.
+5. **Run E5**, after restarting the session. Record its decisions and commit.
 
 ## Notebooks not updated
 
@@ -195,17 +194,18 @@ limits. Update them if the main runs adopt the hint.
 
 ## Restoring the old (hint-free) artifacts
 
-These were the registered entries before this change. The zips are in
-`egrpo-shared/artifacts/list-off/` once step 2 is done. On Colab, artifacts are read by
-path (`artifacts/<name>.zip`), so to use them again, move them back and restore these
-entries:
+These were the registered entries before this change. The old zips were written before
+artifacts were named by run, so they still have their plain names in
+`egrpo-shared/artifacts/`. Each entry now also needs a `file_name`, the zip's name inside
+`artifacts/`. If you moved them into a subfolder, include it, for example
+`list-off/sft_adapter.zip`.
 
-| Artifact | Drive file ID | sha256 |
-|---|---|---|
-| `sft_adapter` | `16WhhPt3RcyALU93g9WhVONAASXGaBw3M` | `be12a4eaa93ccf802d19e9d030359337a5b981042e4040ee59b555044baf5584` |
-| `probe_states` | `1N8ixrHrvDPllmFvZauW35uCS8EzOFnju` | `7e904cce6d24fab17498e6449a8d21d5b609d4dad5f3d81f0fa6527be4ee4871` |
-| `heldout_demos` | `1XWWVXUBDexYwI-4GoZj_erZMiYgPZH3R` | `59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811` |
-| `e4_siblings` | `12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto` | `f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68` |
+| Artifact | File name | Drive file ID | sha256 |
+|---|---|---|---|
+| `sft_adapter` | `sft_adapter.zip` | `16WhhPt3RcyALU93g9WhVONAASXGaBw3M` | `be12a4eaa93ccf802d19e9d030359337a5b981042e4040ee59b555044baf5584` |
+| `probe_states` | `probe_states.zip` | `1N8ixrHrvDPllmFvZauW35uCS8EzOFnju` | `7e904cce6d24fab17498e6449a8d21d5b609d4dad5f3d81f0fa6527be4ee4871` |
+| `heldout_demos` | `heldout_demos.zip` | `1XWWVXUBDexYwI-4GoZj_erZMiYgPZH3R` | `59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811` |
+| `e4_siblings` | `e4_siblings.zip` | `12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto` | `f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68` |
 
 To turn the hint off again:
 
