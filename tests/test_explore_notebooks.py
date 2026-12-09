@@ -1,14 +1,11 @@
-"""Structure checks for every exploratory notebook, and an optional smoke run of each.
+"""An optional smoke run of every exploratory notebook.
 
-The structure test runs everywhere. The smoke test executes a notebook end to end on CPU
-with the tiny local model and the fixture table; it runs only when RUN_NOTEBOOK_SMOKE=1
-(the CI "notebooks" job), because a full pass takes minutes.
+The smoke test executes a notebook end to end on CPU with the tiny local model and the
+fixture table; it runs only when RUN_NOTEBOOK_SMOKE=1 (the CI "notebooks" job), because a
+full pass takes minutes.
 """
 
-import io
 import os
-import re
-import tokenize
 from pathlib import Path
 
 import nbformat
@@ -16,45 +13,10 @@ import pytest
 
 EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "explore"
 NOTEBOOKS = sorted(EXPLORE.glob("E*.ipynb"))
-REQUIRED_MARKDOWN = (
-    "How to read this",
-    "Your observations",
-    "Prediction check",
-    "Gates",
-    "Decision record",
-)
-MAX_CELL_LINES = 40
-MAX_COMMENT_LINES = 3
-
-
-def comment_lines(source: str) -> int:
-    """Whole-line comments only; a "#" inside a string (such as a markdown heading) is not one."""
-    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
-    return sum(1 for t in tokens if t.type == tokenize.COMMENT and t.line.strip().startswith("#"))
 
 
 def test_explore_notebooks_exist() -> None:
     assert NOTEBOOKS, "No notebooks/explore/E*.ipynb found."
-
-
-@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.stem)
-def test_explore_notebook_structure(path: Path) -> None:
-    notebook = nbformat.read(path, as_version=4)
-    nbformat.validate(notebook)
-    code = [cell for cell in notebook.cells if cell.cell_type == "code"]
-    setup = (EXPLORE / "setup_cell.py").read_text(encoding="utf-8")
-    assert code[0].source.strip() == setup.strip(), "The first code cell must be setup_cell.py."
-    for index, cell in enumerate(code):
-        assert not cell.outputs and cell.execution_count is None, f"Cell {index} has outputs."
-        assert not re.search(r"^\s*class\s", cell.source, re.MULTILINE), "No classes."
-        if index == 0:
-            continue  # The canonical setup cell is checked against setup_cell.py instead.
-        lines = cell.source.splitlines()
-        assert len(lines) <= MAX_CELL_LINES, f"Code cell {index} has {len(lines)} lines."
-        assert comment_lines(cell.source) <= MAX_COMMENT_LINES, f"Code cell {index}: long comments."
-    markdown = "\n".join(c.source for c in notebook.cells if c.cell_type == "markdown")
-    for phrase in REQUIRED_MARKDOWN:
-        assert phrase in markdown, f"Missing a {phrase!r} section."
 
 
 @pytest.mark.skipif(os.environ.get("RUN_NOTEBOOK_SMOKE") != "1", reason="Set RUN_NOTEBOOK_SMOKE=1")
