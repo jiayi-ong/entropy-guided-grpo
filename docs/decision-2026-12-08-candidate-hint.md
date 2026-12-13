@@ -54,6 +54,11 @@ the list unchanged.
 So the model does not fail because it asks bad questions. It fails because it does not
 track which candidates the answers have ruled out.
 
+**Runs before the hint.** The saved notebooks of the first E3–E6 runs, made without the
+hint, are kept for reference in
+[`notebooks/explore/reference/run-1-pre-hint/`](../notebooks/explore/reference/run-1-pre-hint/).
+Their results are degenerate, and they are not decision records; its README says why.
+
 ## Is it cheating?
 
 No. The list is computed only from the public table and the answers already given. Anyone
