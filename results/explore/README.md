@@ -130,15 +130,28 @@ start.
 **Opened by:** E1 `…220954Z` (the worst-case update does not fit) and E6 `…170153Z`
 (the curve is flat at learning rate 2e-5, the second time across iterations).
 
+**Folder:** `iteration-3-memory-and-curve/` (created with its first run).
+
 **Settings re-opened** (`pending` in `shared.json`):
 - `grpo.micro_batch` and `cost.seconds_per_update` → E1;
 - `grpo.updates_per_run` → E6.
 
 **Choices still open, and their re-runs** (from the decision tree):
 - **The memory remedy.**
-  - Micro-batch 2: re-run E1 (§5b at `update_games` = 2), then E6. E3–E5 and E8 may be
-    skipped if the update is unchanged under `dr_grpo`, shown by an argument and a gradient
-    test.
+  - Micro-batch 2 (chosen 2026-12-13): re-run E1 at `update_games` = 2, which now
+    predicts that the update at the cap fits (about 0.80 of the T4).
+    - E3–E5 and E8 need no re-run for it. Under `dr_grpo` the update does not depend on
+      the micro-batch: `test_dr_grpo_update_does_not_depend_on_the_microbatch` gives the
+      same gradient at 4 × 2 and 2 × 4 rows (within 7e-7), while `bnpo` differs by 21%.
+    - The trainer's guard (`validate_options`) required micro-batches of whole groups, which
+      TRL never needed: it shuffles each update's rows before splitting them. It now
+      requires whole groups per generation batch only.
+    - E6 re-runs once, after the flat-curve diagnosis, not straight after E1: at 2e-5 it
+      would most likely repeat the flat curve.
+    - E1's rule for gradient checkpointing changed before the run, from "only if needed" to
+      "stays on". At 2 rows its stand-in update could fit without checkpointing (about
+      11.2 GB), but §5b measures the worst-case update only with it, and without it the
+      update at the cap would not fit (about 14.9 GB, against 13.3 GB).
   - Log-probabilities at action positions only: E1, then E4 (to audit the changed loss
     code), then E6.
 - **The flat curve: diagnose before choosing a setting.**
