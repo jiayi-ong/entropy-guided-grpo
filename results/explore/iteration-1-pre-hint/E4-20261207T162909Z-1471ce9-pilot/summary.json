@@ -1,0 +1,68 @@
+{
+  "notebook": "E4",
+  "observed": {
+    "same_outcome_advantage_mass_share_group": 0.7904028493124047,
+    "same_outcome_advantage_mass_share_none": 0.1717962353208958,
+    "invariants_passed": 1,
+    "nonfinite_updates": 0,
+    "sampling_training_logprob_gap_mean": 0.0021734464430025213,
+    "sampling_training_logprob_gap_max": 0.04580259323120117,
+    "sibling_win_rate": 0.06125,
+    "informative_fraction_arm_B": 0.2075,
+    "informative_groups_per_update_arm_B": 1.66,
+    "late_mean_kl": 0.0031596999500694578,
+    "max_logged_kl": 0.006840684683993459
+  },
+  "predictions": [
+    {
+      "name": "same_outcome_advantage_mass_share_group",
+      "observed": 0.7904028493,
+      "op": ">",
+      "threshold": 0.5,
+      "passed": true
+    },
+    {
+      "name": "same_outcome_advantage_mass_share_none",
+      "observed": 0.1717962353,
+      "op": "<",
+      "threshold": 0.3,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "invariants_passed",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "nonfinite_updates",
+      "observed": 0.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "sampling_training_logprob_gap_mean",
+      "observed": 0.0021734464,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": true
+    }
+  ],
+  "decides": {
+    "grpo.group_size": 4,
+    "grpo.scale_rewards": "none",
+    "grpo.loss_type": "dr_grpo",
+    "grpo.beta": 0.04,
+    "grpo.learning_rate": 2e-05,
+    "shared_store.artifacts": {
+      "e4_siblings": {
+        "drive_file_id": "<paste the Drive file ID>",
+        "sha256": "f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68"
+      }
+    }
+  }
+}

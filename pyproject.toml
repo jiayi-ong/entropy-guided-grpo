@@ -71,11 +71,11 @@ explicit = true
 target-version = "py312"
 line-length = 100
 extend-include = ["*.ipynb"]
-# Probe scripts and reference notebooks are kept exactly as they were run, as part of the
+# Probe scripts and executed run notebooks are kept exactly as they were run, as part of the
 # recorded results.
 extend-exclude = [
   "results/context-probes-dev-c16-12-06-26",
-  "notebooks/explore/reference",
+  "results/explore",
 ]
 
 [tool.ruff.lint]

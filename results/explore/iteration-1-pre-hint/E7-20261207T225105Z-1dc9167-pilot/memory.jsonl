@@ -1,0 +1,3 @@
+{"stage": "play, reference", "oom": false, "allocated_gb": 9.014173696, "reserved_gb": 14.222884864, "fraction": 0.9095610700619858}
+{"stage": "play, cached", "oom": false, "allocated_gb": 8.491065344, "reserved_gb": 9.126805504, "fraction": 0.5836640779872844}
+{"stage": "prompt read, cached", "oom": false, "allocated_gb": 8.491065344, "reserved_gb": 9.124708352, "fraction": 0.5835299639987763}

@@ -1,0 +1,47 @@
+{
+  "notebook": "E6",
+  "observed": {
+    "power_law_beats_constant_probe_eig": 0,
+    "any_model_beats_constant_dev_M": 0,
+    "forecast_beats_constant": 0,
+    "exponent_max_relative_change_drop_one": 1.577217406758745,
+    "power_law_exponent": 0.0059765099307934255,
+    "updates_max": 146,
+    "updates_to_close_gap_fraction": null
+  },
+  "predictions": [
+    {
+      "name": "power_law_beats_constant_probe_eig",
+      "observed": 0,
+      "op": "==",
+      "threshold": 1,
+      "passed": false
+    },
+    {
+      "name": "any_model_beats_constant_dev_M",
+      "observed": 0,
+      "op": "==",
+      "threshold": 0,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "forecast_beats_constant",
+      "observed": 0.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": false
+    },
+    {
+      "name": "exponent_max_relative_change_drop_one",
+      "observed": 1.5772174068,
+      "op": "<=",
+      "threshold": 0.5,
+      "passed": false
+    }
+  ],
+  "decides": {
+    "grpo.updates_per_run": 150
+  }
+}

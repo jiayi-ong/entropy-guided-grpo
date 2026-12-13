@@ -54,12 +54,13 @@ the list unchanged.
 So the model does not fail because it asks bad questions. It fails because it does not
 track which candidates the answers have ruled out.
 
-**Runs before the hint.** The saved notebooks of the first E3–E6 runs, made without the
-hint, are kept for reference in
-[`notebooks/explore/reference/run-1-pre-hint/`](../notebooks/explore/reference/run-1-pre-hint/).
-Their results are degenerate, and they are not decision records; its README says why. The
-first E1 run is kept there too: it measured memory at the old token limits, and it is being
-re-run at the new ones.
+**Runs before the hint.** The saved notebooks and records of the first E1–E7 runs, made
+without the hint, are kept as iteration 1 in
+[`results/explore/iteration-1-pre-hint/`](../results/explore/iteration-1-pre-hint/). The
+results of E3–E6 there are degenerate, and the hint superseded their decisions; the
+iteration log ([`results/explore/README.md`](../results/explore/README.md)) says which runs
+still hold. (This paragraph first pointed to `notebooks/explore/reference/run-1-pre-hint/`,
+which moved there on 2026-12-13.)
 
 ## Is it cheating?
 

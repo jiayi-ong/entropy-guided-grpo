@@ -1,0 +1,156 @@
+# Exploratory runs: the iteration log
+
+This log records every pass through the exploratory notebooks (E1–E8): what opened each
+pass, which runs it made, and which settings each run changed. Together with the
+`provenance` map in `configs/explore/shared.json`, it shows where every main-run setting
+came from. The rules are in
+[`notebooks/explore/README.md`](../../notebooks/explore/README.md#when-a-notebook-finds-a-problem-the-decision-tree)
+("When a notebook finds a problem").
+
+**Where the runs are.** Each run that informed a decision has a folder
+`iteration-<N>-<slug>/<run folder name>/`. It holds:
+- its decision record, summary, predictions, config and environment;
+- its figures, and the small raw files its record cites;
+- the executed notebook (`notebook.ipynb`).
+
+The large raw rows stay in the run's zip on the shared Drive. The run folder name gives the
+notebook, the start time (UTC) and the commit that ran it.
+
+**Status words.**
+- *of record*: its decision was applied, and still holds unless a later run replaced it.
+- *superseded*: a later run (named) replaced it.
+- *crashed*: it stopped before writing a decision, but it informed one.
+- *not kept*: listed so that the number of runs made is complete. It has no folder here
+  (no decision was written), and its files are only on Drive.
+
+**How to trace a setting.**
+1. Find it in `provenance` (in `shared.json`, or in any later run's `config.json`). It names
+   the iteration and the run.
+2. Read that run's `decision.md`.
+3. Read this log for the earlier history.
+
+Settings missing from `provenance` are initial design values (`notebooks/explore/README.md`,
+sections 4 and 7) that no run has changed.
+
+**Decisions kept outside `shared.json`.**
+- **Rollout driver: the cached driver** (`CachedTransformersPolicy`), from E7 in iteration 1
+  (`E7-20261207T225105Z-1dc9167-pilot`).
+
+## Iteration 1: the initial design, before the candidate hint (2026-12-06 to 12-08)
+
+**Opened by:** the first pass through the notebooks, with the initial design in
+`shared.json` (commit `d998540`).
+
+| Notebook | Run | Status | Settings set or confirmed (config commit) |
+|---|---|---|---|
+| E1 | `E1-20261207T014446Z-a26d06a-pilot` | not kept | Ran without clearing the memory cache between stages; cited by the record of `…031047Z` |
+| E1 | `E1-20261207T021433Z-a26d06a-pilot` | not kept | A repeat with 5 repeats; agreed with `…031047Z` within 0.3% per update |
+| E1 | [`E1-20261207T031047Z-93f24be-pilot`](iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/) | of record | `model.revision`, `model.fallback_revision`; `model.gradient_checkpointing` true; `grpo.micro_batch` 4; `grpo.groups_per_update` 8; `cost.seconds_per_update` 88; `grpo.updates_per_run` 150 (`71bd8d6`) |
+| E2 | `E2-20261207T140109Z-6fe3baf-pilot` | not kept | Gates passed; superseded by the next run after a change of the default game count |
+| E2 | [`E2-20261207T143225Z-a3aefb5-pilot`](iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/) | of record | `reward.move_cost` null → 0.01; λ = 0.2 and δ = 0.95 confirmed (`1885ccc`) |
+| E3 | [`E3-20261207T043814Z-977af7b-pilot`](iteration-1-pre-hint/E3-20261207T043814Z-977af7b-pilot/) | superseded by iteration 2's E3 | `sft.start` null → "greedy"; the warm-start artifacts (`6fe3baf`) |
+| E4 | `E4-20261207T150735Z-1885ccc-pilot` | not kept | Failed the sampling–training log-prob gate; the notebook's rules were revised (`1471ce9`) |
+| E4 | [`E4-20261207T162909Z-1471ce9-pilot`](iteration-1-pre-hint/E4-20261207T162909Z-1471ce9-pilot/) | superseded by iteration 2's E4 | `grpo.scale_rewards` "group" → "none"; `grpo.loss_type` "grpo" → "dr_grpo"; G = 4, β = 0.04 and learning rate 2e-5 confirmed; `e4_siblings` (`67b54cc`) |
+| E5 | `E5-20261207T201810Z-9811dad-pilot` | not kept | No decision written; the exploit gate failed |
+| E5 | [`E5-20261207T223753Z-9811dad-pilot`](iteration-1-pre-hint/E5-20261207T223753Z-9811dad-pilot/) | of record | `eval.dev_games` 64 → 200; reward settings and greedy decoding kept (`1dc9167`) |
+| E7 | [`E7-20261207T225105Z-1dc9167-pilot`](iteration-1-pre-hint/E7-20261207T225105Z-1dc9167-pilot/) | of record | Keep the cached rollout driver (code, not a `shared.json` key) |
+| E6 | [`E6-20261207T232307Z-1dc9167-pilot`](iteration-1-pre-hint/E6-20261207T232307Z-1dc9167-pilot/) | superseded by iteration 2's E6 | `grpo.updates_per_run` stays 150: the forecast gate failed because there was no learning curve (no config change) |
+| E5 | [`E5-20261208T222936Z-1dc9167-pilot`](iteration-1-pre-hint/E5-20261208T222936Z-1dc9167-pilot/) | superseded before it was applied | Proposed `grpo.learning_rate` 2e-5 → 1e-4 provisionally, and an E6 re-run at 1e-4 (not applied; see below) |
+| E8 (the DPO notebook, since retired) | `E8-20261207T134304Z-6fe3baf-pilot` | not kept | Notebook retired on 2026-12-13 |
+
+**What it found.**
+- The model asked questions but ignored the answers when it guessed. It won about as often
+  as a random guess (1 in 16), and every dev game took exactly 5 moves, so the dev metric
+  M could not show a change in efficiency.
+- At learning rate 2e-5, E6's probe EIG closed 1.6% of the gap to its ceiling in 146
+  updates, with no trend.
+- E5's re-run at learning rate 1e-4 changed arm I's questions within 13 updates. It
+  proposed 1e-4 provisionally, until a 150-update run showed that KL, entropy and the
+  invalid + repeat rate stay bounded.
+
+**What opened iteration 2:** the degenerate play. The environment now lists the candidates
+still possible (`docs/decision-2026-12-08-candidate-hint.md`).
+
+**Not carried over:** the provisional learning rate of 1e-4, and the E6 re-run at 1e-4.
+The hint replaced the warm start before either was tested, and iteration 2 ran at 2e-5.
+
+**Notes for reading the iteration-1 runs.**
+- **Numbering.** In these notebooks "E9" means the seed-variance notebook (now E8), and "E8"
+  means the retired DPO notebook.
+- **Two commits were renamed.** On 2026-12-07 the commit messages were rewritten, which
+  renamed two of the commits named in run folders. The code in each pair is identical:
+  - `93f24be` is now `733c52d`;
+  - `977af7b` is now `71bd8d6`.
+- **Local edits.** Some edits made before a run (for example a longer `arm_minutes`) are
+  recorded in that run's decision record.
+
+## Iteration 2: the candidate hint (2026-12-08 to 12-13)
+
+**Opened by:** `docs/decision-2026-12-08-candidate-hint.md`. Commit `1089a7c` set
+`environment.show_remaining` true and the token limits to 1,360 completion and 2,440 context
+tokens. It also emptied the artifact registry, so nothing could train the hint-free warm
+start.
+
+**Planned re-runs:**
+- E3, E4 and E5 (`1089a7c`);
+- E6 (`112f7b5`);
+- E1, because the token limits changed. Its controller games carry the hint from
+  `e9423d5` on.
+
+**Carried over from iteration 1:**
+- **E2.** The rewards are computed from the game's answers, which the hint does not change.
+- **E7.** The driver's exactness does not depend on the prompt. But its speed and memory
+  were measured at the old lengths, and E7 does not pass the hint flag yet: re-check it
+  before relying on its memory gate.
+
+| Notebook | Run | Status | Settings set or confirmed (config commit) |
+|---|---|---|---|
+| E1 | `E1-20261209T051041Z-3440aa4-pilot` | not kept | Measured at the new token limits, but its controller games did not carry the hint; no decision written. Superseded by `…220954Z` |
+| E3 | [`E3-20261209T060547Z-3440aa4-pilot`](iteration-2-candidate-hint/E3-20261209T060547Z-3440aa4-pilot/) | of record | `sft.start` "greedy" confirmed (headroom 0.42); new `sft_adapter`, `probe_states`, `heldout_demos` (`163ad0f`) |
+| E4 | [`E4-20261209T074737Z-163ad0f-pilot`](iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/) | of record | G = 4, `scale_rewards` "none", `loss_type` "dr_grpo", β = 0.04 and learning rate 2e-5 confirmed (the KL rule kept 2e-5); new `e4_siblings` (`8238910`) |
+| E5 | [`E5-20261209T110333Z-6bc671a-pilot`](iteration-2-candidate-hint/E5-20261209T110333Z-6bc671a-pilot/) | of record | All gates passed. `reward.move_cost` 0.01, λ 0.2, δ 0.95, `eval.dev_games` 200 and greedy decoding frozen (no value changed) |
+| E6 | [`E6-20261213T170153Z-6bc671a-pilot`](iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/) | crashed | Out of GPU memory at update 140 of 142, before point 5. No decision written. See `docs/findings-2026-12-13-e6-oom.md` |
+| E1 | [`E1-20261213T220954Z-c951065-pilot`](iteration-2-candidate-hint/E1-20261213T220954Z-c951065-pilot/) | of record | Gates failed: the worst-case GRPO update does not fit at micro-batch 4. Model, revisions, checkpointing, `groups_per_update` and `seconds_per_update` (88) confirmed; `grpo.micro_batch` and `cost.seconds_per_update` back in `pending` |
+
+**What it found.**
+- The hint fixed the degenerate play. The warm start now wins about 93% of sampled games,
+  and its weakness is wasted questions (E4).
+- **Memory.** One game of 20 invalid actions made a 1,313-token completion, and E6 ran out
+  of memory. E1 reproduced the failure: at micro-batch 4 the update does not fit at widths
+  of 1,313 or 1,360 tokens, and the 0.5B fallback does not solve it.
+- **Flat learning curve,** again. E6's crashed run closed 1.5% of the probe-EIG gap by
+  update 71, at learning rate 2e-5, as in iteration 1. Its forecast gate fails even
+  without point 5: dropping one point changes the exponent by 73%, against a limit of 50%.
+  So `grpo.updates_per_run` stays 150.
+
+**What opened iteration 3:** both of these findings.
+
+## Iteration 3: memory at the cap, and the flat learning curve (open, from 2026-12-13)
+
+**Opened by:** E1 `…220954Z` (the worst-case update does not fit) and E6 `…170153Z`
+(the curve is flat at learning rate 2e-5, the second time across iterations).
+
+**Settings re-opened** (`pending` in `shared.json`):
+- `grpo.micro_batch` and `cost.seconds_per_update` → E1;
+- `grpo.updates_per_run` → E6.
+
+**Choices still open, and their re-runs** (from the decision tree):
+- **The memory remedy.**
+  - Micro-batch 2: re-run E1 (§5b at `update_games` = 2), then E6. E3–E5 and E8 may be
+    skipped if the update is unchanged under `dr_grpo`, shown by an argument and a gradient
+    test.
+  - Log-probabilities at action positions only: E1, then E4 (to audit the changed loss
+    code), then E6.
+- **The flat curve: diagnose before choosing a setting.**
+  - Candidates are the learning rate (iteration 1's 1e-4 evidence was pre-hint), the weak
+    signal in all-won groups, β, and the warm start.
+  - If the learning rate changes: E4 first, with a new pre-registered rule (its current
+    rule only halves it) and its KL check; then E5, E6 and E8.
+- **Before E7 and E8 run:** they must pass the candidate-hint flag. They do not yet.
+
+**Carried over:** E2 and E7 (iteration 1), and E3, E4 and E5 (iteration 2), unless a choice
+above re-opens them.
+
+| Notebook | Run | Status | Settings set or confirmed |
+|---|---|---|---|
+| (none yet) | | | |

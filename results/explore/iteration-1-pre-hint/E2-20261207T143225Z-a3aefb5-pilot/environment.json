@@ -1,0 +1,22 @@
+{
+  "git_commit": "a3aefb5b3f9fd80b56d29e49b935c7ac90fc6617",
+  "git_dirty": true,
+  "python": "3.13.18",
+  "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "packages": {
+    "torch": "2.8.0+cu126",
+    "transformers": "4.57.1",
+    "trl": "0.29.0",
+    "peft": "0.17.1",
+    "accelerate": "1.11.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1"
+  },
+  "cuda_available": false,
+  "cuda_version": "12.6",
+  "gpu_name": null,
+  "gpu_capability": null,
+  "gpu_memory_gb": null,
+  "started_utc": "2026-12-07T14:32:25.191622+00:00",
+  "seed": 0
+}

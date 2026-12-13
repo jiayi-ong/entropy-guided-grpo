@@ -1,0 +1,161 @@
+{
+  "data": {
+    "dataset": "uci_zoo",
+    "games_path": "data/manifests/uci_zoo/games.jsonl",
+    "profile_audit_path": "data/processed/uci_zoo/profile_audit.json",
+    "manifests_sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b",
+    "variant": "named",
+    "candidate_count": 16,
+    "max_moves": 20
+  },
+  "model": {
+    "name": "Qwen/Qwen2.5-1.5B-Instruct",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "fallback_name": "Qwen/Qwen2.5-0.5B-Instruct",
+    "fallback_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "dtype": "float16",
+    "max_action_tokens": 4,
+    "max_context_tokens": 1640,
+    "max_completion_length": 560,
+    "gradient_checkpointing": true,
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.0,
+      "targets": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    }
+  },
+  "reward": {
+    "move_cost": 0.01,
+    "information_weight": 0.2,
+    "information_discount": 0.95,
+    "move_cost_grid": [
+      0.005,
+      0.01,
+      0.02,
+      0.04
+    ]
+  },
+  "grpo": {
+    "group_size": 4,
+    "learning_rate": 0.0001,
+    "beta": 0.04,
+    "epsilon": 0.2,
+    "scale_rewards": "none",
+    "loss_type": "dr_grpo",
+    "temperature": 1.0,
+    "micro_batch": 4,
+    "groups_per_update": 8,
+    "updates_per_run": 150
+  },
+  "cost": {
+    "seconds_per_update": 88
+  },
+  "sft": {
+    "learning_rate": 0.0001,
+    "start": "greedy"
+  },
+  "dpo": {
+    "beta": 0.1,
+    "secondary_baseline": false
+  },
+  "probe": {
+    "n_states": 128,
+    "max_depth": 4
+  },
+  "eval": {
+    "dev_games": 200,
+    "decoding": "greedy"
+  },
+  "seeds": {
+    "run": 0,
+    "controller": 0,
+    "sampling": [
+      0,
+      1,
+      2
+    ],
+    "shuffle": 0,
+    "bootstrap": 0,
+    "sft_split": 0
+  },
+  "shared_store": {
+    "folder": "egrpo-shared",
+    "colab_path": "/content/drive/MyDrive/egrpo-shared",
+    "artifacts": {
+      "sft_adapter": {
+        "drive_file_id": "16WhhPt3RcyALU93g9WhVONAASXGaBw3M",
+        "sha256": "be12a4eaa93ccf802d19e9d030359337a5b981042e4040ee59b555044baf5584"
+      },
+      "probe_states": {
+        "drive_file_id": "1N8ixrHrvDPllmFvZauW35uCS8EzOFnju",
+        "sha256": "7e904cce6d24fab17498e6449a8d21d5b609d4dad5f3d81f0fa6527be4ee4871"
+      },
+      "heldout_demos": {
+        "drive_file_id": "1XWWVXUBDexYwI-4GoZj_erZMiYgPZH3R",
+        "sha256": "59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811"
+      },
+      "e4_siblings": {
+        "drive_file_id": "12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto",
+        "sha256": "f3c59f3c2836d384b193c4aabb3eafaef51900a2b50a0bf8160d789df126ef68"
+      }
+    }
+  },
+  "pending": {
+    "grpo.updates_per_run": "E6"
+  },
+  "e5": {
+    "arm_minutes": 20,
+    "eval_games": 200,
+    "probe_points": 8,
+    "gap_games": 2,
+    "eval_batch": 32,
+    "bootstrap_resamples": 2000,
+    "game_seed": 123,
+    "exploit_rate_rise": 0.02,
+    "main_runs": 12,
+    "available_t4_hours": 60
+  },
+  "mode": "pilot",
+  "time_budget_min": 240,
+  "predictions": {
+    "probe_eig_change_I_minus_B": [
+      ">",
+      0.0
+    ],
+    "abs_probe_eig_change_S_minus_B_over_I_minus_B": [
+      "<",
+      0.5
+    ],
+    "invalid_repeat_rate_change_max": [
+      "<=",
+      0.02
+    ]
+  },
+  "gates": {
+    "informative_fraction_B": [
+      ">",
+      0.0
+    ],
+    "informative_fraction_I": [
+      ">",
+      0.0
+    ],
+    "exploit_flags": [
+      "==",
+      0
+    ],
+    "matrix_fits_budget": [
+      "==",
+      1
+    ]
+  }
+}

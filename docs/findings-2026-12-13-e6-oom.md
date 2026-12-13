@@ -246,12 +246,14 @@ released.
 
 ## Where the raw results live
 
-- The crash and the training log: `temp/notebooks run 2/E6_learning_curve_forecast.ipynb`,
-  cell 19 (local copy of the executed notebook).
-- The run folder, exported after the crash: `temp/E6-20261213T170153Z-6bc671a-pilot/`
-  (local, not in git). It holds:
-  - every training game and turn (`trainer/batches/`);
+- The crash, the training log and the small run files:
+  `results/explore/iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/`. It holds:
+  - the executed notebook (`notebook.ipynb`; the crash is in cell 19);
   - the per-update metrics and memory (`trainer/metrics-0.jsonl`);
-  - points 0–4 (`checkpoints_metrics.jsonl`, `eval_games.jsonl`) and `forecast.json`.
-- The earlier records: `results/explore/E3`, `E4` and `E5` (`decision.md`), and the
-  pre-hint E1 notebook in `notebooks/explore/reference/run-1-pre-hint/`.
+  - points 0–4 (`checkpoints_metrics.jsonl`) and `forecast.json`.
+- The full run folder, with every training game and turn (`trainer/batches/`) and the dev
+  games of points 0–4 (`eval_games.jsonl`), is too large for git. It is in the run's Drive
+  zip, and locally in `temp/E6-20261213T170153Z-6bc671a-pilot/`.
+- The earlier records are in iteration 2's E3, E4 and E5 folders, and the pre-hint E1 run is
+  in `results/explore/iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/`. See the
+  iteration log, `results/explore/README.md`.

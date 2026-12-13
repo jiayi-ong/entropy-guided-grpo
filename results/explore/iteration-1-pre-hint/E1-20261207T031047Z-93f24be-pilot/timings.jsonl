@@ -1,0 +1,42 @@
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "repeat": 0, "seconds": 13.239391433000492, "tokens": 37483}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "repeat": 1, "seconds": 14.124550541000644, "tokens": 37483}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "repeat": 2, "seconds": 13.685564185001567, "tokens": 37483}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "repeat": 0, "seconds": 15.530092754999714, "tokens": 42185}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "repeat": 1, "seconds": 15.633488678000504, "tokens": 42185}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "repeat": 2, "seconds": 16.065058094998676, "tokens": 42185}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 0, "seconds": 11.184883779998927, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 1, "seconds": 11.26763616899916, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 2, "seconds": 11.13159220200032, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 0, "seconds": 11.381347948001348, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 1, "seconds": 11.562754305999988, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 2, "seconds": 11.641543251000257, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "repeat": 0, "seconds": 24.90913652800009, "tokens": 52480}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "repeat": 1, "seconds": 24.686431812000592, "tokens": 52480}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "repeat": 2, "seconds": 24.59995216400057, "tokens": 52480}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "repeat": 0, "seconds": 1.4672933710007783, "tokens": 6067}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "repeat": 1, "seconds": 1.44479225699979, "tokens": 6067}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "repeat": 2, "seconds": 1.4493050399996719, "tokens": 6067}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "repeat": 0, "seconds": 6.717327984999429, "tokens": 6067}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "repeat": 1, "seconds": 6.710389062000104, "tokens": 6067}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "repeat": 2, "seconds": 6.722600577999401, "tokens": 6067}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "repeat": 0, "seconds": 4.993346317000032, "tokens": 37483}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "repeat": 1, "seconds": 5.108033268999861, "tokens": 37483}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "repeat": 2, "seconds": 5.1817050379995635, "tokens": 37483}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "repeat": 0, "seconds": 6.934981763999531, "tokens": 42185}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "repeat": 1, "seconds": 6.763265247000163, "tokens": 42185}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "repeat": 2, "seconds": 6.97155427799953, "tokens": 42185}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 0, "seconds": 4.100577717001215, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 1, "seconds": 4.095968442001322, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 2, "seconds": 4.095582775000366, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 0, "seconds": 4.359500651000417, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 1, "seconds": 4.346060478001164, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 2, "seconds": 4.330273104000298, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "repeat": 0, "seconds": 12.008226973999626, "tokens": 52480}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "repeat": 1, "seconds": 12.091860427000938, "tokens": 52480}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "repeat": 2, "seconds": 12.010041505000117, "tokens": 52480}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "repeat": 0, "seconds": 0.5664540020006825, "tokens": 6067}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "repeat": 1, "seconds": 0.5661106820007262, "tokens": 6067}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "repeat": 2, "seconds": 0.5853166279994184, "tokens": 6067}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "repeat": 0, "seconds": 2.848858831999678, "tokens": 6067}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "repeat": 1, "seconds": 2.846488381001109, "tokens": 6067}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "repeat": 2, "seconds": 2.8444852600005106, "tokens": 6067}
