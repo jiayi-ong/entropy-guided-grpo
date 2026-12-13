@@ -22,7 +22,8 @@ sharing results and recording a decision.
 [How a notebook is built](#10-how-every-notebook-is-built) ·
 [Run length](#run-length) · [Running a notebook](#running-a-notebook) ·
 [The shared Drive folder](#the-shared-drive-folder) ·
-[Recording a decision](#recording-a-decision) · [Glossary](#glossary) ·
+[Recording a decision](#recording-a-decision) ·
+[The decision tree](#when-a-notebook-finds-a-problem-the-decision-tree) · [Glossary](#glossary) ·
 [References](#references)
 
 ## 1. The project
@@ -316,7 +317,9 @@ E4's update settings) and runs alongside E5 and E6; finish it before the main ru
 many seeds each arm gets. One later read is optional: E7's coverage section uses E4's
 sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
 undecided value stops in its "required values" cell and names the notebook to run first
-(see the `pending` map in `shared.json`).
+(see the `pending` map in `shared.json`). When a later notebook finds a problem that needs
+an earlier setting changed, the [decision tree](#when-a-notebook-finds-a-problem-the-decision-tree)
+says which notebooks must run again.
 
 **Numbering.** A question-preference (DPO) notebook was retired on 2026-12-13, and the
 seed-variance notebook took its number, E8. Run records and notebooks made before that date
@@ -503,10 +506,150 @@ register one:
 ## Recording a decision
 
 1. Fill in the four open sections of the decision-record cell and run it again.
-2. Copy the run's `summary.json`, `decision.md` and `figures/` into `results/explore/E#/`
-   (small files only; the raw rows stay in the Drive zip).
-3. Change the decided keys in `configs/explore/shared.json`, remove them from `pending`, and
-   commit everything together, citing the run folder name in the commit message.
+2. Create the run's folder in the current iteration,
+   `results/explore/iteration-<N>-<slug>/<run folder name>/`, and copy into it:
+   - `decision.md`, `summary.json`, `predictions.json`, `config.json`, `environment.json`
+     and `figures/`;
+   - the small raw files the record cites (under 256 KB each; for example E1's
+     `memory.jsonl`, or E6's `trainer/metrics-0.jsonl`);
+   - the executed notebook, saved as `notebook.ipynb` (Colab: File → Download → .ipynb).
+
+   The large raw rows stay in the Drive zip. A run that crashed but informed a decision
+   gets a folder too.
+3. In `configs/explore/shared.json`, change the decided keys and remove them from
+   `pending`. In `provenance`, point every key the run decided *or confirmed* to it:
+   `"grpo.learning_rate": {"iteration": 2, "source": "<run folder name>"}`.
+4. Add the run to its iteration's section in
+   [`results/explore/README.md`](../../results/explore/README.md): its status, and every
+   key it changed (old → new).
+5. Commit everything together, with the run folder name in the commit message.
+
+## When a notebook finds a problem: the decision tree
+
+The notebooks settle the main-run settings one block at a time, each with the earlier
+blocks held fixed. So a problem found late (E6 running out of memory, a flat learning
+curve) often needs a setting that an earlier notebook owns. Changing that setting can
+invalidate the results of every notebook that used it. This section says which.
+
+### How the notebooks feed each other
+
+```mermaid
+flowchart LR
+    D["Design decisions<br/>(game, candidate hint,<br/>token limits)"] --> E1
+    D --> E3
+    E1 -- "model, checkpointing,<br/>micro_batch, groups_per_update" --> E3
+    E1 -- "seconds_per_update" --> E5
+    E2 -- "move cost c" --> E4
+    E3 -- "warm start,<br/>probe states" --> E4
+    E3 -- "warm start" --> E7
+    E4 -- "G, scaling, loss,<br/>β, learning rate" --> E5
+    E4 -- "update settings" --> E8
+    E5 -- "frozen reward,<br/>eval protocol" --> E6
+    E6 -- "updates_per_run" --> M["Main runs"]
+    E7 -- "rollout driver" --> M
+    E8 -- "seeds, arms" --> M
+    E4 -. "G, β" .-> E1
+    E4 -. "G" .-> E2
+```
+
+Settings also pass on indirectly (E5, E6 and E8 also use E1's and E3's settings), so the
+table below is the full list. The two dashed arrows are loops:
+- a new group size G or β changes E1's memory and cost;
+- a new G changes the within-group spread that sets E2's move cost.
+
+### Who decides each setting, and whose results depend on it
+
+| Setting (`shared.json`) | Decided by | Results that depend on it |
+|---|---|---|
+| `environment.show_remaining`, `model.max_completion_length`, `model.max_context_tokens` | a design decision (`docs/decision-2026-12-08-candidate-hint.md`) | E1, E3–E6. E7 and E8 do not pass the hint yet, and must before they run |
+| `data.*` (candidate count, move limit, games) | the data decisions; E3 may switch to 32 candidates | all |
+| `model.name`, `model.revision`, `model.gradient_checkpointing` | E1 (E3 may switch the model) | E3–E8 |
+| `grpo.micro_batch` | E1 | E3 (its fine-tuning steps), E4, E5, E6, E8 |
+| `grpo.groups_per_update` | E1 | E4–E8 |
+| `cost.seconds_per_update` | E1 | E5 (budget gate), E6 and E8 (their time budgets) |
+| `reward.move_cost`, `reward.information_weight`, `reward.information_discount` | E2; E5 freezes them | E4, E5, E6, E8 |
+| `sft.start` and E3's artifacts (adapter, probe states, held-out demonstrations) | E3 | E4–E8 |
+| `grpo.group_size` | E4 | E1, E2, E5–E8 |
+| `grpo.scale_rewards`, `grpo.loss_type` | E4 | E5, E6, E8 |
+| `grpo.beta` | E4 | E1 (the reference pass), E5, E6, E8 |
+| `grpo.learning_rate` | E4 | E5, E6, E8. E1 reads it, but its memory and time do not depend on it |
+| `eval.dev_games`, `eval.decoding` | E5 freezes them | E5, E6, the main runs |
+| `grpo.updates_per_run` | E6 (first value from E1) | E5's budget gate, the main runs |
+| rollout driver (code, not in `shared.json`) | E7 | every notebook that plays games: E1, E3–E6, E8 |
+| `seeds.sampling`, `main.*` | E8 | the main runs |
+
+### What to do when a notebook finds a problem
+
+1. **Record the evidence.** Use a findings document if the problem is not trivial (for
+   example `docs/findings-2026-12-13-e6-oom.md`).
+2. **Diagnose before changing anything.** Find which setting, or which piece of code,
+   would fix the problem. If that is unclear, add a diagnostic section; do not try values
+   one after another.
+3. **Find the owner of that setting** in the table above. If the new value lies outside the
+   owner's pre-registered rule, write the new rule into the owner notebook before running
+   it. For example, E4's rule only allows *halving* the learning rate, so raising it is a
+   new rule.
+4. **Open a new iteration.** Raise `iteration` in `shared.json`. Start its section in
+   [`results/explore/README.md`](../../results/explore/README.md) with the problem that
+   opened it and the planned re-runs. Put the setting in `pending` with its owner.
+5. **Re-run the owner,** then record its decision ("Recording a decision" above).
+6. **Re-run every notebook that already ran and depends on the changed setting,** in run
+   order. Then do the same for any setting those re-runs change.
+   - A dependent notebook may be skipped only with a written argument and evidence in the
+     owner's decision record, for example: "under `dr_grpo`, 2 × 16 micro-batches give the
+     same update as 4 × 8, and a gradient test confirms it".
+   - Notebooks that have not run yet simply run with the new value.
+7. **Close the iteration** when every re-run passes its gates. A new problem opens the next
+   iteration.
+
+### Worked paths
+
+| Problem | Setting to change | Run first | Then re-run | May be skipped, with an argument |
+|---|---|---|---|---|
+| E6 runs out of memory at the completion cap | `grpo.micro_batch`, or the logits code | E1 (§5b, at the new value) | E6, which never finished | E3–E5 and E8, if the update is unchanged. If the loss code changes, E4 re-runs to audit it |
+| E6's learning curve is flat | diagnose first; if it is `grpo.learning_rate` | E4, with a new rule and its KL check | E5, E6, E8 | E1. E2, E3 and E7 do not use it |
+| E3: no warm start passes | `data.candidate_count` = 32, which needs a longer context | E1 (memory at the new context), then E2 and E3 | E4–E8 | none |
+| E4 prefers G = 8 | `grpo.group_size`, and `grpo.micro_batch` 8 | E1 (memory and cost), E2 (move cost) | E4–E8 | none |
+| E5 flags a reward exploit | `reward.*` | E2 | E4 (its scaling rule uses the reward), E5, E6, E8 | E1, E3, E7 |
+| E7: the cached driver is not exact | rollout driver (code) | E7 | E1, E3–E6, E8 (they played with that driver) | E2 |
+| E8: the planned matrix is underpowered | `main.*` (seeds, test games, arms) | E8 | nothing upstream | all |
+| A design change outside the notebooks (iteration 2: the candidate hint) | `environment.*`, token limits | the design decision | E1, E3–E8 | E2, and E7 only with a written argument |
+
+### Iterations and where each setting came from
+
+An *iteration* is one pass of runs made under one state of `shared.json`, opened by a
+problem or a design change. Three records keep the history traceable:
+- **`shared.json`** holds the current `iteration` and a `provenance` map.
+  - The map names, for every decided setting, the iteration and the run (or design
+    document) that last set or confirmed it.
+  - Settings not in the map are initial design values (sections 4 and 7) that no run has
+    changed.
+  - Every run copies the whole config into its `config.json`, so each run records which
+    earlier runs set the values it used.
+- **[`results/explore/README.md`](../../results/explore/README.md)** is the iteration log.
+  For each iteration it gives what opened it, what was carried over, every run with its
+  status, every setting changed (old → new), and what opened the next iteration.
+- **`results/explore/iteration-<N>-<slug>/<run folder name>/`** holds each run that informed
+  a decision: its record, small files and executed notebook.
+
+To trace a value, for example the learning rate in a main run:
+1. Look up `grpo.learning_rate` in that run's `config.json` → `provenance`.
+2. Open the named run's `decision.md`.
+3. Read the log for the earlier history.
+
+**Is this a hyperparameter sweep?** Partly, but it differs from one in four ways:
+- **It is sequential.** Each notebook sets a few settings with the earlier ones held fixed,
+  in dependency order. It is closer to tuning one block at a time than to a grid search:
+  the order matters, and changing an earlier setting can undo later choices. The decision
+  tree above tracks exactly that.
+- **Many steps are checks, not tuning.** Masks, invariants, exploits, driver parity and
+  memory are pass/fail tests.
+- **Each choice follows a rule written before the run,** with its own criterion: fit,
+  headroom, signal or forecast stability.
+  - No step may choose a setting by its effect on the comparison the main runs test
+    (I − B, H1). That would tune the design on the result.
+- **Every iteration is a choice the researchers made.** The iteration log also records how
+  many configurations were tried, which the report should state.
 
 ## Glossary
 
