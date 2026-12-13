@@ -57,7 +57,9 @@ track which candidates the answers have ruled out.
 **Runs before the hint.** The saved notebooks of the first E3–E6 runs, made without the
 hint, are kept for reference in
 [`notebooks/explore/reference/run-1-pre-hint/`](../notebooks/explore/reference/run-1-pre-hint/).
-Their results are degenerate, and they are not decision records; its README says why.
+Their results are degenerate, and they are not decision records; its README says why. The
+first E1 run is kept there too: it measured memory at the old token limits, and it is being
+re-run at the new ones.
 
 ## Is it cheating?
 
@@ -105,8 +107,8 @@ These are expectations, not results. The E3–E5 re-runs test them.
   - the longest possible game (all 16 listed in every feedback turn) needs 1,344
     completion and 2,419 context tokens, against 546 and 1,621 before.
   The limits are now 1,360 and 2,440. E1 never checked memory at these sizes. Real games
-  are much shorter, but a rare very long game could run out of memory on a T4. If E4 or
-  E5 does, re-run E1, which now reads the new limits.
+  are much shorter, but a rare very long game could run out of memory on a T4. E1 reads
+  the new limits and is being re-run to check this.
 - **The loss is scaled down.** The `dr_grpo` loss divides by `max_completion_length`.
   Raising it from 560 to 1,360 multiplies every loss and gradient by about 0.41. AdamW
   mostly cancels a constant scale, but gradient clipping (max norm 1.0) now triggers less
@@ -194,7 +196,7 @@ These are expectations, not results. The E3–E5 re-runs test them.
 
 | Notebook | Status |
 |---|---|
-| E1 | Does not use the hint. It reads the new limits, so a re-run checks memory at 2,440 tokens, which is what the hint needs. |
+| E1 | Does not use the hint. It reads the new limits, so a re-run checks memory at 2,440 tokens, which is what the hint needs. Being re-run; its first run (at the old limits) is in the reference folder above. |
 | E2 | Unaffected. Its controllers track the candidates themselves, and rewards come from the game transitions. |
 | E7, E8 | **Do not run them yet.** They do not pass the flag, so they play without the hint, but their `config.json` will show `environment.show_remaining: true`, read from `shared.json`. In pilot mode they stop until E3's artifacts are registered. After that, they would play hint-free games with a hint-trained adapter. Give each the same small edit as E4 and E5 first. |
 
