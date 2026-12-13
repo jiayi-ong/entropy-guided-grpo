@@ -1,0 +1,77 @@
+{
+  "notebook": "E7",
+  "observed": {
+    "end_to_end_speedup": 4.057123170644591,
+    "fed_token_reduction": 4.775891341256367,
+    "prompt_sharing_speedup_bound": 2.3133126663249906,
+    "greedy_action_agreement": 0.96875,
+    "parity_max_abs_logprob_diff": 0.02217233180999756,
+    "parity_mean_abs_logprob_diff": 0.0014537947256366786,
+    "peak_reserved_fraction": 0.5836640779872844,
+    "kv_measured_over_formula": 1.0
+  },
+  "predictions": [
+    {
+      "name": "end_to_end_speedup",
+      "observed": 4.0571231706,
+      "op": ">",
+      "threshold": 1.5,
+      "passed": true
+    },
+    {
+      "name": "fed_token_reduction",
+      "observed": 4.7758913413,
+      "op": ">",
+      "threshold": 3.0,
+      "passed": true
+    },
+    {
+      "name": "prompt_sharing_speedup_bound",
+      "observed": 2.3133126663,
+      "op": ">",
+      "threshold": 1.2,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "greedy_action_agreement",
+      "observed": 0.96875,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": false
+    },
+    {
+      "name": "parity_max_abs_logprob_diff",
+      "observed": 0.0221723318,
+      "op": "<=",
+      "threshold": 0.05,
+      "passed": true
+    },
+    {
+      "name": "parity_mean_abs_logprob_diff",
+      "observed": 0.0014537947,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    {
+      "name": "peak_reserved_fraction",
+      "observed": 0.583664078,
+      "op": "<=",
+      "threshold": 0.85,
+      "passed": true
+    },
+    {
+      "name": "end_to_end_speedup",
+      "observed": 4.0571231706,
+      "op": ">=",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "decides": {
+    "rollout.driver": "reference",
+    "rollout.share_prompt_per_group": false
+  }
+}
