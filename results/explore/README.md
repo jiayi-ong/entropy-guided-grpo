@@ -100,7 +100,7 @@ start.
 **Carried over from iteration 1:**
 - **E2.** The rewards are computed from the game's answers, which the hint does not change.
 - **E7.** The driver's exactness does not depend on the prompt. But its speed and memory
-  were measured at the old lengths, and E7 does not pass the hint flag yet: re-check it
+  were measured at the old lengths. E7 passes the hint flag since 2026-12-13: re-run it
   before relying on its memory gate.
 
 | Notebook | Run | Status | Settings set or confirmed (config commit) |
@@ -146,7 +146,8 @@ start.
     signal in all-won groups, β, and the warm start.
   - If the learning rate changes: E4 first, with a new pre-registered rule (its current
     rule only halves it) and its KL check; then E5, E6 and E8.
-- **Before E7 and E8 run:** they must pass the candidate-hint flag. They do not yet.
+- **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
+  iteration.
 
 **Carried over:** E2 and E7 (iteration 1), and E3, E4 and E5 (iteration 2), unless a choice
 above re-opens them.

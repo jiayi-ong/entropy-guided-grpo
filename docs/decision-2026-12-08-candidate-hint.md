@@ -1,8 +1,8 @@
 # Decision (2026-12-08): show the candidates still possible (the "candidate hint")
 
-**Status.** Adopted for the re-runs of E3, E4 and E5, for E6, and (on 2026-12-13) for E1. It
-is not yet a decision for the main runs. E2, E7 and E8 have not been updated (see
-[Notebooks not updated](#notebooks-not-updated)).
+**Status.** Adopted for the re-runs of E3, E4 and E5, for E6, and (on 2026-12-13) for E1, E7
+and E8. It is not yet a decision for the main runs. E2 has not been updated (see
+[Notebooks not updated](#notebooks-not-updated)): it does not need the flag.
 
 ## In short
 
@@ -171,7 +171,15 @@ These are expectations, not results. The E3–E5 re-runs test them.
 - **E1** (added 2026-12-13): its scripted controller games pass the flag. They supply the
   timed rollouts, the update microbatch and the fp16 check, so all three now have hint
   lengths. Before this, only E1's worst-case cache stage felt the new limits. Its first run
-  (old limits, no hint) is in the reference folder above.
+  (old limits, no hint) is in the iteration-1 folder above.
+- **E7** (added 2026-12-13): its `RunConfig` sets `show_remaining`, and both drivers' games
+  pass it. Its speed and memory are therefore measured at hint lengths.
+- **E8** (added 2026-12-13): `run_config` sets `show_remaining` on the `RunConfig`, which
+  reaches every seed's training (each copies the base run), and its evaluation games pass
+  the flag.
+- Smoke check for E7 and E8, against the previous smoke run of the same seeded games: the
+  first wave is unchanged, and every later feedback turn is 34 tokens longer (the list of
+  32 candidates), in E7's two drivers, E8's evaluation and E8's training.
 
 **Checks done:**
 
@@ -203,7 +211,7 @@ These are expectations, not results. The E3–E5 re-runs test them.
 | Notebook | Status |
 |---|---|
 | E2 | Unaffected. Its controllers track the candidates themselves, and rewards come from the game transitions. |
-| E7, E8 | **Do not run them yet.** They do not pass the flag, so they play without the hint, but their `config.json` will show `environment.show_remaining: true`, read from `shared.json`. In pilot mode they stop until E3's artifacts are registered. After that, they would play hint-free games with a hint-trained adapter. Give each the same small edit as E4 and E5 first. |
+| E7, E8 | Updated on 2026-12-13 (see the notebook list above). Until then they did not pass the flag, while their `config.json` would have shown it as on. |
 
 README sections 2 and 7 still describe the hint-free protocol and the old 560 and 1,640
 limits. Update them if the main runs adopt the hint.
