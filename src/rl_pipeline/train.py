@@ -113,8 +113,18 @@ def default_trainer_options(output_dir: str) -> dict[str, Any]:
 def validate_options(options: dict[str, Any]) -> None:
     """Reject unsupported combinations rather than quietly changing the experiment."""
     group_size = options["num_generations"]
-    if group_size < 2 or options["per_device_train_batch_size"] % group_size:
-        raise ValueError("Per-worker microbatches must be a multiple of group size, at least two.")
+    # TRL 0.29 plays one generation batch per update (microbatch x steps_per_generation
+    # rows per worker), computes advantages over its whole groups, then shuffles the rows
+    # and splits them into microbatches. So a microbatch need not hold whole groups, and
+    # under dr_grpo the update does not depend on its size
+    # (test_dr_grpo_update_does_not_depend_on_the_microbatch). The generation batch must:
+    # the trainer plays and labels whole groups, and arm S shuffles within them.
+    steps = options.get("steps_per_generation") or options["gradient_accumulation_steps"]
+    if group_size < 2 or options["per_device_train_batch_size"] * steps % group_size:
+        raise ValueError(
+            "Each worker's generation batch (microbatch x steps per generation) must hold "
+            "whole groups, of at least two."
+        )
     if options.get("num_iterations", 1) != 1:
         raise ValueError("The starter supports one update pass per fresh rollout batch.")
     if options.get("use_vllm", False) or options.get("use_transformers_paged", False):

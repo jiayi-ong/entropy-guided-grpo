@@ -9,6 +9,7 @@ import pytest
 import torch
 from datasets import Dataset
 from safetensors.torch import load_file
+from transformers import TrainerCallback, set_seed
 from trl import GRPOConfig
 
 from contracts import GameSpec, Observation, ParseResult, RewardBreakdown
@@ -18,7 +19,15 @@ from reward_design.rewards import FixtureReward
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_inference_policy, load_training_policy
 from rl_pipeline.rollout import check_token_limits, public_prompt
-from rl_pipeline.train import default_trainer_options, load_training_games, train_worker
+from rl_pipeline.train import (
+    build_parser,
+    build_scorer,
+    build_trainer,
+    default_trainer_options,
+    load_training_games,
+    train_worker,
+    validate_options,
+)
 from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
 
 
@@ -195,6 +204,85 @@ def test_gradient_accumulation_keeps_complete_groups(tmp_path: Path) -> None:
         trace = json.loads(path.read_text())["trajectory"]
         groups.setdefault(trace["group_id"], set()).add(trace["game_id"])
     assert len(groups) == 2 and all(len(ids) == 1 for ids in groups.values())
+
+
+class GradientRecorder(TrainerCallback):
+    """Copy the trainable gradients just before the optimizer step, and count microbatches."""
+
+    def __init__(self) -> None:
+        self.gradients: dict[str, torch.Tensor] = {}
+        self.microbatches = 0
+
+    def on_substep_end(self, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
+        self.microbatches += 1  # every microbatch of an update but the last
+
+    def on_pre_optimizer_step(self, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
+        self.microbatches += 1  # the last microbatch
+        self.gradients = {
+            name: parameter.grad.detach().clone()
+            for name, parameter in kwargs["model"].named_parameters()
+            if parameter.requires_grad
+        }
+
+
+def one_update(
+    tmp_path: Path, assets: Path, microbatch: int, accumulation: int
+) -> GradientRecorder:
+    """One real GRPO update with the decided loss, through the notebooks' trainer path."""
+    run = run_config()
+    options = {
+        **default_trainer_options(str(tmp_path)),
+        "max_steps": 1,
+        "per_device_train_batch_size": microbatch,
+        "gradient_accumulation_steps": accumulation,
+        "steps_per_generation": accumulation,
+        # The decided loss settings (configs/explore/shared.json).
+        "loss_type": "dr_grpo",
+        "scale_rewards": "none",
+        "beta": 0.04,
+        # Clipping runs before the gradients are read: switched off so that a scale
+        # difference between the two settings cannot hide behind it.
+        "max_grad_norm": 0.0,
+        "save_strategy": "no",
+        "report_to": [],
+    }
+    validate_options(options)
+    torch.set_num_threads(1)
+    set_seed(options["seed"])
+    model, tokenizer = load_training_policy(run, assets, dtype=torch.float32)
+    games, catalog, definitions = load_training_games(run)
+    parser = build_parser(run, catalog, definitions, cache_dir=tmp_path / "parser", num_processes=1)
+    trainer = build_trainer(
+        run, GRPOConfig(**options), model=model, tokenizer=tokenizer, games=games,
+        catalog=catalog, definitions=definitions, parser=parser, scorer=build_scorer(run),
+    )  # fmt: skip
+    recorder = GradientRecorder()
+    trainer.add_callback(recorder)
+    model.train()
+    trainer.train()
+    return recorder
+
+
+def test_dr_grpo_update_does_not_depend_on_the_microbatch(tmp_path: Path, assets: Path) -> None:
+    """Microbatch 2 x 4 steps gives the same gradient as 4 x 2 steps under dr_grpo.
+
+    dr_grpo divides each microbatch's summed token loss by (its rows x
+    max_completion_length) and by the accumulation steps, so the accumulated gradient is
+    the sum over all rows / (rows per update x max_completion_length) either way. Both
+    settings play the same 8 games (2 groups of 4), seeded alike. Measured on 2026-12-13:
+    the two gradients differ by 7e-7 of their norm, while bnpo (each microbatch divided by
+    its own token count) differs by 21% on the same games, so the comparison can fail.
+    The KL term adds no gradient here (policy = reference at the first update); TRL adds
+    it to the per-token loss before the same normalization.
+    """
+    four = one_update(tmp_path / "four", assets, microbatch=4, accumulation=2)
+    two = one_update(tmp_path / "two", assets, microbatch=2, accumulation=4)
+    assert (four.microbatches, two.microbatches) == (2, 4)
+    assert four.gradients.keys() == two.gradients.keys()
+    total = torch.cat([g.flatten() for g in four.gradients.values()])
+    assert total.abs().max() > 0, "A zero gradient would make the comparison empty."
+    for name, gradient in four.gradients.items():
+        torch.testing.assert_close(two.gradients[name], gradient, rtol=1e-4, atol=1e-8)
 
 
 def test_train_worker_rejects_a_completion_limit_below_the_worst_case(tmp_path: Path) -> None:
