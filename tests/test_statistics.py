@@ -1,4 +1,4 @@
-"""Clustered bootstraps, seed-level intervals, power simulation (E9) and forecasts (E6)."""
+"""Clustered bootstraps, seed-level intervals, power simulation (E8) and forecasts (E6)."""
 
 import numpy as np
 import pytest

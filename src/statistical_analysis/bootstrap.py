@@ -5,9 +5,9 @@ game and seed). Rows in one cluster (for example one training seed, or one game 
 by several seeds) are not independent, so the bootstraps resample whole clusters with
 replacement, not single rows; otherwise the interval would be too narrow.
 
-- paired_bootstrap: one level of clusters (E3, E5, E8).
-- two_level_bootstrap: training seeds crossed with game clusters (spec §5.1, E9).
-- seed_t_interval: a t interval on the per-seed means (E9), for few seeds.
+- paired_bootstrap: one level of clusters (E3, E5).
+- two_level_bootstrap: training seeds crossed with game clusters (spec §5.1, E8).
+- seed_t_interval: a t interval on the per-seed means (E8), for few seeds.
 """
 
 import math
@@ -75,7 +75,7 @@ def two_level_bootstrap(
     seed-by-game cell. A seed or cluster drawn twice counts twice.
 
     With few seeds the interval is too narrow. With three seeds there are only 10 distinct seed
-    resamples, so it covers little more than [min, max] of the seed means; E9 measures how often
+    resamples, so it covers little more than [min, max] of the seed means; E8 measures how often
     it then excludes 0 when there is no effect. seed_t_interval is the alternative.
 
     Args:
@@ -119,7 +119,7 @@ def seed_t_interval(differences: np.ndarray, *, level: float = 0.95) -> dict[str
 
     Each seed's mean over the games is one observation, so the interval is
     mean ± t((1 + level) / 2, k - 1) · sd(seed means) / √k, with k - 1 degrees of freedom.
-    It treats the evaluated games as fixed, so their sampling error is not in the interval (E9
+    It treats the evaluated games as fixed, so their sampling error is not in the interval (E8
     measures how small it is next to the spread between seeds), and it assumes the seed means
     are roughly normal. With three seeds t is 4.30 instead of the normal 1.96: that width is
     the honest price of few seeds.

@@ -1,7 +1,7 @@
 # Decision (2026-12-08): show the candidates still possible (the "candidate hint")
 
 **Status.** Adopted for the re-runs of E3, E4 and E5, and for E6. It is not yet a decision
-for the main runs. E1, E2 and E7–E9 have not been updated (see
+for the main runs. E1, E2, E7 and E8 have not been updated (see
 [Notebooks not updated](#notebooks-not-updated)).
 
 ## In short
@@ -87,7 +87,7 @@ These are expectations, not results. The E3–E5 re-runs test them.
   1.5B model ignores the answers" stays a finding in its own right.
 - **A smaller expected effect for H1.** With the hint, winning already rewards narrowing
   the candidates, so the information bonus partly overlaps with it. The gap between I and
-  B may shrink, so E9's power analysis matters more.
+  B may shrink, so E8's power analysis matters more.
 - **Less headroom.** SFT on greedy demonstrations may now come close to the greedy
   controller (about 5 moves), because copying "Still possible: G3" into "G3" is easy to
   imitate. If so, E3's headroom gate (at least 0.20) fails for SFT-greedy, and its rule
@@ -162,8 +162,8 @@ These are expectations, not results. The E3–E5 re-runs test them.
 
 **Checks done:**
 
-- The full CPU test suite passes; the only failure, E8's notebook structure test, was
-  already failing before this change.
+- The full CPU test suite passes; the only failure, a notebook structure test (since
+  removed), was already failing before this change.
 - Smoke runs of E3, E4, E5 and E7 pass.
 - In E3's smoke run, the saved held-out demonstrations contain the list in the
   environment's turns.
@@ -191,7 +191,7 @@ These are expectations, not results. The E3–E5 re-runs test them.
 |---|---|
 | E1 | Does not use the hint. It reads the new limits, so a re-run checks memory at 2,440 tokens, which is what the hint needs. |
 | E2 | Unaffected. Its controllers track the candidates themselves, and rewards come from the game transitions. |
-| E7, E8, E9 | **Do not run them yet.** They do not pass the flag, so they play without the hint, but their `config.json` will show `environment.show_remaining: true`, read from `shared.json`. In pilot mode they stop until E3's artifacts are registered. After that, they would play hint-free games with a hint-trained adapter. Give each the same small edit as E4 and E5 first. |
+| E7, E8 | **Do not run them yet.** They do not pass the flag, so they play without the hint, but their `config.json` will show `environment.show_remaining: true`, read from `shared.json`. In pilot mode they stop until E3's artifacts are registered. After that, they would play hint-free games with a hint-trained adapter. Give each the same small edit as E4 and E5 first. |
 
 README sections 2 and 7 still describe the hint-free protocol and the old 560 and 1,640
 limits. Update them if the main runs adopt the hint.

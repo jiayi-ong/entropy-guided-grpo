@@ -1,13 +1,13 @@
-"""Variance components and a power simulation for the main runs' paired design (E9).
+"""Variance components and a power simulation for the main runs' paired design (E8).
 
 The main runs compare arms I and B on the same test games, with k training seeds paired across
-the two arms. The paired difference D[s, g] = M_I[s, g] - M_B[s, g] (Eq. E9.1) is modeled as
+the two arms. The paired difference D[s, g] = M_I[s, g] - M_B[s, g] (Eq. E8.1) is modeled as
 
-    D[s, g] = effect + a_s + b_g + e_sg                                        (Eq. E9.4)
+    D[s, g] = effect + a_s + b_g + e_sg                                        (Eq. E8.4)
 
 with a seed effect a_s (sd sigma_seed), a game effect b_g shared by every seed (sd sigma_game)
 and a residual e_sg (sd sigma_resid). With one observation per cell, the residual also absorbs
-any seed-by-game interaction. E9 estimates the three SDs on a short pilot and simulates how
+any seed-by-game interaction. E8 estimates the three SDs on a short pilot and simulates how
 often a planned design's interval for the mean difference excludes 0.
 """
 
@@ -22,7 +22,7 @@ METHODS = ("seed_t", "two_level_bootstrap")
 
 
 def variance_components(differences: np.ndarray) -> dict[str, float]:
-    """Eq. E9.2-E9.3: variance components of a seeds-by-games matrix, by the method of moments.
+    """Eq. E8.2-E8.3: variance components of a seeds-by-games matrix, by the method of moments.
 
     This is a two-way analysis of variance without replication. With k seeds, N games, seed
     (row) means r_s, game (column) means c_g and grand mean m:
@@ -115,9 +115,9 @@ def simulate_power(
     seed: int,
     level: float = 0.95,
 ) -> float:
-    """Eq. E9.4: the share of simulated studies whose interval for the mean difference excludes 0.
+    """Eq. E8.4: the share of simulated studies whose interval for the mean difference excludes 0.
 
-    Each simulated study draws a (seeds, games) matrix from Eq. E9.4 with normal effects and
+    Each simulated study draws a (seeds, games) matrix from Eq. E8.4 with normal effects and
     computes its interval with `method`: "seed_t" (seed_t_interval) or "two_level_bootstrap"
     (with each game its own cluster, a simplification of clustering by target). With effect = 0
     the share is the false-positive rate, which a calibrated method keeps near 1 - level.

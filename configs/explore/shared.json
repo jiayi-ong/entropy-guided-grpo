@@ -53,10 +53,6 @@
     "learning_rate": 1e-4,
     "start": "greedy"
   },
-  "dpo": {
-    "beta": 0.1,
-    "secondary_baseline": false
-  },
   "probe": {
     "n_states": 128,
     "max_depth": 4

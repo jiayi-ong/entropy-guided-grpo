@@ -1,11 +1,11 @@
-# Exploratory notebooks E1–E9
+# Exploratory notebooks E1–E8
 
-These nine notebooks run before the main GRPO runs. Each one answers one question whose
+These eight notebooks run before the main GRPO runs. Each one answers one question whose
 answer sets part of the main-run design or configuration. Each runs in 1–1.5 hours or less
 on a free Colab or Kaggle T4 (E2 runs on any CPU), writes its raw rows and a decision
 record, and proposes values for `configs/explore/shared.json`.
 
-This README holds the context all nine share: the project, the game, how play is measured,
+This README holds the context all eight share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
 exists. The second half is the practical guide: run order, run length, running a notebook,
 sharing results and recording a decision.
@@ -206,7 +206,7 @@ difference between them is caused by the reward.
   `InformationReward`, `shuffle_information`). Each returns the same three terms (success,
   move cost, information), so arms line up in tables.
 - About 12 runs in total. If compute runs short, drop T first, then U, then S; B and I keep
-  3 seeds. E9 settles the final count.
+  3 seeds. E8 settles the final count.
 
 ### 5.2 Why these arms
 
@@ -266,7 +266,7 @@ compare arms after the same number of updates, and report tokens and GPU time al
 The primary result is the paired difference in M between arms on fixed test games, shown
 for each seed on its own and with an interval over seeds. With 3 seeds, the variation
 between seeds dominates. A percentile bootstrap over 3 seeds is too narrow, and a sign-flip
-test cannot reach p < 0.05 (its smallest two-sided p is 2/2³ = 0.25). E9 measures the seed
+test cannot reach p < 0.05 (its smallest two-sided p is 2/2³ = 0.25). E8 measures the seed
 variance and chooses the interval method and the number of seeds.
 
 ## 7. Where the design departs from the abstract
@@ -294,8 +294,7 @@ needed it.
 | Does each arm change play as designed, without exploits? | The last check before the main matrix. | E5 |
 | How many updates per run? | The largest cost lever of the main matrix. | E6 |
 | Is the cached rollout driver fast and exact in fp16 on a GPU? | Every rollout of every arm goes through it. | E7 |
-| Can cheap offline preferences (DPO) teach question choice? | Shows how much of the effect is local question ranking and how much needs RL over whole games. | E8 |
-| How much do training seeds disagree, and can the planned matrix detect the effect? | The main claim compares arms over seeds. | E9 |
+| How much do training seeds disagree, and can the planned matrix detect the effect? | The main claim compares arms over seeds. | E8 |
 
 ## 9. What each notebook decides
 
@@ -308,18 +307,20 @@ needed it.
 | `E5_reward_arm_pilot` | GPU | ~90 min | E4 | freezes `reward.*` and the `eval` protocol; flags exploits |
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
-| `E8_question_preferences_dpo` | GPU | ~60 min | E3 | whether DPO becomes a secondary baseline |
-| `E9_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
+| `E8_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
 
-**Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4, E7 and E8 need E3 (E7
+**Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
 plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
-needs E4. E6 needs E5, or runs in parallel with provisional settings. E9 needs E4 (it uses
+needs E4. E6 needs E5, or runs in parallel with provisional settings. E8 needs E4 (it uses
 E4's update settings) and runs alongside E5 and E6; finish it before the main runs fix how
-many seeds each arm gets. Two later reads are optional: E7's coverage section uses E4's
-sibling samples (`e4_siblings`) once they are registered, and E8's cost comparison reads
-E5's decision record (`results/explore/E5/summary.json`) once it is committed. A notebook
-that needs an undecided value stops in its "required values" cell and names the notebook to
-run first (see the `pending` map in `shared.json`).
+many seeds each arm gets. One later read is optional: E7's coverage section uses E4's
+sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
+undecided value stops in its "required values" cell and names the notebook to run first
+(see the `pending` map in `shared.json`).
+
+**Numbering.** A question-preference (DPO) notebook was retired on 2026-12-13, and the
+seed-variance notebook took its number, E8. Run records and notebooks made before that date
+call the seed-variance notebook E9 and the retired DPO notebook E8.
 
 ## 10. How every notebook is built
 
@@ -349,7 +350,7 @@ functions. A notebook holds only the steps of the method it studies.
 
 **Data use.** Train games supply demonstrations, reward sampling and RL updates. Dev games
 supply evaluations and probe states. The test split and the reserved profiles are never
-used in E1–E9.
+used in E1–E8.
 
 **Separate seeds** (`seeds` in `shared.json`) for each source of randomness: controller
 players, policy sampling (the same seed for a given seed index in every arm), the S-arm
@@ -363,15 +364,15 @@ go over by up to one unit. The clock starts in the cell that creates the run fol
 time spent waiting between cells counts too. Rows already written to the run folder are
 kept when a run stops. What the budget does differs by notebook, and a comment above
 `TIME_BUDGET_MIN` in each one says which:
-- **Sizes the work up front:** E6 sets its number of updates from it, and E9 works out how
+- **Sizes the work up front:** E6 sets its number of updates from it, and E8 works out how
   many seed pairs fit.
-- **Starts no new unit once it runs low:** E1 (the next model), E2 (the next player) and E9
+- **Starts no new unit once it runs low:** E1 (the next model), E2 (the next player) and E8
   (the next seed pair).
 - **Stops with an error before work that may not fit:** E4 (the arm-I updates), E5 (all
-  arms up front, then each arm) and E9 (if fewer than two seed pairs fit). Where equal work
+  arms up front, then each arm) and E8 (if fewer than two seed pairs fit). Where equal work
   per condition matters, the work is fixed before it starts: E5 gives every arm the same
   number of updates, so a short budget stops the notebook rather than shortening one arm.
-- **Only displayed,** as "min left": E3, E7 and E8. Nothing stops on it; size these runs
+- **Only displayed,** as "min left": E3 and E7. Nothing stops on it; size these runs
   with their ⏱ keys.
 
 ## Run length
@@ -391,9 +392,9 @@ settings. A "Run length" table under the config cell says what each longer setti
   a policy that asks many questions and overstates updates from the SFT start by about a
   third. Only E4's ranges use these numbers so far.
 - **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
-  early (E1, E2, E4, E5, E9) or shrink it (E6: fewer updates; E9: fewer seed pairs). In E3,
-  E7 and E8 the budget is only displayed. Only E6 turns extra time into more training by
-  itself; E9 runs at most its `training_seeds` pairs.
+  early (E1, E2, E4, E5, E8) or shrink it (E6: fewer updates; E8: fewer seed pairs). In E3
+  and E7 the budget is only displayed. Only E6 turns extra time into more training by
+  itself; E8 runs at most its `training_seeds` pairs.
 - **Game counts have a ceiling.** With 16 candidates, the dev split has 200 games and the test
   split 500 (train: 2,000). Any dev-game key (`eval_games`, `probe_games`) tops out at 200;
   asking for more stops the notebook with an error.
@@ -404,7 +405,7 @@ settings. A "Run length" table under the config cell says what each longer setti
 - **Where extra time pays, most first:**
   1. E6 `TIME_BUDGET_MIN` 180: the forecast is checked near the main-run length (about 100
      updates) instead of about 20.
-  2. E9 `training_seeds` 4–6: the seed SD, which sets how many seeds each main arm needs, is
+  2. E8 `training_seeds` 4–6: the seed SD, which sets how many seeds each main arm needs, is
      known within [0.57, 3.7] × its estimate at 4 seeds instead of [0.52, 6.3] at 3.
   3. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
   4. E4's 2 h option (`updates` 96, `sibling_games` 200): the KL trajectory under the decided
@@ -535,13 +536,13 @@ register one:
 Papers the notebooks cite, with the notebooks that use them.
 
 - Agarwal, R., et al. (2021). Deep reinforcement learning at the edge of the statistical
-  precipice. (E9)
+  precipice. (E8)
 - Ahmadian, A., et al. (2024). Back to basics: revisiting REINFORCE-style optimization for
   learning from human feedback in LLMs. RLOO. (E4)
 - Chen, M., et al. (2021). Evaluating large language models trained on code. pass@k. (E7)
 - Gao, L., Schulman, J., and Hilton, J. (2023). Scaling laws for reward model
   overoptimization. (E5)
-- Henderson, P., et al. (2018). Deep reinforcement learning that matters. (E9)
+- Henderson, P., et al. (2018). Deep reinforcement learning that matters. (E8)
 - Hoffmann, J., et al. (2022). Training compute-optimal large language models. (E6)
 - Hu, E. J., et al. (2021). LoRA: low-rank adaptation of large language models. (E1, E3)
 - Kaplan, J., et al. (2020). Scaling laws for neural language models. (E6)
@@ -553,14 +554,10 @@ Papers the notebooks cite, with the notebooks that use them.
   transformations: theory and application to reward shaping. (E2)
 - Ouyang, L., et al. (2022). Training language models to follow instructions with human
   feedback. InstructGPT. (E3)
-- Rafailov, R., et al. (2023). Direct preference optimization: your language model is
-  secretly a reward model. DPO. (E8)
 - Schulman, J., et al. (2017). Proximal policy optimization algorithms. PPO's clipped
   surrogate. (E4)
 - Shao, R., et al. (2025). Spurious rewards: rethinking training signals in RLVR. (arm S)
 - Shao, Z., et al. (2024). DeepSeekMath: pushing the limits of mathematical reasoning in
   open language models. GRPO. (E2, E4)
-- Tajwar, F., et al. (2025). Training a generally curious agent. PAPRIKA: teaches
-  information gathering with supervised and preference learning; compare E8.
 - Yu, Q., et al. (2025). DAPO: an open-source LLM reinforcement learning system at scale.
   (E4)
