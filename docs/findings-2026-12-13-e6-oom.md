@@ -13,8 +13,9 @@ Earlier notebooks had concluded that training fits a free T4. This report:
 - says whether that conclusion was wrong;
 - lists what the crash means for the main runs.
 
-The analysis used only the saved notebook output and the library source. The run folder
-itself stayed on the Colab machine.
+The analysis uses the saved notebook output, the library source, and the run folder,
+which was exported after the crash. The run folder confirmed most of the first analysis
+and corrected one inference (what made the game long, section 3).
 
 ## What happened
 
@@ -36,7 +37,7 @@ To score a completion, the update computes the model's logits: one score per voc
 token, at every completion position. The request matches that tensor exactly for one
 micro-batch:
 
-  4 rows × 1,311 positions × 151,936 vocabulary entries × 4 bytes = 2.97 GiB.
+  4 rows × 1,313 positions × 151,936 vocabulary entries × 4 bytes = 2.97 GiB.
 
 The code makes it this large for three reasons:
 - **fp32, not fp16.** Training runs in fp16 mixed precision, and accelerate casts the
@@ -59,28 +60,42 @@ The longest game of the 32 therefore sets the logits width for all 8 micro-batch
 
 ### 3. Update 140 contained a game far longer than any before
 
-The log gives, per update, `tokens/padded_batch` = 32 × (longest prompt + longest
-completion) and `tokens/prompt` (the sum of prompt lengths). From these:
-
-  longest completion ≈ padded_batch / 32 − prompt / 32.
-
-This slightly overstates the longest completion, because it subtracts the mean prompt
-length (1,064–1,069 tokens) rather than the longest. The estimates were:
+The run folder keeps every training game (`trainer/batches/step-*/rank-0/*.json`). The
+longest completion of each update's 32 games was:
 
 | Updates | Longest completion in the batch (tokens) |
 |---|---|
-| 1–139 | 372 to 845 (median 679) |
-| 140 | about 1,317 |
+| 1–139 | 370 to 842 (median 677) |
+| 140 | 1,313 |
 
-The 1,317 estimate agrees with the 1,311 positions implied by the 2.97 GiB request.
+The training log gives the same numbers without the run folder. Its
+`tokens/padded_batch` is 32 × (longest prompt + longest completion). For update 140 that
+is 32 × (1,070 + 1,313) = 76,256, exactly the logged value.
 
 The cap is `model.max_completion_length` = 1,360. By `check_token_limits`
 (`src/rl_pipeline/rollout.py:240`), the longest possible Zoo game needs 1,344 completion
 tokens. That requires all 20 moves, with every feedback turn listing all 16 candidates
-(E1's header). A completion of about 1,311 tokens is 97.5% of that worst case.
-- *Inference, not verified:* the game was a near-20-move stall whose actions removed
-  almost no candidates. The batch's records would confirm it. They are in
-  `trainer/batches/step-00000139/rank-0/` of the run folder on the Colab machine.
+(E1's header). The 1,313-token game is 97.7% of that worst case.
+
+**What made the game so long: 20 invalid actions in a row.** The game is
+`step-139-rank-0-group-5-sample-0`.
+- The policy wrote `Q0.`, `Q2.`, `Q6.`, `Q1.`, … (question IDs with a trailing period),
+  and finally `G15.`. The ID parser rejected every one.
+- So no candidate was ever removed. Every feedback turn listed all 16, and the game ended
+  at the move limit. 80 of its 1,313 completion tokens are actions.
+
+This corrects the first analysis, which guessed a stall on questions that removed nothing.
+
+**It is the only such game in the run.**
+- Across all 4,480 training games, 95 of 38,537 actions were invalid (0.25%). The rate
+  did not rise over training.
+- Six games hit the move limit. The other five had valid actions (at most one invalid)
+  and completions of 687–724 tokens, because their questions removed candidates and
+  shortened the list.
+
+So an ordinary 20-move game is about half the dangerous width. The extreme width needs a
+sustained format failure under temperature-1 sampling. Greedy evaluation had a
+valid-action rate of 1.0 at every measured point.
 
 ### 4. Fragmentation set the moment; the width is the cause
 
@@ -90,10 +105,22 @@ enough, so fragmentation decided the moment of failure. The underlying cause is 
 width.
 - Each fp32 copy of the logits grows by 4 × 151,936 × 4 bytes = 2.32 MiB per completion
   token.
-- At 1,311 tokens, three live copies would be about 9 GiB. On top of that come about
+- At 1,313 tokens, three live copies would be about 9 GiB. On top of that come about
   3 GiB of fp16 weights and about 1 GiB of checkpointed activations, on a 14.56 GiB card.
   The count of three is the estimate in E1's Eq. E1.2, not a measurement.
-- At E6's previous largest width (845), the same count gives about 6 GiB.
+- At E6's previous largest width (842), the same count gives about 6 GiB.
+
+**The training memory log agrees.** `trainer/metrics-0.jsonl` records, after each
+update, the running maximum of allocated memory since the session started.
+- It rose only when a wider batch arrived: 7.92 GiB (width 568, update 1), 8.66 GiB
+  (733, update 2) and 9.44 GiB (842, update 25).
+- The last step is 7.1 MiB per completion token. That is about three fp32 copies, after
+  subtracting about 0.5 MiB of checkpointed activations per token.
+- Extrapolated to 1,313 tokens, this gives 12.7 GiB. The failure implies 12.77 GiB
+  (9.80 allocated + 2.97 requested).
+- Reserved memory sat at 14.0 GiB (96% of the card) from update 2 on.
+
+Two jumps are thin evidence for a slope. E1's §5b measures it directly.
 
 **About 94% of this memory is for positions the loss ignores.** The loss uses only the
 policy's action tokens. TRL's `completions/max_length`, which counts only those tokens,
@@ -131,23 +158,29 @@ said so at the time.
 ## What it means for the main runs
 
 - **A crash in any given run is likely, not rare.**
-  - E6 hit the trigger once in 140 updates. Taken as a constant rate, the chance of at
-    least one crash in a 150-update run is about 66%.
+  - E6 hit the trigger once in 140 updates (one game in 4,480). Taken as a constant
+    rate, the chance of at least one crash in a 150-update run is about 66%.
   - With one event the uncertainty is wide: the exact 95% interval for the rate gives
     3% to over 99% per run.
-  - The rate is probably not constant: it depends on how often the policy stalls,
-    which training can change.
-- **The rate may differ between arms** (inference). E5 saw arm B stall more often than I
-  or S (13 move-limit training games out of 416, against 5 and 2). If arms crash at
-  different rates and crashes are handled case by case, the arms stop differing only in
-  their reward. Any remedy must apply to all arms in the same way.
+  - The rate is probably not constant: it depends on how often sampling produces a
+    sustained format failure, which training can change.
+- **Whether the rate differs between arms is unknown.** The trigger was a run of invalid
+  actions, not the valid-action stalls that E5 counted. B stalled more than I or S
+  there, but such games stay near 700 tokens. If format failures turn out to differ by
+  arm, and crashes are handled case by case, the arms stop differing only in their
+  reward. Any remedy must apply to all arms in the same way.
 - **Resuming probably repeats the crash** (inference from `src/rl_pipeline/trainer.py`,
   lines 133–142). The trainer caches each rollout batch under a key built from the
   prompts and the adapter weights, and reuses it on resume. A resumed run replays the
   same long batch. Retrying does not help; the worst case itself must fit.
-- **E6 has no answer yet.** Point 5 was never measured, so its gate (power law against
-  the constant forecast) cannot be evaluated. `grpo.updates_per_run` stays at E1's
-  provisional 150. Points 0–4 and `forecast.json` exist only on the Colab machine.
+- **E6's forecast fails its gate even without point 5.**
+  - Point 5 was never measured, so the first half of the gate (power law against the
+    constant forecast) cannot be evaluated.
+  - The second half can. The fitted exponent changes by up to 73% when one fitting point
+    is dropped, against a 50% limit.
+  - So the pre-registered rule keeps E1's 150 updates either way.
+  - The curve itself is nearly flat: by update 71 the policy had closed 1.5% of the gap
+    to the probe-EIG ceiling.
 - **E1's pending re-run would not catch this as it stands.** Its update stage is the
   stand-in, run on the 4 longest controller games, not on the 1,360-token worst case.
 
@@ -163,7 +196,12 @@ These are listed, not chosen. Each needs the measurement below first.
   2 × 16 gives the same update as 4 × 8. `validate_options` currently rejects
   micro-batches smaller than the group size.
 - **`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.** This reduces fragmentation
-  without changing the update, but it may not be enough at the 1,360-token cap.
+  without changing the update. The memory log suggests the cap needs about 13.1 GiB
+  allocated, 90% of the card. That might fit without fragmentation, but with little
+  margin and above the 85% gate.
+- **Stop sustained invalid-action runs from reaching full width.** This targets what
+  actually triggered the crash. Any such change alters the game, so it is a design
+  decision, not a memory fix.
 - **The 0.5B fallback.** It shares the 151,936-token vocabulary, so its logits are just
   as large. It saves only about 2 GB of weights.
 
@@ -172,15 +210,17 @@ experiment itself.
 
 ## What is verified and what is inferred
 
-Verified from saved output and source code:
+Verified from saved output, the run folder and source code:
 - the size and timing of the failing request;
 - the per-update widths;
+- the long game's 20 invalid actions;
+- the invalid-action and move-limit counts over training;
 - TRL's padding and logits path, and accelerate's fp32 cast;
 - the content of the E1/E3/E4/E5 records.
 
 Inferred, and still to check:
-- that the long game was a stall;
-- that about three fp32 copies are alive at the peak;
+- that about three fp32 copies are alive at the peak (the memory log suggests it, from
+  two points);
 - the crash rate per run, and whether it differs by arm;
 - that resuming repeats the crash.
 
@@ -190,15 +230,15 @@ E1 gains a section "5b. Worst-case GRPO update". It runs TRL's own loss on one
 micro-batch of 4 rows, through the accelerate fp16 wrapper as in training, at four
 completion widths:
 - the longest random game's real width;
-- 845 (E6's largest before the crash);
-- 1,311 (the crash);
+- 842 (E6's largest before the crash);
+- 1,313 (the crash);
 - 1,360 (the cap).
 
 It records peak memory for both models. The cause above is confirmed if:
 - peak memory grows about linearly with the width, at roughly k × 2.32 MiB per token
   with k ≈ 3. E1 reports decimal units: 2.43 MB per copy, about 8 MB per token with
   activations;
-- the update runs out of memory, or passes 85% reserved, at widths of 1,311 or more.
+- the update runs out of memory, or passes 85% reserved, at widths of 1,313 or more.
 
 If the results differ, the investigation reopens. Candidates are another buffer that is
 still alive, the reference pass for the KL term, or rollout cache memory that was not
@@ -207,9 +247,11 @@ released.
 ## Where the raw results live
 
 - The crash and the training log: `temp/notebooks run 2/E6_learning_curve_forecast.ipynb`,
-  cell 19 (local copy of the executed notebook). Parsing the `tokens/padded_batch` and
-  `tokens/prompt` records of that cell reproduces the width table.
-- The run folder: `runs/explore/E6/20261213T170153Z-6bc671a-pilot/` on the Colab machine.
-  It was not exported, because the export cell did not run.
+  cell 19 (local copy of the executed notebook).
+- The run folder, exported after the crash: `temp/E6-20261213T170153Z-6bc671a-pilot/`
+  (local, not in git). It holds:
+  - every training game and turn (`trainer/batches/`);
+  - the per-update metrics and memory (`trainer/metrics-0.jsonl`);
+  - points 0–4 (`checkpoints_metrics.jsonl`, `eval_games.jsonl`) and `forecast.json`.
 - The earlier records: `results/explore/E3`, `E4` and `E5` (`decision.md`), and the
   pre-hint E1 notebook in `notebooks/explore/reference/run-1-pre-hint/`.
