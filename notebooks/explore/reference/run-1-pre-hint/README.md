@@ -20,8 +20,9 @@ little to learn from:
 
 **E1 is here for a different reason.** Its results are not degenerate: it measures memory
 and the cost of an update with scripted controller games, not the model's play. But it
-measured them at the old token limits (560 completion and 1,640 context tokens). The hint
-raised them to 1,360 and 2,440, so E1 is being re-run.
+measured them at the old token limits (560 completion and 1,640 context tokens), with games
+that did not carry the hint. The hint raised the limits to 1,360 and 2,440 and lengthens
+every game, so E1 is being re-run with it.
 
 **These are not decision records.** The re-runs with the hint superseded their decisions:
 E3, E4 and E5 were run again, and E1 and E6 will be. The decisions of record, and the E2
