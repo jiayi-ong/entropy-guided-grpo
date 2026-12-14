@@ -124,7 +124,7 @@
     "grpo.group_size": {"iteration": 2, "source": "E4-20261209T074737Z-163ad0f-pilot"},
     "grpo.scale_rewards": {"iteration": 2, "source": "E4-20261209T074737Z-163ad0f-pilot"},
     "grpo.loss_type": {"iteration": 2, "source": "E4-20261209T074737Z-163ad0f-pilot"},
-    "grpo.beta": {"iteration": 2, "source": "E4-20261209T074737Z-163ad0f-pilot"},
-    "grpo.learning_rate": {"iteration": 2, "source": "E4-20261209T074737Z-163ad0f-pilot"}
+    "grpo.beta": {"iteration": 3, "source": "E4-20261214T025334Z-82bfe64-pilot"},
+    "grpo.learning_rate": {"iteration": 3, "source": "E4-20261214T025334Z-82bfe64-pilot"}
   }
 }
