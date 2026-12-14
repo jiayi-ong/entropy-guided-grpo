@@ -207,8 +207,8 @@ run:
   the thresholds are a guide, not exact.
 - It measures arm I only, the arm E6 trains.
 
-It adds about 25 minutes to E4 on a T4. That is an estimate: each step plays 4 games, which
-uses the GPU less efficiently than a 32-game rollout.
+It adds about 12 minutes to E4 on a T4: 688 s for 64 groups, measured in iteration 3's first
+E4 run.
 
 ## What this means for iteration 3
 
@@ -221,7 +221,7 @@ uses the GPU less efficiently than a 32-game rollout.
   - E4's header and the reasons given for its predictions now describe the hint start;
   - E4's `seconds_per_update` is 90 (87 s measured in iteration 2);
   - the run uses the short length: 64 sibling games, 16 updates and 64 gradient groups,
-    about 1.2 h.
+    about 1 h.
 
 ## How the numbers were computed
 

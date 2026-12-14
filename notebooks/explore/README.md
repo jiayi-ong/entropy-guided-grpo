@@ -304,7 +304,7 @@ needed it.
 | `E1_t4_memory_and_cost` | GPU | ~60 min | — | `model.revision`, `model.fallback_revision`, `model.gradient_checkpointing`, `grpo.micro_batch`, `grpo.groups_per_update`, `cost.seconds_per_update`, a first `grpo.updates_per_run` |
 | `E2_reward_signal` | CPU | ~3 min | — | `reward.move_cost`; confirms `reward.information_weight` and `reward.information_discount` |
 | `E3_sft_warm_start_and_headroom` | GPU (Colab) | ~75 min | E1 | `sft.start`, `shared_store.artifacts` (SFT adapter, probe states, held-out demonstrations) |
-| `E4_grpo_update_audit` | GPU | ~1.2 h (iteration 3's short run, with the gradient check) | E3 | `grpo.group_size`, `grpo.scale_rewards`, `grpo.loss_type`, `grpo.beta`, `grpo.learning_rate`; E4's sibling samples |
+| `E4_grpo_update_audit` | GPU | ~1 h (iteration 3's short run, with the gradient check) | E3 | `grpo.group_size`, `grpo.scale_rewards`, `grpo.loss_type`, `grpo.beta`, `grpo.learning_rate`; E4's sibling samples |
 | `E5_reward_arm_pilot` | GPU | ~90 min | E4 | freezes `reward.*` and the `eval` protocol; flags exploits |
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
@@ -411,7 +411,7 @@ settings. A "Run length" table under the config cell says what each longer setti
   2. E8 `training_seeds` 4–6: the seed SD, which sets how many seeds each main arm needs, is
      known within [0.57, 3.7] × its estimate at 4 seeds instead of [0.52, 6.3] at 3.
   3. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
-  4. E4's ~4 h option (`updates` 96, `sibling_games` 200, `gradient_groups` 128): the KL trajectory under the decided
+  4. E4's ~3.3 h option (`updates` 96, `sibling_games` 200, `gradient_groups` 128): the KL trajectory under the decided
      scaling and loss type covers about two thirds of a main run's ~150 updates instead of
      about a quarter, for the learning-rate and β decisions.
   5. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.

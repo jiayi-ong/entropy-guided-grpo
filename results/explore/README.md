@@ -172,8 +172,13 @@ start.
     independent updates agree at the start. Its reading rule (confirmed 2026-12-13, before
     the run) picks the learning-rate path at ρ₈ ≥ 0.5 and the signal path at ρ₈ ≤ 0.1.
   - E4 re-runs with it at the short length (64 sibling games, 16 updates, 64 gradient
-    groups; about 1.2 h). The run also audits the update on a GPU at micro-batch 2. Its
+    groups; about 1 h). The run also audits the update on a GPU at micro-batch 2. Its
     header now describes the hint start, and its `seconds_per_update` is 90.
+  - The first attempt (`…020006Z`, in the table below) stopped at the end of the gradient
+    check. Its assert that learning rate 0 leaves the weights unchanged compared a hash
+    that also covers the model config, and `train()` edits the config the first time it
+    runs (transformers aligns Qwen's bos and pad token ids with the tokenizer's). The
+    weights did not change. The check now compares the weights themselves.
   - If the learning rate changes: E4 first, with a new pre-registered rule (its current
     rule only halves it) and its KL check; then E5, E6 and E8.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
@@ -185,3 +190,4 @@ above re-opens them.
 | Notebook | Run | Status | Settings set or confirmed (config commit) |
 |---|---|---|---|
 | E1 | [`E1-20261213T235542Z-2f433a1-pilot`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | of record | All gates pass at micro-batch 2: 11.49 GB reserved at the cap (0.735). `grpo.micro_batch` 4 → 2; `cost.seconds_per_update` 88 confirmed; model, revisions, checkpointing and `groups_per_update` confirmed. One computed prediction failed: the update without checkpointing runs out of memory (`1b2cd97`) |
+| E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight assert, a false alarm (above). Its group gradients were not saved. It did measure the check's cost: 688 s for 64 groups |
