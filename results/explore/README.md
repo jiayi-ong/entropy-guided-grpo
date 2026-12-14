@@ -146,9 +146,9 @@ start.
     - E3 needs no re-run either, for another reason: its SFT adapter is a registered
       artifact that nothing re-trains. Its code does couple to the setting (sequences per
       SFT step = `grpo.micro_batch` × `accumulation`), so a re-run needs `accumulation` 8.
-    - E4's row-by-row audit (cell 33) takes `micro_batch // G` groups, 0 at micro-batch 2:
-      fix it before E4 re-runs. Smoke mode pins micro-batch 4 in E4–E8, so the smoke
-      tests do not catch this.
+    - E4's row-by-row audit (cell 33) took `micro_batch // G` groups, 0 at micro-batch 2.
+      Fixed 2026-12-13: it now takes at least one group. Smoke mode pins micro-batch 4 in
+      E4–E8, so the smoke tests do not catch this kind of coupling.
     - The trainer's guard (`validate_options`) required micro-batches of whole groups, which
       TRL never needed: it shuffles each update's rows before splitting them. It now
       requires whole groups per generation batch only.
@@ -163,8 +163,17 @@ start.
   - Log-probabilities at action positions only: E1, then E4 (to audit the changed loss
     code), then E6.
 - **The flat curve: diagnose before choosing a setting.**
+  - Evidence: [`docs/findings-2026-12-13-flat-curve.md`](../../docs/findings-2026-12-13-flat-curve.md).
+    E4 and E5 did not learn either. E4's record read an early setback and its recovery as
+    learning.
   - Candidates are the learning rate (iteration 1's 1e-4 evidence was pre-hint), the weak
     signal in all-won groups, β, and the warm start.
+  - Diagnosis: E4's new gradient check (§5, "Gradient signal at the start") measures how far
+    independent updates agree at the start. Its reading rule (confirmed 2026-12-13, before
+    the run) picks the learning-rate path at ρ₈ ≥ 0.5 and the signal path at ρ₈ ≤ 0.1.
+  - E4 re-runs with it at the short length (64 sibling games, 16 updates, 64 gradient
+    groups; about 1.2 h). The run also audits the update on a GPU at micro-batch 2. Its
+    header now describes the hint start, and its `seconds_per_update` is 90.
   - If the learning rate changes: E4 first, with a new pre-registered rule (its current
     rule only halves it) and its KL check; then E5, E6 and E8.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
