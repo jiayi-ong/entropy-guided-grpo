@@ -192,8 +192,13 @@ start.
     success and speed. At best it could steer about a tenth of a fixed update. G = 8 changes
     nothing. λ helps slowly: at λ = 2, 91% of arm I's advantage is still arm B's. Group
     scaling gives the bonus a share, but cuts ρ₈ to 0.05 and leans arm I *less* toward
-    informative questions than arm B. The remaining options (an expected-information bonus,
-    or a start where information and outcome come apart) change `reward.*` or the start.
+    informative questions than arm B.
+  - **Revisiting the expected-information direction** (same report, section 7). Iteration 1
+    set it aside after E2 found that the summed version could be farmed by asking more. A
+    bonus for the *average* expected information per question, capped like arm I's, has ten
+    times arm I's share at the same cap (1.7%), and 26% at a weight of 1, while every win
+    still beats every loss. It changes `reward.*` and needs E2's exploit checks before any
+    GPU run. A start where information and outcome come apart is the other option.
   - **Next step: open, a team decision.** The options are a new learning-rate rule in E4,
     more losses per game (a higher sampling temperature or a harder start), or a review of
     the design (λ, the scaling or the start) before more GPU time.

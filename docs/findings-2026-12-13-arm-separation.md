@@ -22,7 +22,7 @@ uses only samples that earlier runs saved, on a CPU: no GPU, no training.
   repeats the outcome. Among games with the same outcome, the discounted bonus differs only by
   *when* information arrived, which tracks the number of moves (correlation 0.65), the thing
   the move cost already rewards.
-- **No tested change fixes this cheaply.**
+- **No change to arm I's settings fixes this cheaply.**
   - G = 8 changes nothing.
   - Raising the bonus weight λ helps slowly. Even λ = 2, a bonus up to twice the reward for
     winning, leaves 91% of arm I's advantage reproducible by arm B's.
@@ -33,8 +33,14 @@ uses only samples that earlier runs saved, on a CPU: no GPU, no training.
   bonus had ten times the share (1.65%), because every lost game cost the same and only the
   bonus told lost games apart. That start was dropped for degenerate play, so it is a
   comparison, not a candidate.
-- **The open question is the reward's design, not its settings.** At this start, the bonus
-  measures something success and speed already measure. Untested options, and what each
+- **Changing what the bonus measures does better.** This revisits the expected-information
+  direction, which iteration 1 set aside after E2 found that the summed version could be
+  farmed by asking more (section 7). A bonus for the *average* expected information per
+  question, capped at the same 0.2, has about ten times arm I's distinct share (1.7%), and
+  26% at a weight of 1, while every win still scores above every loss. It still needs E2's
+  exploit checks.
+- **The open question is the reward's design, not its settings.** At this start, arm I's
+  bonus measures something success and speed already measure. The options, and what each
   would re-open, are at the end. They are team decisions.
 
 ## What was compared
@@ -93,7 +99,7 @@ size (ρ₈ = 0.13). Suppose, as the best case, the distinct part pointed the sa
 update. Its consistent push would then be at most √(0.0016 / 0.13) ≈ 0.11 of the length of
 the update's consistent push. So if learning is fixed, the bonus could steer at most about a
 tenth of it, and likely much less: the small EIG tilt suggests that most of the distinct part
-does not point one way. This corrects E4's decision record, which said the arms would not
+does not point one way. This refines E4's decision record, which said the arms would not
 learn differently at all.
 
 ### 2. Why: at the hint start, winning means having resolved all uncertainty
@@ -180,6 +186,65 @@ Pre-hint start, G = 4:
 At this start, information and outcome were separate, so the bonus mattered. But the policy
 ignored the answers when it guessed, which is why the candidate hint replaced this start.
 
+### 7. Revisiting the expected-information direction: a bonus for average question quality (2026-12-14)
+
+**Background.** The project's starter reward (`EIGReward`) paid a weight per bit of
+*expected* information gain, summed over every question. In iteration 1, E2 found that asking
+more could farm it. A losing game that keeps asking weak one-versus-rest questions collected a
+bonus of 1.70 and beat every win by 0.70 (E2 `20261207T143225Z-a3aefb5-pilot`). Iteration 1
+therefore set the expected-information direction aside, in favour of the current bounded bonus
+for realized information. Section 2 shows that the realized bonus is what ties arm I to the
+outcome at the hint start. This section revisits the expected-information direction with a
+version that asking more cannot farm.
+
+**The variant, Q.** Q = arm B's return + w × (the game's average expected information gain
+per question).
+- A question's expected gain is judged before its answer, from the candidates left. A
+  question whose answer is already certain is worth 0.
+- Questions are yes/no, so the average is at most 1 bit, and the bonus at most w.
+- More questions never raise an average by themselves; only better questions do.
+
+**Every win still beats every loss.** Under arm B, the lowest-scoring win (20 moves) scores
+0.80, and every loss scores −0.21: a gap of 1.01. A bonus between 0 and w therefore keeps
+every win above every loss whenever w is below 1.01. The same holds for arm I's bonus, which
+is at most λ. All weights below satisfy this.
+
+Hint start, G = 4, no scaling:
+
+| Weight w (largest bonus) | Distinct share Q vs B | Arm I at λ = w (section 3) |
+|---|---|---|
+| 0.2 | 0.017 [0.013, 0.022] | 0.0016 |
+| 0.5 | 0.090 [0.074, 0.112] | 0.0093 |
+| 1 | 0.262 [0.221, 0.310] | 0.031 |
+
+- **At the same cap, Q has about ten times arm I's distinct share.** Q at w = 0.5 matches
+  arm I at λ = 2 (0.090), and arm I at λ = 2 no longer keeps every win above every loss.
+- **Why.**
+  - Q still tracks speed. Inside groups with one outcome, its bonus correlates 0.72 with
+    fewer moves (arm I's: 0.65), because fewer moves usually means fewer wasted questions.
+  - But it varies three times as much: standard deviation 0.030 at w = 0.2, against 0.0097
+    for arm I's bonus and 0.025 for the move cost. So the part that speed does not explain is
+    about three times arm I's.
+  - Q also repeats the outcome less. In groups with a loss, it favours the wins by 0.016,
+    against 0.033 for arm I's bonus.
+- **Other measures.**
+  - Against its own shuffled control (built like arm S), Q's distinct share is 0.034 at
+    w = 0.2 (arm I against S: 0.0044).
+  - Under group scaling, Q against B is 0.18 at w = 0.2 (arm I: 0.049). Group scaling's cost
+    to ρ₈ was measured for arm I only.
+- **Pre-hint start, for comparison.** Q against B is 0.012 at w = 0.2, close to arm I's
+  0.0165. There, wins and losses asked equally good questions (on average 0.69 and 0.68
+  bits per question), so Q added nothing over arm I.
+
+**Not known yet.**
+- **Exploits beyond the bound.** The bound only guarantees that a loss never beats a win.
+  E2's checks would need to test, for example, one good question followed by an early guess,
+  and skipping a needed but low-value question near the end.
+- **Q's gradient agreement ρ₈.** Q's advantages differ from arm I's, so E4's measurement does
+  not carry over.
+- **Whether Q's push favours better play.** Q's EIG tilt is not reported: Q's bonus *is* mean
+  question EIG, so the tilt would be high by construction.
+
 ## What this means
 
 - **The flat curve and the arm comparison are separate problems.** Fixing the learning rate or
@@ -188,20 +253,18 @@ ignored the answers when it guessed, which is why the candidate hint replaced th
 - **E5's I − B difference** (−0.45 dev moves, one seed per arm) is more likely seed noise than
   an effect of the bonus. E5's record already lists seed noise as its first alternative
   explanation. E8 (seed variance) can test it.
-- **At this start, the bonus measures what success and speed already measure.** The settings
-  available (λ, scaling, G) trade this off against signal or against the reward's meaning, and
-  none gives the bonus a large share that also favours informative questions.
-- **Options outside this check** (untested here, because they need new samples or new reward
-  code). Each is a team decision:
-  - **A bonus for expected, not realized, information per question.** A question with zero
-    expected gain would earn nothing at once, whatever the outcome. The repository has such a
-    reward (`EIGReward` in `src/reward_design/rewards.py`), not one of the current arms.
-    Unlike the current bonus, its sum over questions is not bounded, so the exploit checks
-    matter most for it. This changes `reward.*`, which E5 froze. Re-runs: E2, then E4, E5, E6
-    and E8 (README, decision tree).
-  - **A start or task where information and outcome come apart,** for example a harder game
-    or a warm start that wins less often. This changes `sft.start` or `data.*`. Re-runs: E3
-    and the notebooks after it (README, decision tree).
+- **At this start, arm I's bonus measures what success and speed already measure.** Its
+  settings (λ, scaling, G) trade this off against signal or against the reward's meaning, and
+  none gives the bonus a large share that also favours informative questions. Changing what
+  the bonus measures does better (section 7).
+- **Options.** Each is a team decision:
+  - **The average-question-quality bonus (section 7),** the option this check supports.
+    Before any GPU run, E2's exploit checks need to cover it. It changes `reward.*`, which E5
+    froze, so the re-runs are E2, then E4, E5, E6 and E8 (README, decision tree). The summed
+    expected-information reward stays ruled out (E2, iteration 1).
+  - **A start or task where information and outcome come apart** (untested here: it needs new
+    samples), for example a harder game or a warm start that wins less often. This changes
+    `sft.start` or `data.*`. Re-runs: E3 and the notebooks after it (README, decision tree).
   - **Changing the hypothesis instead.** The main comparison could ask what the bonus does
     when the policy already wins, using I against S (bonus with and without its link to play)
     rather than I against B. At the current design the distinct share of I against S is also
@@ -220,6 +283,7 @@ ignored the answers when it guessed, which is why the candidate hint replaced th
   were scored with.
 - **ρ₈ under group scaling** rests on the same 64 groups as E4's measurement, and its interval
   includes 0.
+- **Arm Q** was checked at the advantage level only. Section 7 lists what is not known yet.
 
 ## How the numbers were computed
 
@@ -246,4 +310,11 @@ ignored the answers when it guessed, which is why the candidate hint replaced th
 - **Resolved uncertainty:** arm U's information term divided by λ. It is the share of the
   starting uncertainty resolved, and equals 1 when the game resolved all of it.
 - **Best-case bound:** √(distinct share / ρ₈) = √(0.0016 / 0.130).
+- **Arm Q:** arm B's stored return + w × the stored mean question EIG. That is the field E4
+  saves: the average expected gain over the game's eligible questions, 0 for a game without
+  questions. Q's shuffled control uses `shuffle_information` from
+  `src/reward_design/rewards.py`, with E4's group ids and shuffle seed 0. Applied to arm I's
+  term, it reproduces the stored arm S exactly (asserted).
+- **Bonus spreads:** standard deviations of each term after removing its group mean, in groups
+  of 4. The speed correlation is computed the same way, against −M.
 - The analysis ran as a one-off script and is not committed. Every step is listed above.
