@@ -130,19 +130,25 @@ start.
 **Opened by:** E1 `…220954Z` (the worst-case update does not fit) and E6 `…170153Z`
 (the curve is flat at learning rate 2e-5, the second time across iterations).
 
-**Folder:** `iteration-3-memory-and-curve/` (created with its first run).
+**Folder:** `iteration-3-memory-and-curve/`.
 
 **Settings re-opened** (`pending` in `shared.json`):
-- `grpo.micro_batch` and `cost.seconds_per_update` → E1;
-- `grpo.updates_per_run` → E6.
+- `grpo.micro_batch` and `cost.seconds_per_update` → E1 (closed by E1 `…235542Z`);
+- `grpo.updates_per_run` → E6 (still open).
 
 **Choices still open, and their re-runs** (from the decision tree):
-- **The memory remedy.**
-  - Micro-batch 2 (chosen 2026-12-13): re-run E1 at `update_games` = 2, which now
-    predicts that the update at the cap fits (about 0.80 of the T4).
-    - E3–E5 and E8 need no re-run for it. Under `dr_grpo` the update does not depend on
+- **The memory remedy: done.** Micro-batch 2, measured by E1 `…235542Z`: the update at the
+  cap fits at 0.735 of the T4 (forecast 0.80).
+  - Micro-batch 2 (chosen 2026-12-13): re-run E1 at `update_games` = 2.
+    - E4, E5 and E8 need no re-run for it. Under `dr_grpo` the update does not depend on
       the micro-batch: `test_dr_grpo_update_does_not_depend_on_the_microbatch` gives the
       same gradient at 4 × 2 and 2 × 4 rows (within 7e-7), while `bnpo` differs by 21%.
+    - E3 needs no re-run either, for another reason: its SFT adapter is a registered
+      artifact that nothing re-trains. Its code does couple to the setting (sequences per
+      SFT step = `grpo.micro_batch` × `accumulation`), so a re-run needs `accumulation` 8.
+    - E4's row-by-row audit (cell 33) takes `micro_batch // G` groups, 0 at micro-batch 2:
+      fix it before E4 re-runs. Smoke mode pins micro-batch 4 in E4–E8, so the smoke
+      tests do not catch this.
     - The trainer's guard (`validate_options`) required micro-batches of whole groups, which
       TRL never needed: it shuffles each update's rows before splitting them. It now
       requires whole groups per generation batch only.
@@ -151,7 +157,9 @@ start.
     - E1's rule for gradient checkpointing changed before the run, from "only if needed" to
       "stays on". At 2 rows its stand-in update could fit without checkpointing (about
       11.2 GB), but §5b measures the worst-case update only with it, and without it the
-      update at the cap would not fit (about 14.9 GB, against 13.3 GB).
+      update at the cap would not fit (about 14.9 GB, against 13.3 GB). The run showed the
+      stand-in does not fit without checkpointing either (out of memory; Eq. E1.2
+      underestimates that case), so the old rule would have chosen the same.
   - Log-probabilities at action positions only: E1, then E4 (to audit the changed loss
     code), then E6.
 - **The flat curve: diagnose before choosing a setting.**
@@ -165,6 +173,6 @@ start.
 **Carried over:** E2 and E7 (iteration 1), and E3, E4 and E5 (iteration 2), unless a choice
 above re-opens them.
 
-| Notebook | Run | Status | Settings set or confirmed |
+| Notebook | Run | Status | Settings set or confirmed (config commit) |
 |---|---|---|---|
-| (none yet) | | | |
+| E1 | [`E1-20261213T235542Z-2f433a1-pilot`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | of record | All gates pass at micro-batch 2: 11.49 GB reserved at the cap (0.735). `grpo.micro_batch` 4 → 2; `cost.seconds_per_update` 88 confirmed; model, revisions, checkpointing and `groups_per_update` confirmed. One computed prediction failed: the update without checkpointing runs out of memory (`1b2cd97`) |

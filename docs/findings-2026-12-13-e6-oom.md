@@ -244,6 +244,20 @@ If the results differ, the investigation reopens. Candidates are another buffer 
 still alive, the reference pass for the KL term, or rollout cache memory that was not
 released.
 
+## Outcome (added 2026-12-13)
+
+- **The cause is confirmed.** E1-20261213T220954Z-c951065-pilot ran this measurement with 4
+  rows. Memory grew by 7.33 MB per completion token for 1.5B (about 3 fp32 copies), and the
+  update ran out of memory at 1,313 and 1,360 tokens.
+- **The remedy is micro-batch 2.** `validate_options` no longer rejects it: TRL shuffles
+  each update's rows before splitting them, so micro-batches never held whole groups.
+  `test_dr_grpo_update_does_not_depend_on_the_microbatch` shows the update is unchanged.
+- **It fits.** E1-20261213T235542Z-2f433a1-pilot measured 2 rows: 3.79 MB per token, and
+  11.49 GB peak reserved at the 1,360-token cap (73.5% of the T4, under the 85% gate).
+  `grpo.micro_batch` is now 2 in `configs/explore/shared.json`.
+- **Still to check:** the real trainer over a full run at micro-batch 2. E6's re-run will
+  log its peak reserved memory.
+
 ## Where the raw results live
 
 - The crash, the training log and the small run files:
