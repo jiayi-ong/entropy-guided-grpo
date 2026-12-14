@@ -215,8 +215,9 @@ E4 run.
 - **Result** (added after the run): E4 `20261214T025334Z-82bfe64-pilot` measured ρ₈ = 0.13
   (95% interval −0.06 to 0.32). That is "between" in the table above, so both levers apply,
   and the learning-rate path alone is ruled out. Its decision record also finds that, at
-  this start, arms I and B have almost the same advantages (cosine 0.9992). The next step is
-  open: see the iteration log, `results/explore/README.md`.
+  this start, arms I and B have almost the same advantages (cosine 0.9992); the design
+  options for that are checked in `docs/findings-2026-12-13-arm-separation.md`. The next step
+  is open: see the iteration log, `results/explore/README.md`.
 
 - **No setting changes because of this report.**
 - **E4 re-runs with the new subsection.** The re-run also audits the update on a GPU at

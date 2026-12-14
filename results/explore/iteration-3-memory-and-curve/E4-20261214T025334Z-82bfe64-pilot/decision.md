@@ -133,3 +133,11 @@ recorded in the iteration log (results/explore/README.md). The options:
     similar make that explanation more likely. E8 (seed variance) can test it.
   - If the signal path is chosen, the gradient check can be repeated at a higher sampling
     temperature (about 12 minutes) to test whether more losses raise ρ₈.
+
+## Note added after the record (2026-12-13)
+The record says that neither lever "would make arms I and B learn differently". That is too
+strong. docs/findings-2026-12-13-arm-separation.md bounds it: in the best case, the part of arm
+I's update that arm B's cannot reproduce could be up to about 11% as long as the update's
+consistent part. It is still small, and the findings explain why: at the hint start, winning
+means having resolved all uncertainty, so the bonus mostly repeats success and speed. The
+executed notebook keeps the record as it was written.

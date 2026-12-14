@@ -185,8 +185,15 @@ start.
     gradient. B_noise is about 54 groups per update, against 8.
   - **Found after the run:** at this start, arm I's advantages have a cosine of 0.9992
     with arm B's on the same games (the bonus is 0.26% of arm I's squared advantage). So
-    the two arms would make almost the same update, and fixing the flat curve would not
-    separate them.
+    the two arms would make almost the same update.
+  - **CPU check of the design options**
+    ([`docs/findings-2026-12-13-arm-separation.md`](../../docs/findings-2026-12-13-arm-separation.md)):
+    at this start winning means having resolved all uncertainty, so the bonus mostly repeats
+    success and speed. At best it could steer about a tenth of a fixed update. G = 8 changes
+    nothing. λ helps slowly: at λ = 2, 91% of arm I's advantage is still arm B's. Group
+    scaling gives the bonus a share, but cuts ρ₈ to 0.05 and leans arm I *less* toward
+    informative questions than arm B. The remaining options (an expected-information bonus,
+    or a start where information and outcome come apart) change `reward.*` or the start.
   - **Next step: open, a team decision.** The options are a new learning-rate rule in E4,
     more losses per game (a higher sampling temperature or a harder start), or a review of
     the design (λ, the scaling or the start) before more GPU time.
