@@ -291,7 +291,7 @@ needed it.
 | Does the 1.5B model fit a T4, and what does one update cost? | Every other setting and the run budget depend on it. | E1 |
 | Do the five returns score games correctly, resist exploits, and give a signal beyond speed? What is c? | A broken return breaks the comparison before any GPU time is spent. | E2 |
 | Does the warm start play validly and still leave room on M? | Greedy averages 5.03 moves against a floor of 5. If SFT matches greedy, a 10% gain is impossible by construction. | E3 |
-| Does one GRPO update push the right way, with correct masks and groups? Which scaling, loss and group size? | Every arm uses the same update; an error there is inherited by every comparison. | E4 |
+| Does one GRPO update push the right way, with correct masks and groups? Which scaling, loss and group size? How much of an update's direction is signal, not sampling noise (iteration 3)? | Every arm uses the same update; an error there is inherited by every comparison. | E4 |
 | Does each arm change play as designed, without exploits? | The last check before the main matrix. | E5 |
 | How many updates per run? | The largest cost lever of the main matrix. | E6 |
 | Is the cached rollout driver fast and exact in fp16 on a GPU? | Every rollout of every arm goes through it. | E7 |
@@ -304,7 +304,7 @@ needed it.
 | `E1_t4_memory_and_cost` | GPU | ~60 min | — | `model.revision`, `model.fallback_revision`, `model.gradient_checkpointing`, `grpo.micro_batch`, `grpo.groups_per_update`, `cost.seconds_per_update`, a first `grpo.updates_per_run` |
 | `E2_reward_signal` | CPU | ~3 min | — | `reward.move_cost`; confirms `reward.information_weight` and `reward.information_discount` |
 | `E3_sft_warm_start_and_headroom` | GPU (Colab) | ~75 min | E1 | `sft.start`, `shared_store.artifacts` (SFT adapter, probe states, held-out demonstrations) |
-| `E4_grpo_update_audit` | GPU | ~60 min | E3 | `grpo.group_size`, `grpo.scale_rewards`, `grpo.loss_type`, `grpo.beta`, `grpo.learning_rate`; E4's sibling samples |
+| `E4_grpo_update_audit` | GPU | ~1.2 h (iteration 3's short run, with the gradient check) | E3 | `grpo.group_size`, `grpo.scale_rewards`, `grpo.loss_type`, `grpo.beta`, `grpo.learning_rate`; E4's sibling samples |
 | `E5_reward_arm_pilot` | GPU | ~90 min | E4 | freezes `reward.*` and the `eval` protocol; flags exploits |
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
@@ -381,7 +381,7 @@ kept when a run stops. What the budget does differs by notebook, and a comment a
 ## Run length
 
 The times above are the defaults, sized to fit 1–1.5 hours. They are targets, not
-measurements, except E4's: its ranges are rescaled from its first T4 run. Every notebook's
+measurements, except E4's: its ranges come from its iteration-2 T4 run. Every notebook's
 config cell marks the keys that set its run time with ⏱ and gives rough totals for longer
 settings. A "Run length" table under the config cell says what each longer setting buys.
 
@@ -390,10 +390,10 @@ settings. A "Run length" table under the config cell says what each longer setti
   every range by measured ÷ assumed. A1 and A2 were set before the chat format and before
   games kept their KV cache from move to move; E1 measures the real costs.
 - **Measured unit costs** (T4). An update takes about 88 s on games of about 11 moves (E1's
-  random-controller workload) and about 57 s at the SFT start's 5-move games (E4); a sampled
-  game takes about 0.45 s at batch 32. An update costs more the longer the games, so A1 fits
-  a policy that asks many questions and overstates updates from the SFT start by about a
-  third. Only E4's ranges use these numbers so far.
+  random-controller workload), about 57 s at the pre-hint SFT start's 5-move games (E4,
+  iteration 1) and about 87 s at the hint start's games of about 9 moves (E4, iteration 2);
+  a sampled game takes about 0.45 s at batch 32. An update costs more the longer the games,
+  so A1 fits the hint start. Only E4's ranges use these numbers so far.
 - **Raise `TIME_BUDGET_MIN` together with any ⏱ key.** Otherwise the time checks stop the run
   early (E1, E2, E4, E5, E8) or shrink it (E6: fewer updates; E8: fewer seed pairs). In E3
   and E7 the budget is only displayed. Only E6 turns extra time into more training by
@@ -411,7 +411,7 @@ settings. A "Run length" table under the config cell says what each longer setti
   2. E8 `training_seeds` 4–6: the seed SD, which sets how many seeds each main arm needs, is
      known within [0.57, 3.7] × its estimate at 4 seeds instead of [0.52, 6.3] at 3.
   3. E5 `arm_minutes` 40: the arms are compared after about 27 updates instead of about 13.
-  4. E4's 2 h option (`updates` 96, `sibling_games` 200): the KL trajectory under the decided
+  4. E4's ~4 h option (`updates` 96, `sibling_games` 200, `gradient_groups` 128): the KL trajectory under the decided
      scaling and loss type covers about two thirds of a main run's ~150 updates instead of
      about a quarter, for the learning-rate and β decisions.
   5. E3 `eval_games` 128: a narrower headroom interval near its 0.20 gate.
@@ -607,7 +607,7 @@ table below is the full list. The two dashed arrows are loops:
 | Problem | Setting to change | Run first | Then re-run | May be skipped, with an argument |
 |---|---|---|---|---|
 | E6 runs out of memory at the completion cap | `grpo.micro_batch`, or the logits code | E1 (§5b, at the new value) | E6, which never finished | E3–E5 and E8, if the update is unchanged. If the loss code changes, E4 re-runs to audit it |
-| E6's learning curve is flat | diagnose first; if it is `grpo.learning_rate` | E4, with a new rule and its KL check | E5, E6, E8 | E1. E2, E3 and E7 do not use it |
+| E6's learning curve is flat | diagnose first (E4's gradient check, §5); if it is `grpo.learning_rate` | E4, with a new rule and its KL check | E5, E6, E8 | E1. E2, E3 and E7 do not use it |
 | E3: no warm start passes | `data.candidate_count` = 32, which needs a longer context | E1 (memory at the new context), then E2 and E3 | E4–E8 | none |
 | E4 prefers G = 8 | `grpo.group_size`, and `grpo.micro_batch` 8 | E1 (memory and cost), E2 (move cost) | E4–E8 | none |
 | E5 flags a reward exploit | `reward.*` | E2 | E4 (its scaling rule uses the reward), E5, E6, E8 | E1, E3, E7 |
