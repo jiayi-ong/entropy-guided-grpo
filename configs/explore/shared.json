@@ -42,7 +42,7 @@
     "scale_rewards": "none",
     "loss_type": "dr_grpo",
     "temperature": 1.0,
-    "micro_batch": 4,
+    "micro_batch": 2,
     "groups_per_update": 8,
     "updates_per_run": 150
   },
@@ -96,22 +96,20 @@
     }
   },
   "pending": {
-    "grpo.updates_per_run": "E6",
-    "grpo.micro_batch": "E1",
-    "cost.seconds_per_update": "E1"
+    "grpo.updates_per_run": "E6"
   },
   "iteration": 3,
   "provenance": {
     "environment.show_remaining": {"iteration": 2, "source": "docs/decision-2026-12-08-candidate-hint.md"},
     "model.max_context_tokens": {"iteration": 2, "source": "docs/decision-2026-12-08-candidate-hint.md"},
     "model.max_completion_length": {"iteration": 2, "source": "docs/decision-2026-12-08-candidate-hint.md"},
-    "model.name": {"iteration": 2, "source": "E1-20261213T220954Z-c951065-pilot"},
-    "model.revision": {"iteration": 2, "source": "E1-20261213T220954Z-c951065-pilot"},
-    "model.fallback_revision": {"iteration": 2, "source": "E1-20261213T220954Z-c951065-pilot"},
-    "model.gradient_checkpointing": {"iteration": 2, "source": "E1-20261213T220954Z-c951065-pilot"},
-    "grpo.micro_batch": {"iteration": 1, "source": "E1-20261207T031047Z-93f24be-pilot"},
-    "grpo.groups_per_update": {"iteration": 2, "source": "E1-20261213T220954Z-c951065-pilot"},
-    "cost.seconds_per_update": {"iteration": 2, "source": "E1-20261213T220954Z-c951065-pilot"},
+    "model.name": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
+    "model.revision": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
+    "model.fallback_revision": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
+    "model.gradient_checkpointing": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
+    "grpo.micro_batch": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
+    "grpo.groups_per_update": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
+    "cost.seconds_per_update": {"iteration": 3, "source": "E1-20261213T235542Z-2f433a1-pilot"},
     "grpo.updates_per_run": {"iteration": 1, "source": "E1-20261207T031047Z-93f24be-pilot"},
     "reward.move_cost": {"iteration": 2, "source": "E5-20261209T110333Z-6bc671a-pilot"},
     "reward.information_weight": {"iteration": 2, "source": "E5-20261209T110333Z-6bc671a-pilot"},
