@@ -179,15 +179,27 @@ start.
     that also covers the model config, and `train()` edits the config the first time it
     runs (transformers aligns Qwen's bos and pad token ids with the tokenizer's). The
     weights did not change. The check now compares the weights themselves.
+  - **Result** (`…025334Z`, [decision record](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/decision.md)): ρ₈ = 0.13 (95% interval −0.06
+    to 0.32), so the rule reads "both". The learning-rate path alone is ruled out. The
+    signal comes from the 19% of groups that hold a loss: they carry 99.4% of the squared
+    gradient. B_noise is about 54 groups per update, against 8.
+  - **Found after the run:** at this start, arm I's advantages have a cosine of 0.9992
+    with arm B's on the same games (the bonus is 0.26% of arm I's squared advantage). So
+    the two arms would make almost the same update, and fixing the flat curve would not
+    separate them.
+  - **Next step: open, a team decision.** The options are a new learning-rate rule in E4,
+    more losses per game (a higher sampling temperature or a harder start), or a review of
+    the design (λ, the scaling or the start) before more GPU time.
   - If the learning rate changes: E4 first, with a new pre-registered rule (its current
     rule only halves it) and its KL check; then E5, E6 and E8.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
   iteration.
 
-**Carried over:** E2 and E7 (iteration 1), and E3, E4 and E5 (iteration 2), unless a choice
-above re-opens them.
+**Carried over:** E2 and E7 (iteration 1), and E3 and E5 (iteration 2), unless a choice
+above re-opens them. E4 re-ran in this iteration (below).
 
 | Notebook | Run | Status | Settings set or confirmed (config commit) |
 |---|---|---|---|
 | E1 | [`E1-20261213T235542Z-2f433a1-pilot`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | of record | All gates pass at micro-batch 2: 11.49 GB reserved at the cap (0.735). `grpo.micro_batch` 4 → 2; `cost.seconds_per_update` 88 confirmed; model, revisions, checkpointing and `groups_per_update` confirmed. One computed prediction failed: the update without checkpointing runs out of memory (`1b2cd97`) |
 | E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight assert, a false alarm (above). Its group gradients were not saved. It did measure the check's cost: 688 s for 64 groups |
+| E4 | [`E4-20261214T025334Z-82bfe64-pilot`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | of record | All gates and invariant checks pass at micro-batch 2. Gradient check: ρ₈ 0.13 (−0.06 to 0.32), so the reading rule says "both". No value changes: `grpo.beta` and `grpo.learning_rate` confirmed (late KL 0.0030); `group_size`, `scale_rewards`, `loss_type` and `e4_siblings` stay with iteration 2's run, because this run's sibling samples are identical to it (`c7d9709`) |
