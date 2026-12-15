@@ -14,6 +14,7 @@ Run locally (from the repository root):
 
 import json
 import math
+import mimetypes
 import os
 import random
 from pathlib import Path
@@ -344,6 +345,11 @@ def create_app(
     Raises:
         ValueError: If the config, the pool or a replay fails its checks.
     """
+    # Static file types come from Python's type table, which differs between platforms
+    # (Windows reads it from the registry). With nosniff, the browser trusts them, so the
+    # site's own types are set here.
+    mimetypes.add_type("image/webp", ".webp")
+    mimetypes.add_type("text/javascript", ".js")
     config_file = root / config_path
     pool = load_pool(root / json.loads(config_file.read_text(encoding="utf-8"))["pool"])
     config = load_site_config(config_file, pool, root)

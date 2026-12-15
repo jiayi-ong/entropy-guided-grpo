@@ -280,3 +280,21 @@ def test_api_docs_are_not_served(client: TestClient) -> None:
     # FastAPI's docs page loads scripts from a CDN, which the policy forbids.
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path,content_type",
+    [
+        ("/img/background.webp", "image/webp"),
+        (f"/img/icons/{POOL.animals['crab'].profile_id}.webp", "image/webp"),
+        ("/js/app.js", "text/javascript"),
+    ],
+)
+def test_static_files_have_their_content_type(
+    client: TestClient, path: str, content_type: str
+) -> None:
+    # The nosniff header makes browsers trust the declared type, and Python's type table
+    # differs between platforms (Windows reads it from the registry).
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["content-type"].split(";")[0] == content_type
