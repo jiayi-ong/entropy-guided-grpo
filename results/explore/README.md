@@ -235,6 +235,20 @@ start.
         checked by sha256).
     - E11 (T4, about 80 min) plays new training games at temperatures 1.0, 1.3 and 1.6. It
       measures the same levers in real gradients at learning rate 0.
+    - **E11 result** (`…051847Z`, [decision record](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/decision.md)):
+      both gates pass (per-game gradients reproduce the trainer's on the T4), and three of
+      five predictions passed. No lever passes the screen: none reaches ρ₈ = 0.5.
+      - At T = 1 the update has almost no common direction: ρ₈ = 0.005 on 48 new training
+        games, and 0.02 (−0.05 to 0.09) pooled with E4's 64. Filtering at T = 1 stays
+        uncertain: 0.055 here, 0.31 (0.00 to 0.61) pooled with E4's.
+      - T = 1.3 is the only change that measurably raises the signal while play stays intact.
+        Win rate 0.865, and the share of groups with a win and a loss doubles to 0.38. With
+        filtering, ρ₈ = 0.23 (0.06 to 0.40), at about 1.4× today's time per update (modelled).
+      - T = 1.6 breaks play: 77% of moves are malformed or repeated, and the win rate is 0.23.
+      - The expected-outcome return gives no measurable gain at T = 1 or 1.3.
+      - Nothing but PODS moves arms I and B apart (distinct share below 0.01 elsewhere).
+      - E10's assumptions on training games at T = 1: assumption 1 holds, and assumption 2 is
+        broken (80% of last-move losses were wrong guesses). Eq. E10.3 is exact.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
   iteration.
 
@@ -247,3 +261,4 @@ above re-opens them. E4 re-ran in this iteration (below).
 | E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight assert, a false alarm (above). Its group gradients were not saved. It did measure the check's cost: 688 s for 64 groups |
 | E4 | [`E4-20261214T025334Z-82bfe64-pilot`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | of record | All gates and invariant checks pass at micro-batch 2. Gradient check: ρ₈ 0.13 (−0.06 to 0.32), so the reading rule says "both". No value changes: `grpo.beta` and `grpo.learning_rate` confirmed (late KL 0.0030); `group_size`, `scale_rewards`, `loss_type` and `e4_siblings` stay with iteration 2's run, because this run's sibling samples are identical to it (`c7d9709`) |
 | E10 | [`E10-20261215T051411Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | diagnostic | No setting. All gates pass; 1 of 3 predictions passed (held-out selection, 0.475). Training only on groups with a win and a loss reaches ρ₈ 0.50 at about 2× the time per update (modelled), so it goes to E11 (`8ec6b5c`) |
+| E11 | [`E11-20261215T051847Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | diagnostic | No setting. Both gates pass; 3 of 5 predictions passed. No lever passes the screen: at T = 1, ρ₈ 0.005 (0.02 pooled with E4). The best measured option is T = 1.3 with filtering, ρ₈ 0.23 at about 1.4× (modelled). The next step goes to the team decision (`8ec6b5c`) |

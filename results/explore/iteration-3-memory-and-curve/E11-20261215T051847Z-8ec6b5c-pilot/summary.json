@@ -1,0 +1,67 @@
+{
+  "notebook": "E11",
+  "observed": {
+    "baseline_rho8_inside_e4_interval": 1.0,
+    "rho8_mixed_arm_I_T1": 0.05493065352728379,
+    "rho8_mixed_expected_minus_sampled_B_T1": -0.02468912974475214,
+    "mixed_share_rises_with_temperature": 1.0,
+    "same_batch_cosine_I_B_T1": 0.9990130677798041,
+    "parity_relative_residual": 0.01172643491401602,
+    "logprob_gap_mean_max": 0.0029306135352935485
+  },
+  "predictions": [
+    {
+      "name": "baseline_rho8_inside_e4_interval",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "rho8_mixed_arm_I_T1",
+      "observed": 0.0549306535,
+      "op": ">=",
+      "threshold": 0.3,
+      "passed": false
+    },
+    {
+      "name": "rho8_mixed_expected_minus_sampled_B_T1",
+      "observed": -0.0246891297,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "mixed_share_rises_with_temperature",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "same_batch_cosine_I_B_T1",
+      "observed": 0.9990130678,
+      "op": ">=",
+      "threshold": 0.99,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "parity_relative_residual",
+      "observed": 0.0117264349,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "name": "logprob_gap_mean_max",
+      "observed": 0.0029306135,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": true
+    }
+  ],
+  "passing_levers": [],
+  "decides": {}
+}
