@@ -17,7 +17,7 @@ ROOT = Path(".")
 
 def test_shipped_config_loads() -> None:
     config = load_site_config(CONFIG, POOL, ROOT)
-    assert [opponent.id for opponent in config.opponents] == ["greedy"]
+    assert [opponent.id for opponent in config.opponents] == ["sft-3440aa4", "greedy"]
     assert config.grey_out_ruled_out and config.ruled_out_clickable and config.show_timer
     assert len(config.question_labels) == 21
     assert [q.group for q in config.question_labels] == ["body"] * 7 + ["life"] * 8 + ["legs"] * 6

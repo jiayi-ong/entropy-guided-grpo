@@ -54,7 +54,7 @@ def asks(*indices: int) -> list[dict[str, int]]:
 
 def test_opponents_lists_the_configured_opponents(client: TestClient) -> None:
     body = client.get("/api/opponents").json()
-    assert [o["id"] for o in body] == ["greedy"]
+    assert [o["id"] for o in body] == ["sft-3440aa4", "greedy"]
     assert set(body[0]) == {"id", "label", "short_name", "description"}
 
 
@@ -308,3 +308,15 @@ def test_info_popup_states_the_question_bound_as_an_average(client: TestClient) 
     # the animal in fewer, as the page's own "Actual" column can show.
     page = client.get("/").text
     assert "So 16 animals need <b>at least 4 questions</b> on average, plus a guess." in page
+
+
+def test_sft_opponent_reveals_its_recorded_game(client: TestClient) -> None:
+    # The SFT replay's crab game (see its file): 10 questions, then a wrong guess.
+    body = client.post(
+        "/api/play",
+        json={"opponent": "sft-3440aa4", "game_id": CRAB_ID, "moves": [{"guess": CRAB_INDEX}]},
+    ).json()
+    opponent = body["result"]["opponent"]
+    assert not opponent["won"] and opponent["moves"] == 11
+    assert opponent["rows"][-1]["text"].startswith("Guess: ")
+    assert body["result"]["verdict_text"] == "You beat the model!"

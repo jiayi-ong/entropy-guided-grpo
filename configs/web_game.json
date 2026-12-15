@@ -6,6 +6,13 @@
   "show_timer": true,
   "opponents": [
     {
+      "id": "sft-3440aa4",
+      "label": "Our trained model",
+      "short_name": "the model",
+      "description": "Qwen2.5-1.5B, fine-tuned (SFT) on the greedy algorithm's games.",
+      "replay": "results/web-replays/sft-3440aa4-dev-c16.json"
+    },
+    {
       "id": "greedy",
       "label": "Greedy algorithm",
       "short_name": "the greedy algorithm",
