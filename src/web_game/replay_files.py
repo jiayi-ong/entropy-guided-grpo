@@ -161,28 +161,36 @@ def replay_summary(replay: Replay, pool: GamePool, game_ids: Sequence[str]) -> d
         game_ids: The games to summarize.
 
     Returns:
-        games, wins, mean_M, repeats (repeated questions), invalid (unreadable moves) and
-        move_limit (games lost by running out of moves).
+        games, wins, mean_M, repeats (repeated questions), games_with_repeats, invalid
+        (unreadable moves), move_limit (games lost by running out of moves) and
+        games_at_limit (games that used every move, won on the last move or lost).
     """
     wins = 0
     total_m = 0
     repeats = 0
+    games_with_repeats = 0
     invalid = 0
     move_limit = 0
+    games_at_limit = 0
     for game_id in game_ids:
         game = pool.games[game_id]
         played = play_actions(game, replay.actions[game_id], pool.catalog, replay.texts[game_id])
         won, moves = outcome(played)
         wins += won
         total_m += moves if won else game.max_moves + 1
-        repeats += sum(row.repeated for row in played.rows)
+        game_repeats = sum(row.repeated for row in played.rows)
+        repeats += game_repeats
+        games_with_repeats += game_repeats > 0
         invalid += sum(row.kind == "invalid" for row in played.rows)
         move_limit += played.end_reason == "move_limit"
+        games_at_limit += moves == game.max_moves
     return {
         "games": len(game_ids),
         "wins": wins,
         "mean_M": total_m / len(game_ids),
         "repeats": repeats,
+        "games_with_repeats": games_with_repeats,
         "invalid": invalid,
         "move_limit": move_limit,
+        "games_at_limit": games_at_limit,
     }
