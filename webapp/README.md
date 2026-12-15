@@ -16,11 +16,12 @@ What is where:
 - `webapp/data/dev_c16_pool.json`: the 200 dev games, made by `scripts/build_web_data.py`.
 - `configs/web_game.json`: the site settings (difficulty switches, opponents, labels).
 - `results/web-replays/`: the opponents' replays.
+- `scripts/stage_webapp.py` and `webapp/Dockerfile`: the container Cloud Run runs.
 
 Sections:
 
 1. Making a model's replay on Colab
-2. Cloud Run: one-time setup, then deploying
+2. Cloud Run: one-time setup, then deploying (2b)
 3. Switching or adding a model
 4. Taking the site down
 5. Running the site on your own machine
@@ -69,3 +70,130 @@ paths" cell. Two things are not built yet:
   A new model needs its own reference numbers, or a decision to skip the check.
 - A GRPO adapter is trained on top of the merged SFT model, so loading it needs the SFT
   merge step first. The notebook loads one adapter only.
+
+## 2. Cloud Run: one-time setup
+
+Cloud Run runs the site as a container and starts it only when someone visits, so an idle
+site costs nothing. You need a Google account with billing turned on. Every command below
+runs from the repository root, in PowerShell or a terminal.
+
+1. **Install the Google Cloud CLI** from cloud.google.com/sdk, then open a new terminal.
+2. **Sign in:**
+
+   ```sh
+   gcloud auth login
+   ```
+
+3. **Create or choose a project.** Make one with `gcloud projects create <project-id>` (or
+   in the console), then make it the default:
+
+   ```sh
+   gcloud config set project <project-id>
+   ```
+
+4. **Link billing.** In the console: Billing → Link a billing account.
+5. **Turn on the three services** the deploy uses:
+
+   ```sh
+   gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+   ```
+
+6. **Pick a region** close to your visitors, for example `us-central1` or `europe-west1`:
+
+   ```sh
+   gcloud config set run/region <region>
+   ```
+
+7. **Create a budget.** In the console: Billing → Budgets & alerts → Create budget. Set the
+   amount to USD 10, with alerts at 50%, 90% and 100%. An alert only emails you; it does
+   not stop anything. What limits the cost is the instance cap in the deploy command
+   (at most 2 instances).
+
+## 2b. Deploying
+
+1. **Stage the site.** This copies only what the server needs into `build/webapp`
+   (git-ignored): the game code, the page, the game pool, the settings and each listed
+   opponent's replay. Add `--site-url <URL>` once you know the site's address (step 4).
+
+   ```sh
+   uv run --locked --extra cpu python scripts/stage_webapp.py --out build/webapp
+   ```
+
+2. **Deploy.** Cloud Build builds the container from `build/webapp/Dockerfile`, and Cloud
+   Run serves it. The first time, it asks to create an Artifact Registry repository: answer
+   yes. It takes a few minutes.
+
+   ```sh
+   gcloud run deploy twenty-questions --source build/webapp --allow-unauthenticated --min-instances 0 --max-instances 2 --cpu 1 --memory 512Mi
+   ```
+
+3. **Check it.** Open the printed `https://…run.app` URL. Open `<URL>/api/opponents`
+   (it lists the opponents), then play one game on a laptop and one on a phone.
+4. **First deploy only: make the link preview work.** Link previews (LinkedIn's among
+   them) need the picture's full address, which is known only now. Stage again with the
+   URL, then deploy again (step 2):
+
+   ```sh
+   uv run --locked --extra cpu python scripts/stage_webapp.py --out build/webapp --site-url <URL>
+   ```
+
+   From now on, always stage with `--site-url <URL>`.
+5. **Check the preview card.** Paste the URL into LinkedIn's Post Inspector
+   (linkedin.com/post-inspector). It also refreshes LinkedIn's saved copy of the card.
+
+## 3. Switching or adding a model
+
+1. **Make its replay** (section 1).
+2. **Add it to `opponents`** in `configs/web_game.json`. The first entry is the landing
+   page's default choice, so put the model at the top. For the SFT model:
+
+   ```json
+   {
+     "id": "sft-3440aa4",
+     "label": "Our trained model",
+     "short_name": "the model",
+     "description": "Qwen2.5-1.5B, fine-tuned (SFT) on the greedy algorithm's games.",
+     "replay": "results/web-replays/sft-3440aa4-dev-c16.json"
+   }
+   ```
+
+   The `id` must match the replay file's own opponent ID; the server refuses to start
+   otherwise. To remove an opponent, delete its entry.
+3. **Commit, then deploy** (section 2b, steps 1 and 2). The site restarts. A player who
+   was in the middle of a game against a removed opponent is sent back to the landing page.
+
+## 4. Taking the site down
+
+- **Delete it** (the page stops working at once):
+
+  ```sh
+  gcloud run services delete twenty-questions
+  ```
+
+  The built container images stay in Artifact Registry and cost a little storage. To
+  delete them too:
+
+  ```sh
+  gcloud artifacts repositories delete cloud-run-source-deploy --location <region>
+  ```
+
+- **Or keep it, but make it private** (visitors get "403 Forbidden"):
+
+  ```sh
+  gcloud run services remove-iam-policy-binding twenty-questions --member=allUsers --role=roles/run.invoker
+  ```
+
+The site keeps no player data. Cloud Logging, however, keeps Cloud Run's request logs,
+including visitors' IP addresses, for 30 days by default.
+
+## 5. Running the site on your own machine
+
+From the repository root:
+
+```sh
+uv run --locked --extra cpu uvicorn --factory web_game.app:app_from_env --app-dir src
+```
+
+Then open http://localhost:8000. The server reads the files in the repository directly, so
+a change to the page shows after a browser refresh; a change to the Python code or the
+settings needs a restart (Ctrl+C, then the same command).
