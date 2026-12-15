@@ -301,3 +301,10 @@ def test_static_files_have_their_content_type(
     response = client.get(path)
     assert response.status_code == 200
     assert response.headers["content-type"].split(";")[0] == content_type
+
+
+def test_info_popup_states_the_question_bound_as_an_average(client: TestClient) -> None:
+    # The bound log2(16) = 4 is on the expected number of questions: a lucky game can find
+    # the animal in fewer, as the page's own "Actual" column can show.
+    page = client.get("/").text
+    assert "So 16 animals need <b>at least 4 questions</b> on average, plus a guess." in page

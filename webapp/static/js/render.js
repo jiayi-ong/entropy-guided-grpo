@@ -243,10 +243,11 @@ export function renderDetails(game, result, playerTime) {
 
 let toastTimer = null;
 
-/** A short message at the bottom of a phone screen (hidden by CSS on wide screens). */
-export function showToast(text) {
+/** A short message at the bottom of the screen: on phones always, on wide screens if warn. */
+export function showToast(text, warn) {
   const toast = document.getElementById("toast");
   toast.textContent = text;
+  toast.classList.toggle("warn", warn);
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {

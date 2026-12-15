@@ -58,9 +58,15 @@ function playHash(opponentId, gameId) {
   return `#/play/${encodeURIComponent(opponentId)}/${encodeURIComponent(gameId)}`;
 }
 
-/** Go to a route; if the hash is already there, run the route again. */
-function go(hash) {
-  if (location.hash === hash) route();
+/**
+ * Go to a route; if the hash is already there, run the route again. With replace, the
+ * current history entry is replaced, so Back skips it (a finished game, a redirect).
+ */
+function go(hash, replace = false) {
+  if (replace) {
+    history.replaceState(null, "", hash);
+    route();
+  } else if (location.hash === hash) route();
   else location.hash = hash;
 }
 
@@ -94,7 +100,7 @@ function showLanding() {
   render.showView("landing");
 }
 
-async function startGame(opponentId) {
+async function startGame(opponentId, replace = false) {
   const start = document.getElementById("start");
   start.disabled = true;
   try {
@@ -103,7 +109,7 @@ async function startGame(opponentId) {
     saveSession(session);
     current = { game, state: null, session };
     closeDialogs();
-    go(playHash(opponentId, game.game_id));
+    go(playHash(opponentId, game.game_id), replace);
   } catch (error) {
     fail(error);
   } finally {
@@ -114,7 +120,8 @@ async function startGame(opponentId) {
 function playAgain() {
   const opponentId = current ? current.game.opponent.id : document.getElementById("opponent").value;
   clearSession();
-  startGame(opponentId);
+  // Replace the finished game's entry, so Back does not reopen it.
+  startGame(opponentId, true);
 }
 
 // ---------- Game ----------
@@ -122,6 +129,13 @@ function playAgain() {
 /** Fetch a game and replay the saved moves; the session starts fresh for a different game. */
 async function loadGame(opponentId, gameId) {
   let session = loadSession();
+  const other = session && (session.game_id !== gameId || session.opponent !== opponentId);
+  if (other && session.moves.length > 0) {
+    // An older history entry (Back after "Play again"): stay on the game that has moves.
+    opponentId = session.opponent;
+    gameId = session.game_id;
+    history.replaceState(null, "", playHash(opponentId, gameId));
+  }
   if (!session || session.game_id !== gameId || session.opponent !== opponentId) {
     session = newSession(opponentId, gameId);
     saveSession(session);
@@ -178,7 +192,8 @@ async function sendMove(move) {
     } else if (move.ask !== undefined) {
       const answer = state.answers[state.answers.length - 1];
       const left = state.tracker ? ` — ${state.tracker.animals_left} animals left` : "";
-      render.showToast(`${answer[0].toUpperCase()}${answer.slice(1)}${left}`);
+      // Wide screens show answers on the pills, which keep the first answer of a repeat.
+      render.showToast(`${answer[0].toUpperCase()}${answer.slice(1)}${left}`, answer === "already asked");
     }
   } catch (error) {
     session.moves.pop();
@@ -223,12 +238,12 @@ async function showDetails() {
   if (!current?.state?.done) {
     const session = loadSession();
     if (!session) {
-      go("#/");
+      go("#/", true);
       return;
     }
     await loadGame(session.opponent, session.game_id);
     if (!current.state.done) {
-      go(playHash(session.opponent, session.game_id));
+      go(playHash(session.opponent, session.game_id), true);
       return;
     }
   }

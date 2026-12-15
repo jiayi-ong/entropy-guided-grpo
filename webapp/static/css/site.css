@@ -154,7 +154,12 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
 .flag { display: block; font-size: 10.5px; color: #c25e00; font-weight: 700; }
 
 /* ---------- Phone ---------- */
-.tabs, .toast { display: none; }
+.tabs { display: none; }
+.toast { display: none; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40;
+  background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+/* Wide screens show answers on the question pills; a repeat, which a pill cannot show, gets a toast. */
+.toast.warn { display: block; }
+.toast[hidden] { display: none; }
 @media (max-width: 767px) {
   .gamepage { grid-template-rows: auto auto minmax(0, 1fr); }
   .tracker { grid-template-columns: 1fr auto; grid-template-areas: "moves tools" "stats stats"; gap: 6px 12px;
@@ -184,8 +189,7 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
   .facts { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 30;
     border-radius: 16px 16px 0 0; padding: 12px 18px 18px; font-size: 14px; }
   .facts.to-left, .facts.to-right { left: 0; right: 0; }
-  .toast { display: block; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40;
-    background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+  .toast { display: block; }
   .toast[hidden] { display: none; }
   .details-view { padding: 10px; }
   .details { grid-template-columns: minmax(0, 1fr); }
