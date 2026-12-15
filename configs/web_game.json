@@ -1,0 +1,176 @@
+{
+  "pool": "webapp/data/dev_c16_pool.json",
+  "static_dir": "webapp/static",
+  "grey_out_ruled_out": true,
+  "ruled_out_clickable": true,
+  "show_timer": true,
+  "opponents": [
+    {
+      "id": "greedy",
+      "label": "Greedy algorithm",
+      "short_name": "the greedy algorithm",
+      "description": "Always asks the question that splits the remaining animals closest to half.",
+      "replay": "results/web-replays/greedy-dev-c16.json"
+    }
+  ],
+  "display_names": {
+    "frog (2)": "poison frog",
+    "cavy": "guinea pig"
+  },
+  "question_labels": [
+    {
+      "attribute": "hair",
+      "value": true,
+      "label": "Has hair or fur?",
+      "group": "body"
+    },
+    {
+      "attribute": "feathers",
+      "value": true,
+      "label": "Has feathers?",
+      "group": "body"
+    },
+    {
+      "attribute": "fins",
+      "value": true,
+      "label": "Has fins?",
+      "group": "body"
+    },
+    {
+      "attribute": "tail",
+      "value": true,
+      "label": "Has a tail?",
+      "group": "body"
+    },
+    {
+      "attribute": "toothed",
+      "value": true,
+      "label": "Has teeth?",
+      "group": "body"
+    },
+    {
+      "attribute": "backbone",
+      "value": true,
+      "label": "Has a backbone?",
+      "group": "body"
+    },
+    {
+      "attribute": "catsize",
+      "value": true,
+      "label": "Cat-sized or bigger?",
+      "group": "body"
+    },
+    {
+      "attribute": "eggs",
+      "value": true,
+      "label": "Lays eggs?",
+      "group": "life"
+    },
+    {
+      "attribute": "milk",
+      "value": true,
+      "label": "Feeds young milk?",
+      "group": "life"
+    },
+    {
+      "attribute": "airborne",
+      "value": true,
+      "label": "Can fly?",
+      "group": "life"
+    },
+    {
+      "attribute": "aquatic",
+      "value": true,
+      "label": "Lives in/near water?",
+      "group": "life"
+    },
+    {
+      "attribute": "breathes",
+      "value": true,
+      "label": "Breathes air?",
+      "group": "life"
+    },
+    {
+      "attribute": "predator",
+      "value": true,
+      "label": "Is a predator?",
+      "group": "life"
+    },
+    {
+      "attribute": "venomous",
+      "value": true,
+      "label": "Is venomous?",
+      "group": "life"
+    },
+    {
+      "attribute": "domestic",
+      "value": true,
+      "label": "Is domesticated?",
+      "group": "life"
+    },
+    {
+      "attribute": "legs",
+      "value": 0,
+      "label": "0",
+      "group": "legs"
+    },
+    {
+      "attribute": "legs",
+      "value": 2,
+      "label": "2",
+      "group": "legs"
+    },
+    {
+      "attribute": "legs",
+      "value": 4,
+      "label": "4",
+      "group": "legs"
+    },
+    {
+      "attribute": "legs",
+      "value": 5,
+      "label": "5",
+      "group": "legs"
+    },
+    {
+      "attribute": "legs",
+      "value": 6,
+      "label": "6",
+      "group": "legs"
+    },
+    {
+      "attribute": "legs",
+      "value": 8,
+      "label": "8",
+      "group": "legs"
+    }
+  ],
+  "fact_labels": {
+    "hair": "Hair or fur",
+    "feathers": "Feathers",
+    "eggs": "Lays eggs",
+    "milk": "Milk",
+    "airborne": "Flies",
+    "aquatic": "Water",
+    "predator": "Predator",
+    "toothed": "Teeth",
+    "backbone": "Backbone",
+    "breathes": "Breathes air",
+    "venomous": "Venomous",
+    "fins": "Fins",
+    "legs": "Legs",
+    "tail": "Tail",
+    "domestic": "Domesticated",
+    "catsize": "Cat-sized or bigger"
+  },
+  "surprising_facts": [
+    [
+      "crab",
+      "legs"
+    ],
+    [
+      "crab",
+      "breathes"
+    ]
+  ]
+}
