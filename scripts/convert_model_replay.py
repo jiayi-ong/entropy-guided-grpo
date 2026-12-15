@@ -9,11 +9,14 @@ The script re-plays every game through the environment, then compares the first 
 with E3's recorded numbers for the SFT model (web_game.make_replays.E3_SFT). The replay is
 written to --out only if they agree; otherwise it prints the differences and exits with 1.
 A different model has no recorded E3 numbers, so this check is for the SFT adapter only.
+
+`--accept-e3-differences "<reason>"` writes the replay even when the check fails. The
+check's result, each differing number and the reason go into the replay's provenance
+(`e3_check`), so the file itself says it does not reproduce E3 and why that was accepted.
 """
 
 import argparse
 import json
-import shutil
 import sys
 import tempfile
 import zipfile
@@ -33,6 +36,11 @@ def main() -> int:
     parser.add_argument("--zip", type=Path, required=True)
     parser.add_argument("--opponent-id", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--accept-e3-differences",
+        metavar="REASON",
+        help="Write the replay even if the E3 check fails; the reason is kept in its provenance.",
+    )
     args = parser.parse_args()
     pool = load_pool(POOL_PATH)
     with tempfile.TemporaryDirectory() as scratch:
@@ -51,11 +59,22 @@ def main() -> int:
         differences = e3_differences(replay, pool)
         if differences:
             print("E3 check failed (observed, E3's):", differences)
-            print(f"Nothing was written to {args.out}.")
-            return 1
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(draft, args.out)
-    print(f"E3 check passed. Wrote {args.out}.")
+            if args.accept_e3_differences is None:
+                print(f"Nothing was written to {args.out}.")
+                return 1
+            print("The differences are accepted:", args.accept_e3_differences)
+        record["provenance"]["e3_check"] = {
+            "passed": not differences,
+            "differences": {
+                key: {"observed": observed, "e3": e3} for key, (observed, e3) in differences.items()
+            },
+            "accepted_because": args.accept_e3_differences if differences else None,
+        }
+    write_json(args.out, record)
+    load_replay(args.out, pool)  # The written file must load as the server will load it.
+    print(
+        f"E3 check {'failed, differences accepted' if differences else 'passed'}. Wrote {args.out}."
+    )
     return 0
 
 

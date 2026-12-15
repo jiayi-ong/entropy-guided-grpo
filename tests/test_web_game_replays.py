@@ -206,6 +206,34 @@ def test_convert_script_refuses_a_replay_that_misses_e3(tmp_path: Path) -> None:
     assert not out.exists()
 
 
+def test_convert_script_writes_accepted_differences_into_the_provenance(tmp_path: Path) -> None:
+    log = tmp_path / "eval_turns.jsonl"
+    write_turn_log(log, load_replay(GREEDY, POOL))
+    zip_path = tmp_path / "run.zip"
+    with zipfile.ZipFile(zip_path, "w") as archive:
+        archive.write(log, "eval_turns.jsonl")
+        archive.writestr("provenance.json", json.dumps({"opponent": "test"}))
+    out = tmp_path / "out.json"
+    result = subprocess.run(
+        [sys.executable, "scripts/convert_model_replay.py", "--zip", str(zip_path),
+         "--opponent-id", "test-model", "--out", str(out),
+         "--accept-e3-differences", "A test of the override."],
+        capture_output=True,
+        text=True,
+    )  # fmt: skip
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "E3 check failed" in result.stdout and "accepted" in result.stdout
+    check = load_replay(out, POOL).provenance["e3_check"]
+    assert check["passed"] is False
+    assert check["accepted_because"] == "A test of the override."
+    expected = e3_differences(load_replay(GREEDY, POOL), POOL)
+    assert check["differences"] == {
+        key: {"observed": observed, "e3": e3} for key, (observed, e3) in expected.items()
+    }
+    # The rest of the provenance is the run's own.
+    assert load_replay(out, POOL).provenance["opponent"] == "test"
+
+
 def test_replay_record_refuses_a_missing_game() -> None:
     others = [game_id for game_id in POOL.games if game_id != CRAB_ID]
     with pytest.raises(ValueError, match=rf"missing \['{CRAB_ID}'\]"):

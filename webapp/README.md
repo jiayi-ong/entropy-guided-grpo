@@ -60,6 +60,12 @@ The notebook fetches the project's code from GitHub at the commit in its setup c
    mean M 8.73, 44 repeated questions in 13 games, 5 games of 20 moves). It must end with
    "E3 check passed". If it prints "E3 check failed", nothing is written: keep the zip and
    look at the differences before going further.
+
+   Run it on a T4, as E3 was. Another GPU type computes float16 slightly differently, which
+   can flip the model's choice where two questions are nearly tied, and then the check
+   fails. To publish such a run anyway, add `--accept-e3-differences "<reason>"`: the
+   replay's provenance then records the check's result, each differing number and the
+   reason. The SFT replay on the site was made this way (an A100 run; see its `e3_check`).
 8. **Add the opponent** to `configs/web_game.json` (section 3), commit the replay file and
    the config, and deploy (section 2).
 
