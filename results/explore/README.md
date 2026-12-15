@@ -216,6 +216,23 @@ start.
       - PODS (keep 4 of 8 games);
       - scoring the guess by its expected outcome;
       - the move cost c and the bonus weight λ.
+    - **E10 result** (`…051411Z`, [decision record](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/decision.md)):
+      all gates pass, and the five known values are reproduced. One of three predictions
+      passed.
+      - Losses concentrate in some games. Games that lost once in their first 4 plays hold a
+        win and a loss in their next 4 plays 47.5% of the time, against 20.5% overall.
+      - Training only on groups with a win and a loss gives ρ₈ = 0.50 (0.10 to 0.91, from
+        12 groups), at about 2× today's time per update (modelled).
+      - The guess's luck is not most of the signal: winners had mostly resolved every
+        candidate first. Scoring the guess by its expected outcome keeps the direction of
+        the signal in those groups (cosine 0.88), and it does not separate arms I and B.
+      - At the frozen λ, only PODS moves the arms apart (distinct share 0.13, against 0.002).
+      - **Found after the run:** 30 of the 40 losses at move 20 were wrong last guesses, not
+        games that ran out of moves, against an assumption of E10. With the exact end
+        reasons, both failed predictions still fail. The notebook does not print this. The
+        record folder's `post_run_check.py` computes it from E4 iteration 2's per-move log
+        (`sample_turns.jsonl` in `egrpo-shared/E4/20261209T074737Z-163ad0f-pilot.zip`,
+        checked by sha256).
     - E11 (T4, about 80 min) plays new training games at temperatures 1.0, 1.3 and 1.6. It
       measures the same levers in real gradients at learning rate 0.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
@@ -229,3 +246,4 @@ above re-opens them. E4 re-ran in this iteration (below).
 | E1 | [`E1-20261213T235542Z-2f433a1-pilot`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | of record | All gates pass at micro-batch 2: 11.49 GB reserved at the cap (0.735). `grpo.micro_batch` 4 → 2; `cost.seconds_per_update` 88 confirmed; model, revisions, checkpointing and `groups_per_update` confirmed. One computed prediction failed: the update without checkpointing runs out of memory (`1b2cd97`) |
 | E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight assert, a false alarm (above). Its group gradients were not saved. It did measure the check's cost: 688 s for 64 groups |
 | E4 | [`E4-20261214T025334Z-82bfe64-pilot`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | of record | All gates and invariant checks pass at micro-batch 2. Gradient check: ρ₈ 0.13 (−0.06 to 0.32), so the reading rule says "both". No value changes: `grpo.beta` and `grpo.learning_rate` confirmed (late KL 0.0030); `group_size`, `scale_rewards`, `loss_type` and `e4_siblings` stay with iteration 2's run, because this run's sibling samples are identical to it (`c7d9709`) |
+| E10 | [`E10-20261215T051411Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | diagnostic | No setting. All gates pass; 1 of 3 predictions passed (held-out selection, 0.475). Training only on groups with a win and a loss reaches ρ₈ 0.50 at about 2× the time per update (modelled), so it goes to E11 (`8ec6b5c`) |
