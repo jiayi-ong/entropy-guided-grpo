@@ -15,10 +15,14 @@ from parser.deterministic import QuestionIDParser
 from reward_design.rewards import FixtureReward
 from rl_pipeline.advantages import (
     alignment,
+    anchor_state_credit,
     clipped_surrogate_loss,
+    game_credit,
     group_advantages,
     informative_fraction,
     leave_one_out_advantages,
+    move_number_credit,
+    reward_to_go,
 )
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_training_policy
@@ -159,3 +163,44 @@ def test_numpy_loss_matches_trl(
         ref_logps=ref,
     )
     assert trl_loss == pytest.approx(reference, abs=1e-5)
+
+
+# Per-move credit (notebooks/explore/README.md, section 4, "Per-move credit").
+GROUP = [np.array([-0.1, 1.0]), np.array([-0.1, -0.1, -0.2])]  # returns 0.9 and -0.4
+
+
+def test_reward_to_go() -> None:
+    assert np.allclose(reward_to_go(np.array([1.0, 2.0, 3.0])), [6.0, 5.0, 3.0])
+
+
+def test_game_credit_matches_group_advantages() -> None:
+    credit = game_credit(GROUP)
+    assert np.allclose(credit[0], [0.65, 0.65]) and np.allclose(credit[1], [-0.65] * 3)
+    assert np.allclose([c[0] for c in credit], group_advantages(np.array([0.9, -0.4]), 2, "none"))
+
+
+def test_move_number_credit_drops_games_that_ended() -> None:
+    # Move 3 was reached only by game 2, so its baseline is itself: advantage 0.
+    credit = move_number_credit(GROUP)
+    assert np.allclose(credit[0], [0.65, 0.65]) and np.allclose(credit[1], [-0.65, -0.65, 0.0])
+
+
+def test_anchor_state_credit_pools_repeats_and_zeroes_singletons() -> None:
+    # S0 is shared by both first moves; "A" is reached once; "B" repeats within game 2.
+    states = [["S0", "A"], ["S0", "B", "B"]]
+    credit = anchor_state_credit(GROUP, states, step_weight=1.0)
+    assert np.allclose(credit[0], [1.3, 0.65]) and np.allclose(credit[1], [-1.3, -0.7, -0.6])
+
+
+def test_anchor_state_credit_with_zero_step_weight_is_game_credit() -> None:
+    states = [["S0", "A"], ["S0", "B", "B"]]
+    pairs = zip(
+        anchor_state_credit(GROUP, states, step_weight=0.0), game_credit(GROUP), strict=True
+    )
+    for got, want in pairs:
+        assert np.allclose(got, want)
+
+
+def test_anchor_state_credit_needs_one_state_per_move() -> None:
+    with pytest.raises(AssertionError):
+        anchor_state_credit(GROUP, [["S0"], ["S0", "B", "B"]], step_weight=1.0)

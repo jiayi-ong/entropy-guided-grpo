@@ -1,18 +1,20 @@
 """One game's summed score gradient at a temperature (Eq. E11.1)."""
 
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import torch
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, set_seed
 from trl import GRPOConfig
 
-from contracts import GameSpec, RewardBreakdown, Trajectory
+from contracts import GameSpec, RewardBreakdown, Trajectory, Transition
 from rl_pipeline.advantages import group_advantages
 from rl_pipeline.config import RunConfig
-from rl_pipeline.gradients import GroupGradients, trajectory_gradient
+from rl_pipeline.gradients import GroupGradients, move_token_counts, trajectory_gradient
 from rl_pipeline.models import load_training_policy
 from rl_pipeline.train import (
     build_parser,
@@ -153,3 +155,68 @@ def test_per_game_gradients_reproduce_the_trainer(tmp_path: Path, assets: Path) 
         trainer_gradient = recorder.rows[k].double()
         assert trainer_gradient.norm() > 0, "A zero gradient would make the comparison empty."
         assert (trainer_gradient - expected).norm() / trainer_gradient.norm() < 1e-5
+
+
+# Per-token weights for per-move credit (notebooks/explore/README.md, section 4).
+
+
+def two_move_trace() -> Trajectory:
+    """The module's trace, with the two moves its mask holds ("Q0 EOS", then "G0 EOS")."""
+    move = Transition(1, "no", 4, 2, True, False, False, None, 2.0, 1.0, 1.0)
+    guess = Transition(2, "correct", 2, 2, False, True, True, "correct_guess", 1.0, 1.0, 0.0)
+    return replace(trace(), transitions=[move, guess])
+
+
+def manual_weighted_gradient(
+    model: torch.nn.Module, temperature: float, weights: np.ndarray
+) -> torch.Tensor:
+    """Autograd of sum_t w_t log softmax(logits / T)[x_t] over the action tokens."""
+    ids = torch.tensor([PROMPT + COMPLETION])
+    mask = torch.tensor([0] * len(PROMPT) + MASK)[1:].bool()
+    logits = model(input_ids=ids).logits[0, :-1].float()
+    chosen = (logits / temperature).log_softmax(-1).gather(-1, ids[0, 1:, None]).squeeze(-1)
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    loss = (chosen[mask] * torch.tensor(weights, dtype=torch.float32)).sum()
+    return torch.cat([g.flatten() for g in torch.autograd.grad(loss, trainable)])
+
+
+def test_move_token_counts_without_trailing_feedback() -> None:
+    # As after a guess or a token_limit stop: the last move is not followed by feedback.
+    trace_ = two_move_trace()
+    assert trace_.policy_mask[-1] == 1
+    assert move_token_counts(trace_) == [2, 2]
+
+
+def test_move_token_counts_must_match_the_moves() -> None:
+    trace_ = two_move_trace()
+    with pytest.raises(AssertionError):
+        move_token_counts(replace(trace_, transitions=trace_.transitions[:1]))
+
+
+def test_weighted_gradient_matches_autograd(assets: Path) -> None:
+    model, w = lora_model(assets), np.array([0.3, 0.3, -0.7, -0.7])
+    got, _ = trajectory_gradient(model, two_move_trace(), temperature=1.3, pad_token_id=0,
+                                 fp16_autocast=False, token_weights=w)  # fmt: skip
+    assert torch.allclose(got, manual_weighted_gradient(model, 1.3, w), rtol=1e-4, atol=1e-7)
+
+
+def test_uniform_weights_give_scaled_h(assets: Path) -> None:
+    model = lora_model(assets)
+    h, _ = trajectory_gradient(
+        model, two_move_trace(), temperature=1.0, pad_token_id=0, fp16_autocast=False
+    )
+    v, _ = trajectory_gradient(model, two_move_trace(), temperature=1.0, pad_token_id=0,
+                               fp16_autocast=False, token_weights=np.full(4, -0.4))  # fmt: skip
+    assert torch.allclose(v, -0.4 * h, rtol=1e-5, atol=1e-8)
+
+
+def test_zero_weights_give_zero_gradient(assets: Path) -> None:
+    v, logprobs = trajectory_gradient(lora_model(assets), two_move_trace(), temperature=1.0,
+                                      pad_token_id=0, fp16_autocast=False, token_weights=np.zeros(4))  # fmt: skip
+    assert torch.equal(v, torch.zeros_like(v)) and len(logprobs) == 4
+
+
+def test_token_weights_need_one_weight_per_action_token(assets: Path) -> None:
+    with pytest.raises(AssertionError):
+        trajectory_gradient(lora_model(assets), two_move_trace(), temperature=1.0, pad_token_id=0,
+                            fp16_autocast=False, token_weights=np.ones(3))  # fmt: skip

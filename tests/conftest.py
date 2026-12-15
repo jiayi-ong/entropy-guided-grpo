@@ -48,3 +48,28 @@ def zoo_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
     shutil.copy(project / "configs/datasets/uci_zoo.json", root / "configs/datasets/uci_zoo.json")
     build_data(DataProtocol(), root)
     return root
+
+
+@pytest.fixture(scope="session")
+def per_move_fixture() -> tuple[
+    dict[str, GameSpec], list[dict[str, Any]], dict[str, list[dict[str, Any]]]
+]:
+    """A real slice of E11's first run: 2 games x 8 samples at T = 1.0 and 1.3.
+
+    games.json names the source run and zip; E10 reads this folder in smoke mode.
+
+    Returns:
+        The games by id, the sample rows, and each rollout's turn rows in move order.
+    """
+    folder = Path(__file__).parent / "fixtures" / "e10_per_move_smoke"
+    fixture = json.loads((folder / "games.json").read_text(encoding="utf-8"))
+    games = {row["game_id"]: GameSpec(**row) for row in fixture["games"]}
+    samples = [
+        json.loads(line)
+        for line in (folder / "samples.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    turns: dict[str, list[dict[str, Any]]] = {}
+    for line in (folder / "sample_turns.jsonl").read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        turns.setdefault(row["rollout_id"], []).append(row)
+    return games, samples, turns

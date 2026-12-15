@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 
 from integration.artifacts import file_hash
-from integration.shared_store import detect_platform, export_zip, fetch_artifact, package_run
+from integration.shared_store import (
+    detect_platform,
+    export_zip,
+    extract_verified_zip,
+    fetch_artifact,
+    package_run,
+)
 
 
 def _run_folder(root: Path) -> Path:
@@ -140,3 +146,27 @@ def test_detect_platform(
     if variable:
         monkeypatch.setenv(variable, "1")
     assert detect_platform() == expected
+
+
+def _one_file_zip(root: Path) -> tuple[Path, str]:
+    folder = root / "run"
+    folder.mkdir()
+    (folder / "a.txt").write_text("a")
+    return package_run(folder)
+
+
+def test_extract_verified_zip_replaces_the_target(tmp_path: Path) -> None:
+    zip_path, sha = _one_file_zip(tmp_path)
+    target = tmp_path / "extracted"
+    target.mkdir()
+    (target / "old.txt").write_text("stale")
+    assert extract_verified_zip(zip_path, sha256=sha, target=target) == target
+    assert sorted(p.name for p in target.iterdir()) == ["a.txt"]
+
+
+def test_extract_verified_zip_rejects_a_wrong_hash(tmp_path: Path) -> None:
+    zip_path, _ = _one_file_zip(tmp_path)
+    target = tmp_path / "extracted"
+    with pytest.raises(ValueError):
+        extract_verified_zip(zip_path, sha256="0" * 64, target=target)
+    assert not target.exists()

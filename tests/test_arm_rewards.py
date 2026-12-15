@@ -1,10 +1,12 @@
 """The abstract's arm returns (T, B, I, U) and the S-arm shuffle (spec §5.1)."""
 
 import math
+from typing import Any
 
 import pytest
 
 from contracts import GameSpec, RewardBreakdown, Scalar, Trajectory, Transition
+from game_environment.replay import trajectory_from_turn_rows
 from reward_design.rewards import (
     ConstantReward,
     InformationReward,
@@ -160,3 +162,68 @@ def test_shuffle_is_uniform_not_a_derangement() -> None:
             for old, new in zip(original, shuffled, strict=True)
         )
     assert fixed / (4 * seeds) == pytest.approx(0.25, abs=0.03)
+
+
+# Per-move rewards (notebooks/explore/README.md, section 4, "Per-move credit").
+
+
+def test_move_rewards_win_after_a_repeat() -> None:
+    moves = [transition(8, 4, eligible=True), transition(4, 4, eligible=False),
+             transition(4, 4, eligible=False, done=True, success=True)]  # fmt: skip
+    trajectory, spec = Trajectory("g", "g", "r", transitions=moves), game(8)
+    assert SpeedReward(move_cost=C).move_rewards(trajectory, spec) == pytest.approx(
+        [-0.02, -0.02, 0.98]
+    )
+    info = InformationReward(move_cost=C, weight=LAMBDA, discount=DELTA)
+    assert info.move_rewards(trajectory, spec) == pytest.approx([-0.02 + 0.2 / 3, -0.02, 0.98])
+    assert SuccessReward().move_rewards(trajectory, spec) == [0.0, 0.0, 1.0]
+
+
+def test_move_rewards_discount_by_the_actual_move_number() -> None:
+    # A repeat at move 1 delays the question's bonus to move 2: lambda * delta^1 * 1 / 3.
+    moves = [transition(8, 8, eligible=False), transition(8, 4, eligible=True),
+             transition(4, 4, eligible=False, done=True, success=True)]  # fmt: skip
+    rewards = InformationReward(move_cost=C, weight=LAMBDA, discount=DELTA).move_rewards(
+        Trajectory("g", "g", "r", transitions=moves), game(8)
+    )
+    assert rewards[1] == pytest.approx(-0.02 + 0.2 * 0.95 / 3)
+
+
+@pytest.mark.parametrize("ending", ["wrong_guess", "move_limit", "token_limit"])
+def test_move_rewards_charge_losses_not_ended_by_a_guess(ending: str) -> None:
+    # Every loss costs 21 moves in total; the rest of the charge lands on the last move.
+    played = {"wrong_guess": 2, "move_limit": MAX_MOVES, "token_limit": 3}[ending]
+    moves = [transition(8, 8, eligible=False) for _ in range(played - 1)]
+    moves.append(transition(8, 8, eligible=False, done=ending != "token_limit"))
+    rewards = SpeedReward(move_cost=C).move_rewards(
+        Trajectory("g", "g", "r", transitions=moves), game(8)
+    )
+    assert rewards[:-1] == pytest.approx([-C] * (played - 1))
+    assert rewards[-1] == pytest.approx(-C - C * (MAX_MOVES + 1 - played))
+    assert sum(rewards) == pytest.approx(-C * (MAX_MOVES + 1))
+
+
+def test_move_rewards_sum_to_the_return_for_every_arm() -> None:
+    cases = [win_after([transition(8, 4, eligible=True), transition(4, 2, eligible=True)]),
+             [transition(8, 4, eligible=True), transition(4, 4, eligible=False, done=True)],
+             [transition(8, 8, eligible=False)] * MAX_MOVES]  # fmt: skip
+    scorers = [SuccessReward(), SpeedReward(move_cost=C),
+               InformationReward(move_cost=C, weight=LAMBDA, discount=DELTA),
+               InformationReward(move_cost=C, weight=LAMBDA, discount=1.0)]  # fmt: skip
+    for moves in cases:
+        trajectory, spec = Trajectory("g", "g", "r", transitions=moves), game(8)
+        for scorer in scorers:
+            total = scorer.score(trajectory, spec).total
+            assert abs(sum(scorer.move_rewards(trajectory, spec)) - total) <= 1e-12
+
+
+def test_move_rewards_reproduce_e11_returns(per_move_fixture: Any) -> None:
+    # E11's first run stored each sample's B and I returns; the per-move rewards must sum to them.
+    games, samples, turns = per_move_fixture
+    speed = SpeedReward(move_cost=0.01)
+    info = InformationReward(move_cost=0.01, weight=0.2, discount=0.95)
+    for row in samples:
+        trace = trajectory_from_turn_rows(turns[row["rollout_id"]])
+        game = games[row["game_id"]]
+        assert abs(sum(speed.move_rewards(trace, game)) - row["returns"]["B"]) <= 1e-9
+        assert abs(sum(info.move_rewards(trace, game)) - row["returns"]["I"]) <= 1e-9

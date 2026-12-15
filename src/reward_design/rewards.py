@@ -102,6 +102,17 @@ class SuccessReward(RewardCalculator):
             {"success": float(trajectory.success), "move_cost": 0.0, "information": 0.0}
         )
 
+    def move_rewards(self, trajectory: Trajectory, game: GameSpec) -> list[float]:
+        """Per-move rewards: +1 on the winning guess, 0 on every other move.
+
+        The per-move form of every arm sums to its complete-game return
+        (notebooks/explore/README.md, section 4, "Per-move credit").
+        """
+        rewards = [0.0] * len(trajectory.transitions)
+        if trajectory.success:
+            rewards[-1] = 1.0
+        return rewards
+
 
 class SpeedReward(RewardCalculator):
     """Arm B: R = 1[success] - c * M, with M the failure-penalized moves."""
@@ -119,6 +130,24 @@ class SpeedReward(RewardCalculator):
                 "information": 0.0,
             }
         )
+
+    def move_rewards(self, trajectory: Trajectory, game: GameSpec) -> list[float]:
+        """Per-move rewards: -c on every move, +1 on a winning guess.
+
+        A loss is charged max_moves + 1 moves in total, so its last move also carries the
+        moves it did not play: -c * (max_moves + 1 - m), with m the moves played. A game
+        stopped by the token limit is a loss too (`trajectory.success` is False), so it is
+        charged the same way. The sum equals `score().total`
+        (notebooks/explore/README.md, section 4, "Per-move credit").
+        """
+        played = len(trajectory.transitions)
+        assert played >= 1, "A game has at least one move."
+        rewards = [-self.move_cost] * played
+        if trajectory.success:
+            rewards[-1] += 1.0
+        else:
+            rewards[-1] -= self.move_cost * (game.max_moves + 1 - played)
+        return rewards
 
 
 class InformationReward(RewardCalculator):
@@ -160,6 +189,24 @@ class InformationReward(RewardCalculator):
         components = dict(self.speed.score(trajectory, game).components)
         components["information"] = self.weight * bonus / start_entropy
         return RewardBreakdown(components)
+
+    def move_rewards(self, trajectory: Trajectory, game: GameSpec) -> list[float]:
+        """Per-move rewards: arm B's, plus lambda * delta^(t-1) * dH_t / H0 on move t.
+
+        The bonus is paid on the move whose answer earned it; t is the actual move index,
+        as in `score`. The sum equals `score().total` (notebooks/explore/README.md,
+        section 4, "Per-move credit").
+        """
+        start_entropy = math.log2(len(game.candidates))
+        assert start_entropy >= 1, "A game needs at least two candidates."
+        rewards = self.speed.move_rewards(trajectory, game)
+        for index, move in enumerate(trajectory.transitions, start=1):
+            if move.information_eligible:
+                gained = move.entropy_before - move.entropy_after
+                rewards[index - 1] += (
+                    self.weight * self.discount ** (index - 1) * gained / start_entropy
+                )
+        return rewards
 
 
 class ConstantReward(RewardCalculator):

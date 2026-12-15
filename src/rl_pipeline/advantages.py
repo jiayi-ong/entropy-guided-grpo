@@ -7,10 +7,14 @@ E4 can study the signal outside the trainer, and the tests can check TRL against
 - Eq. E2.8: how strongly one update's advantages point toward a feature q;
 - Eq. E4.2 to E4.4: the clipped surrogate per token, three loss denominators, and the
   k3 KL estimate.
+The per-move credit functions at the end (reward-to-go, per-game, M1 and M2) are this
+project's extension, not TRL's: notebooks/explore/README.md, section 4, "Per-move credit".
 Arrays are shaped (number of completions,) for returns and advantages, and
 (number of completions, completion length) for per-token values. Completions are stored
 group by group: the first group_size rows are group 0, and so on.
 """
+
+from collections.abc import Hashable, Sequence
 
 import numpy as np
 
@@ -129,3 +133,89 @@ def clipped_surrogate_loss(
     if loss_type == "dr_grpo":
         return float(masked.sum() / (len(logps) * max_completion_length))
     raise ValueError(f"Unknown loss type {loss_type!r}; use grpo, bnpo or dr_grpo.")
+
+
+# Per-move credit (notebooks/explore/README.md, section 4, "Per-move credit").
+# A group is a sequence of games; each game is a 1-D array of its per-move rewards
+# r_1..r_m (m >= 1), in move order. Every function returns one array of per-move
+# advantages per game, with the game's length. None of them divides by a standard
+# deviation, as with E4's scale_rewards "none".
+
+
+def _check_group(group: Sequence[np.ndarray]) -> None:
+    assert len(group) >= 1, "A group needs at least one game."
+    for rewards in group:
+        assert rewards.ndim == 1 and len(rewards) >= 1, "Each game needs at least one move."
+        assert np.isfinite(rewards).all(), "Per-move rewards must be finite."
+
+
+def reward_to_go(rewards: np.ndarray) -> np.ndarray:
+    """R_t = sum of r_tau for tau >= t, undiscounted, so R_1 is the game's return."""
+    return np.cumsum(rewards[::-1])[::-1]
+
+
+def game_credit(group: Sequence[np.ndarray]) -> list[np.ndarray]:
+    """Today's per-game credit: A_i = R_i - mean_j R_j, the same on every move of game i.
+
+    R_i is game i's return, the sum of its per-move rewards. Its value equals
+    `group_advantages(returns, G, "none")`.
+    """
+    _check_group(group)
+    returns = np.array([rewards.sum() for rewards in group])
+    advantages = returns - returns.mean()
+    return [np.full(len(rewards), a) for rewards, a in zip(group, advantages, strict=True)]
+
+
+def move_number_credit(group: Sequence[np.ndarray]) -> list[np.ndarray]:
+    """M1: reward-to-go against a move-number baseline.
+
+    A_{i,t} = R_{i,t} - mean{R_{j,t} : j in the group, m_j >= t}. The mean includes game i,
+    as GRPO's group mean does; games that ended before move t are left out. A move that
+    only game i reached therefore gets 0.
+    """
+    _check_group(group)
+    to_go = [reward_to_go(rewards) for rewards in group]
+    credit = []
+    for own in to_go:
+        baseline = np.array(
+            [np.mean([other[t] for other in to_go if len(other) > t]) for t in range(len(own))]
+        )
+        credit.append(own - baseline)
+    return credit
+
+
+def anchor_state_credit(
+    group: Sequence[np.ndarray], states: Sequence[Sequence[Hashable]], *, step_weight: float
+) -> list[np.ndarray]:
+    """M2: anchor states (GiGPO; Feng et al., 2025). A_{i,t} = A_i^game + omega * A_{i,t}^step.
+
+    A_{i,t}^step = R_{i,t} - mean{R_{j,s} : (j, s) a move of the group made from the same
+    state as (i, t)}. Moves from one state are pooled whether they are in sibling games or
+    repeat within one game (a question that rules nothing out leaves the state unchanged).
+    A state reached by only one move gives A^step = 0. Every game starts from the same
+    state, so a first move's step term equals its per-game advantage; GiGPO behaves the
+    same way, and this is kept.
+
+    Args:
+        group: Each game's per-move rewards.
+        states: states[i][t] is game i's state before move t (for this game, the set of
+            candidates still possible), one per move.
+        step_weight: omega, the weight of the step term; 0 gives per-game credit.
+
+    Returns:
+        One array of per-move advantages per game.
+    """
+    _check_group(group)
+    assert len(states) == len(group), "One state list per game."
+    for rewards, game_states in zip(group, states, strict=True):
+        assert len(game_states) == len(rewards), "One state per move."
+    to_go = [reward_to_go(rewards) for rewards in group]
+    pools: dict[Hashable, list[float]] = {}
+    for own, game_states in zip(to_go, states, strict=True):
+        for value, state in zip(own, game_states, strict=True):
+            pools.setdefault(state, []).append(float(value))
+    credit = []
+    for own, game_states, per_game in zip(to_go, states, game_credit(group), strict=True):
+        step = own - np.array([np.mean(pools[state]) for state in game_states])
+        credit.append(per_game + step_weight * step)
+    return credit

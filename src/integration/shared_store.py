@@ -101,10 +101,30 @@ def fetch_artifact(
         cache_dir.mkdir(parents=True, exist_ok=True)
         zip_path = cache_dir / file_name
         gdown.download(id=drive_file_id, output=str(zip_path), quiet=False)
+    return extract_verified_zip(zip_path, sha256=sha256, target=cache_dir / name)
+
+
+def extract_verified_zip(zip_path: Path, *, sha256: str, target: Path) -> Path:
+    """Check a zip's sha256, then replace a folder with exactly the zip's contents.
+
+    Used by `fetch_artifact`, and directly for a zip that is not a registered artifact,
+    such as an earlier run's zip that a notebook reads (E10 reads E11's first run).
+
+    Args:
+        zip_path: The zip to open.
+        sha256: The recorded hash of the zip.
+        target: The folder to extract into; an existing folder is deleted first.
+
+    Returns:
+        target, holding exactly the zip's contents.
+
+    Raises:
+        ValueError: If the zip's sha256 differs from the recorded one. target is then
+            left untouched.
+    """
     found = file_hash(zip_path)
     if found != sha256:
-        raise ValueError(f"{name}: sha256 {found} does not match the recorded {sha256}.")
-    target = cache_dir / name
+        raise ValueError(f"{zip_path.name}: sha256 {found} does not match the recorded {sha256}.")
     if target.exists():
         shutil.rmtree(target)
     with zipfile.ZipFile(zip_path) as archive:

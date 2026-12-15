@@ -185,6 +185,58 @@ The values in `shared.json` (learning rate 2e-5, β = 0.04, clip ε = 0.2, G = 4
 scaling, `grpo` loss) are starting values. E4 decides the group size, the scaling, the loss
 type, β and the learning rate.
 
+### Per-move credit (screened in iteration 3, not yet used in training)
+
+Today one advantage covers every move of a game. Iteration 3 found almost no learning signal
+at the hint start, and arms I and B making nearly the same update. The literature's most
+consistent advice for multi-turn agents is to give each move its own credit
+(`docs/findings-2026-12-14-literature-review-no-learning.md`, Step 2). The second runs of E10
+and E11 screen two ways of doing so before any trainer change. The code is in
+`reward_design.rewards` (`move_rewards`), `rl_pipeline.advantages` (the credit functions),
+`game_environment.replay` and `rl_pipeline.gradients` (per-token weights).
+
+**Per-move rewards.** Each arm's return is split over the moves, so that the moves add up to
+the return exactly. Game i plays moves t = 1 … m; a loss is charged max_moves + 1 = 21 moves.
+
+| Arm | Reward on move t | Sum over moves |
+|---|---|---|
+| T | +1 on a winning guess, else 0 | 1[win] |
+| B | −c on every move; +1 on a winning guess; on a loss's last move, also −c·(21 − m) | 1[win] − c·M |
+| I | B's, plus λ·δ^(t−1)·ΔH_t/H0 | arm I's return |
+| U | as I with δ = 1 | arm U's return |
+| S | B's, plus the group's per-move information payments of arm I, dealt at random over the group's information-eligible moves | B plus a shuffled bonus (defined, not implemented: S is not screened) |
+
+t is the actual move number, as in arm I's return, and ΔH_t is the bits the move's answer
+ruled out (0 for anything but a new, valid question). So the bonus is paid on the move that
+earned it.
+
+**Per-move credit.** With reward-to-go $R_{i,t} = \sum_{\tau \ge t} r_{i,\tau}$ (no discount),
+groups of G, and no division by the standard deviation (E4's `scale_rewards` "none"):
+- **per-game** (today's): $A_{i,t} = R_{i,1} - \text{mean}_j R_{j,1}$ on every move;
+- **M1, a move-number baseline:** $A_{i,t} = R_{i,t} - \text{mean}\{R_{j,t} : m_j \ge t\}$, the
+  mean over the group's games still playing at move t, game i included. A move only game i
+  reached gets 0;
+- **M2, anchor states** (GiGPO; Feng et al., 2025): $A_{i,t} = A_i + \omega\,(R_{i,t} - \text{mean}\{R_{j,s}\})$
+  over the group's moves (j, s) made from the same *state*, the set of candidates still
+  possible before the move, with ω = 1. Moves from one state are pooled whether they are in
+  sibling games or repeat within one game, so a question that rules nothing out is compared
+  with the move after it. A state reached once gets no step term. Every game starts from the
+  same state, so a first move gets twice its per-game advantage, as in GiGPO.
+
+A third method, an exact state-value baseline, waits until both fall short.
+
+**The bar** (E11's second run, per temperature, on all groups). A method passes if:
+- for arm I and for arm B, ρ₈(method) − ρ₈(per-game) on the same games has a paired 95%
+  interval above 0;
+- the same-batch distinct share between arms I and B under the method is at least 0.01.
+
+**If a method passes** (decided with the user, 2026-12-15): every arm (T, B, I, U, S) trains
+with per-move credit, so the arms still differ only in their reward, and one arm is added,
+**I-game**: arm I's return with today's per-game credit. I against I-game asks whether paying
+the information per move matters. H1 and H2 (section 6) are unchanged. Trainer code
+(per-token advantages in `GameGRPOTrainer`), E4's audit and the main-run re-runs follow only
+then.
+
 ## 5. The reward arms T, B, I, U and S
 
 An *arm* is one reward design. All arms share everything else (section 5.3), so a
@@ -301,6 +353,7 @@ needed it.
 | Is the cached rollout driver fast and exact in fp16 on a GPU? | Every rollout of every arm goes through it. | E7 |
 | How much do training seeds disagree, and can the planned matrix detect the effect? | The main claim compares arms over seeds. | E8 |
 | Why do two independent updates barely agree, and which cheap change would raise the signal? (iteration 3) | E4 measured ρ₈ = 0.13 at the hint start, and the learning curve was flat. | E10 (from saved data), E11 (in real gradients) |
+| Would credit per move raise the signal and separate arms I and B? (iteration 3, second runs) | No cheap lever passed E11's first screen, and arms I and B made the same update. | E10 (from E11's per-move logs), E11 (in real gradients) |
 
 ## 9. What each notebook decides
 
@@ -314,16 +367,17 @@ needed it.
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
 | `E8_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
-| `E10_signal_screen_cpu` | CPU | ~5 min | E4 (it reads E4's saved samples and gradients) | no key: a diagnostic screen of the learning signal (which games carry it, the guess's luck, filtering, PODS, the expected-outcome return, c and λ) |
-| `E11_signal_screen_gpu` | GPU (Colab) | ~80 min | E10 (it reads nothing from it) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0 |
+| `E10_signal_screen_cpu` | CPU | ~5 min | E4 (it reads E4's saved samples and gradients); its second run also reads E11's first run | no key: a diagnostic screen of the learning signal (which games carry it, the guess's luck, filtering, PODS, the expected-outcome return, c and λ); second run: per-move credit at the advantage level, and how often states recur |
+| `E11_signal_screen_gpu` | GPU (Colab) | ~80 min; the second run ~3 h | E10 (the first run read nothing from it; the second takes its methods and predictions from E10's second run) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0; second run: per-move credit against the bar |
 
 **Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
 plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
 needs E4. E6 needs E5, or runs in parallel with provisional settings. E8 needs E4 (it uses
 E4's update settings) and runs alongside E5 and E6; finish it before the main runs fix how
 many seeds each arm gets. E10 and E11 are diagnostic screens: they run after E4's gradient
-check, E10 first (minutes on a CPU), then E11. They change no setting; each record names the
-next step and the notebook that owns it. One later read is optional: E7's coverage section uses E4's
+check, E10 first (minutes on a CPU), then E11. Their second runs, the per-move credit screen,
+go in the order E11's first run, E10's second run, E11's second run. They change no setting;
+each record names the next step and the notebook that owns it. One later read is optional: E7's coverage section uses E4's
 sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
 undecided value stops in its "required values" cell and names the notebook to run first
 (see the `pending` map in `shared.json`). When a later notebook finds a problem that needs
@@ -565,6 +619,7 @@ flowchart LR
     E4 -. "G" .-> E2
     E4 -. "saved samples,<br/>gradient check" .-> E10
     E10 -.-> E11
+    E11 -. "first run's per-move logs" .-> E10
     E11 -. "levers that pass" .-> T["Team decision"]
 ```
 

@@ -249,6 +249,22 @@ start.
       - Nothing but PODS moves arms I and B apart (distinct share below 0.01 elsewhere).
       - E10's assumptions on training games at T = 1: assumption 1 holds, and assumption 2 is
         broken (80% of last-move losses were wrong guesses). Eq. E10.3 is exact.
+    - **Planned: per-move credit** (added 2026-12-15). Today one advantage covers every move
+      of a game. The literature's most consistent advice for multi-turn agents is to give
+      each move its own credit (`docs/findings-2026-12-14-literature-review-no-learning.md`,
+      Step 2). Second runs of both notebooks screen two ways of doing so
+      (`notebooks/explore/README.md`, section 4, "Per-move credit"): M1, a move-number
+      baseline, and M2, anchor states (GiGPO). Neither decides a setting.
+      - E10's second run (CPU, minutes) reads E11's first-run per-move log. It counts how
+        often states recur within a group (M2 needs repeats), and compares the credits at
+        the advantage level. Its record sets which methods E11 runs, and E11's new
+        predictions.
+      - E11's second run (T4, about 3 hours) plays new samples at T = 1.0 and 1.3 and
+        measures the methods in real gradients against **the bar**. A method passes if, on
+        all groups, it raises ρ₈ over per-game credit for both arms I and B (a paired 95%
+        interval above 0), and the distinct share between I and B reaches 0.01.
+      - If a method passes, every arm trains with it, and one arm is added: I-game, arm I's
+        return with today's per-game credit. H1 and H2 are unchanged.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
   iteration.
 
