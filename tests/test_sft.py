@@ -72,6 +72,21 @@ def test_logits_to_keep_matches_full_logits(assets: Path) -> None:
     assert torch.allclose(kept, full, atol=1e-6)
 
 
+def test_temperature_scales_the_logits(assets: Path) -> None:
+    model = tiny(assets).eval()
+    data = batch(SEQ_A, SEQ_C)
+    ids, mask = data["input_ids"], data["loss_mask"]
+    with torch.no_grad():
+        assert torch.equal(
+            action_token_logprobs(model, data, temperature=1.0), action_token_logprobs(model, data)
+        )
+        tempered = action_token_logprobs(model, data, temperature=2.0)
+        logits = model(input_ids=ids, attention_mask=data["attention_mask"]).logits
+        full = (logits[:, :-1].float() / 2.0).log_softmax(-1)
+        full = full.gather(-1, ids[:, 1:].unsqueeze(-1)).squeeze(-1) * mask[:, 1:]
+    assert torch.allclose(tempered, full, atol=1e-6)
+
+
 def test_first_action_position_is_the_earliest_over_rows() -> None:
     """Position j predicts token j + 1, so SEQ_B's first action token (index 2) gives 1."""
     assert first_action_position(batch(SEQ_A, SEQ_B, SEQ_C)["loss_mask"]) == 1

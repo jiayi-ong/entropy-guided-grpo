@@ -1,11 +1,15 @@
-# Exploratory notebooks E1–E8
+# Exploratory notebooks E1–E8, E10 and E11
 
 These eight notebooks run before the main GRPO runs. Each one answers one question whose
 answer sets part of the main-run design or configuration. Each runs in 1–1.5 hours or less
 on a free Colab or Kaggle T4 (E2 runs on any CPU), writes its raw rows and a decision
 record, and proposes values for `configs/explore/shared.json`.
 
-This README holds the context all eight share: the project, the game, how play is measured,
+Two diagnostic notebooks, E10 and E11, were added in iteration 3. They decide no key. E4's
+gradient check found that at the hint start two independent updates agree only about 13%;
+E10 and E11 screen cheap ways to raise that signal.
+
+This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
 exists. The second half is the practical guide: run order, run length, running a notebook,
 sharing results and recording a decision.
@@ -296,6 +300,7 @@ needed it.
 | How many updates per run? | The largest cost lever of the main matrix. | E6 |
 | Is the cached rollout driver fast and exact in fp16 on a GPU? | Every rollout of every arm goes through it. | E7 |
 | How much do training seeds disagree, and can the planned matrix detect the effect? | The main claim compares arms over seeds. | E8 |
+| Why do two independent updates barely agree, and which cheap change would raise the signal? (iteration 3) | E4 measured ρ₈ = 0.13 at the hint start, and the learning curve was flat. | E10 (from saved data), E11 (in real gradients) |
 
 ## 9. What each notebook decides
 
@@ -309,12 +314,16 @@ needed it.
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
 | `E8_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
+| `E10_signal_screen_cpu` | CPU | ~5 min | E4 (it reads E4's saved samples and gradients) | no key: a diagnostic screen of the learning signal (which games carry it, the guess's luck, filtering, PODS, the expected-outcome return, c and λ) |
+| `E11_signal_screen_gpu` | GPU (Colab) | ~80 min | E10 (it reads nothing from it) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0 |
 
 **Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
 plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
 needs E4. E6 needs E5, or runs in parallel with provisional settings. E8 needs E4 (it uses
 E4's update settings) and runs alongside E5 and E6; finish it before the main runs fix how
-many seeds each arm gets. One later read is optional: E7's coverage section uses E4's
+many seeds each arm gets. E10 and E11 are diagnostic screens: they run after E4's gradient
+check, E10 first (minutes on a CPU), then E11. They change no setting; each record names the
+next step and the notebook that owns it. One later read is optional: E7's coverage section uses E4's
 sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
 undecided value stops in its "required values" cell and names the notebook to run first
 (see the `pending` map in `shared.json`). When a later notebook finds a problem that needs
@@ -323,7 +332,8 @@ says which notebooks must run again.
 
 **Numbering.** A question-preference (DPO) notebook was retired on 2026-12-13, and the
 seed-variance notebook took its number, E8. Run records and notebooks made before that date
-call the seed-variance notebook E9 and the retired DPO notebook E8.
+call the seed-variance notebook E9 and the retired DPO notebook E8. The name E9 is
+therefore not reused: the two signal screens added on 2026-12-14 are E10 and E11.
 
 ## 10. How every notebook is built
 
@@ -353,7 +363,7 @@ functions. A notebook holds only the steps of the method it studies.
 
 **Data use.** Train games supply demonstrations, reward sampling and RL updates. Dev games
 supply evaluations and probe states. The test split and the reserved profiles are never
-used in E1–E8.
+used in E1–E8, E10 or E11.
 
 **Separate seeds** (`seeds` in `shared.json`) for each source of randomness: controller
 players, policy sampling (the same seed for a given seed index in every arm), the S-arm
@@ -524,6 +534,9 @@ register one:
    key it changed (old → new).
 5. Commit everything together, with the run folder name in the commit message.
 
+**Diagnostic runs** (E10, E11) decide no key. Skip step 3, give the run the status
+*diagnostic* in step 4, and name the next step and the notebook that owns it in the record.
+
 ## When a notebook finds a problem: the decision tree
 
 The notebooks settle the main-run settings one block at a time, each with the earlier
@@ -550,32 +563,39 @@ flowchart LR
     E8 -- "seeds, arms" --> M
     E4 -. "G, β" .-> E1
     E4 -. "G" .-> E2
+    E4 -. "saved samples,<br/>gradient check" .-> E10
+    E10 -.-> E11
+    E11 -. "levers that pass" .-> T["Team decision"]
 ```
 
 Settings also pass on indirectly (E5, E6 and E8 also use E1's and E3's settings), so the
-table below is the full list. The two dashed arrows are loops:
+table below is the full list. The two dashed arrows into E1 and E2 are loops:
 - a new group size G or β changes E1's memory and cost;
 - a new G changes the within-group spread that sets E2's move cost.
+
+The dashed path from E4 through E10 and E11 is diagnostic. Those two screens change no
+setting; what they find goes to a team decision, which names the owner of any change.
 
 ### Who decides each setting, and whose results depend on it
 
 | Setting (`shared.json`) | Decided by | Results that depend on it |
 |---|---|---|
-| `environment.show_remaining`, `model.max_completion_length`, `model.max_context_tokens` | a design decision (`docs/decision-2026-12-08-candidate-hint.md`) | E1, E3–E8 |
+| `environment.show_remaining`, `model.max_completion_length`, `model.max_context_tokens` | a design decision (`docs/decision-2026-12-08-candidate-hint.md`) | E1, E3–E8, E10, E11 |
 | `data.*` (candidate count, move limit, games) | the data decisions; E3 may switch to 32 candidates | all |
-| `model.name`, `model.revision`, `model.gradient_checkpointing` | E1 (E3 may switch the model) | E3–E8 |
+| `model.name`, `model.revision`, `model.gradient_checkpointing` | E1 (E3 may switch the model) | E3–E8, E10, E11 |
 | `grpo.micro_batch` | E1 | E3 (its fine-tuning steps), E4, E5, E6, E8 |
-| `grpo.groups_per_update` | E1 | E4–E8 |
+| `grpo.groups_per_update` | E1 | E4–E8, E10, E11 (their ρ is for an update of that many groups) |
 | `cost.seconds_per_update` | E1 | E5 (budget gate), E6 and E8 (their time budgets) |
-| `reward.move_cost`, `reward.information_weight`, `reward.information_discount` | E2; E5 freezes them | E4, E5, E6, E8 |
-| `sft.start` and E3's artifacts (adapter, probe states, held-out demonstrations) | E3 | E4–E8 |
-| `grpo.group_size` | E4 | E1, E2, E5–E8 |
-| `grpo.scale_rewards`, `grpo.loss_type` | E4 | E5, E6, E8 |
+| `reward.move_cost`, `reward.information_weight`, `reward.information_discount` | E2; E5 freezes them | E4, E5, E6, E8, E10, E11 |
+| `sft.start` and E3's artifacts (adapter, probe states, held-out demonstrations) | E3 | E4–E8, E10, E11 |
+| `grpo.group_size` | E4 | E1, E2, E5–E8, E10, E11 |
+| `grpo.scale_rewards`, `grpo.loss_type` | E4 | E5, E6, E8, E10, E11 |
+| `grpo.temperature` | E4 (until iteration 3 an initial design value, never tested) | E1 (game length sets memory and time), E5, E6, E8, E11 |
 | `grpo.beta` | E4 | E1 (the reference pass), E5, E6, E8 |
 | `grpo.learning_rate` | E4 | E5, E6, E8. E1 reads it, but its memory and time do not depend on it |
 | `eval.dev_games`, `eval.decoding` | E5 freezes them | E5, E6, the main runs |
 | `grpo.updates_per_run` | E6 (first value from E1) | E5's budget gate, the main runs |
-| rollout driver (code, not in `shared.json`) | E7 | every notebook that plays games: E1, E3–E6, E8 |
+| rollout driver (code, not in `shared.json`) | E7 | every notebook that plays games: E1, E3–E6, E8, E11 |
 | `seeds.sampling`, `main.*` | E8 | the main runs |
 
 ### What to do when a notebook finds a problem

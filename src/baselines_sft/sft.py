@@ -56,7 +56,9 @@ def first_action_position(loss_mask: torch.Tensor) -> int | None:
     return int(positions[0]) if len(positions) else None
 
 
-def action_token_logprobs(model: Any, batch: dict[str, torch.Tensor]) -> torch.Tensor:
+def action_token_logprobs(
+    model: Any, batch: dict[str, torch.Tensor], *, temperature: float = 1.0
+) -> torch.Tensor:
     """Log-probability of each next token, kept only where that token is an action token.
 
     Position j holds log p(x_{j+1} | x_1..x_j) times loss_mask[j + 1]. Logits are needed
@@ -64,9 +66,18 @@ def action_token_logprobs(model: Any, batch: dict[str, torch.Tensor]) -> torch.T
     the long prompt; the kept logits use positions x vocabulary x 4 bytes in fp32
     (Eq. E1.2), which is what limits the SFT batch size on a T4.
 
+    Args:
+        model: A causal language model.
+        batch: The output of `action_batch`.
+        temperature: The sampling temperature T. The probabilities are those of
+            softmax(logits / T): the distribution the sampler draws from and stores
+            (`CachedTransformersPolicy`), and the one TRL trains at that temperature.
+            SFT uses the default, 1.0, which leaves the logits unchanged.
+
     Returns:
         A [batch, length - 1] tensor.
     """
+    assert temperature > 0, "The temperature must be positive."
     ids = batch["input_ids"]
     target_mask = batch["loss_mask"][:, 1:]
     out = torch.zeros(target_mask.shape, device=ids.device)
@@ -77,7 +88,7 @@ def action_token_logprobs(model: Any, batch: dict[str, torch.Tensor]) -> torch.T
     logits = model(
         input_ids=ids, attention_mask=batch["attention_mask"], logits_to_keep=keep
     ).logits
-    logprobs = logits[:, :-1].float().log_softmax(-1)
+    logprobs = (logits[:, :-1].float() / temperature).log_softmax(-1)
     chosen = logprobs.gather(-1, ids[:, start + 1 :].unsqueeze(-1)).squeeze(-1)
     out[:, start:] = chosen * target_mask[:, start:]
     return out

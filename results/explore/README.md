@@ -1,6 +1,6 @@
 # Exploratory runs: the iteration log
 
-This log records every pass through the exploratory notebooks (E1–E8): what opened each
+This log records every pass through the exploratory notebooks (E1–E8, E10, E11): what opened each
 pass, which runs it made, and which settings each run changed. Together with the
 `provenance` map in `configs/explore/shared.json`, it shows where every main-run setting
 came from. The rules are in
@@ -22,6 +22,8 @@ notebook, the start time (UTC) and the commit that ran it.
 - *crashed*: it stopped before writing a decision, but it informed one.
 - *not kept*: listed so that the number of runs made is complete. It has no folder here
   (no decision was written), and its files are only on Drive.
+- *diagnostic*: a run of E10 or E11. It decides no setting; its record names the next step
+  and the notebook that owns it.
 
 **How to trace a setting.**
 1. Find it in `provenance` (in `shared.json`, or in any later run's `config.json`). It names
@@ -204,6 +206,18 @@ start.
     the design (λ, the scaling or the start) before more GPU time.
   - If the learning rate changes: E4 first, with a new pre-registered rule (its current
     rule only halves it) and its KL check; then E5, E6 and E8.
+  - **Planned diagnostic runs, before that decision** (added 2026-12-14). Two new
+    notebooks screen cheap ways to raise the signal. Neither decides a setting.
+    - E10 (CPU, minutes) reads E4's saved data: iteration 2's sibling samples and this
+      iteration's gradient check. It screens:
+      - which games carry the signal;
+      - how much of it is the guess's luck;
+      - training only on groups with a win and a loss;
+      - PODS (keep 4 of 8 games);
+      - scoring the guess by its expected outcome;
+      - the move cost c and the bonus weight λ.
+    - E11 (T4, about 80 min) plays new training games at temperatures 1.0, 1.3 and 1.6. It
+      measures the same levers in real gradients at learning rate 0.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
   iteration.
 
