@@ -187,3 +187,26 @@ training games.
 - **The run's zip was checked.** The review's local copy of
   `egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip` has the sha256 this record names
   (`20158283…`).
+
+## Note added after the record (2026-12-15)
+E11's second run (`E11-20261215T203138Z-ac4acad-pilot`) played a new draw of samples of the same
+48 games, at T = 1.0 and 1.3. It changes how two points above should be read. The text above is
+unchanged.
+- **The near-zero signal at T = 1 belongs to this draw of samples, not to these games.** On the
+  same games, the second run gives ρ₈ = 0.125 (SE 0.100) on all groups, against 0.005 here. On
+  groups with a win and a loss it gives 0.513 (SE 0.212), against 0.055 here.
+  - Both differences are within the two runs' noise: +0.12 (−0.09 to +0.33) and +0.46 (−0.16 to
+    +1.08).
+  - At T = 1 the signal sits in about 17 groups from about 13 games. So ρ₈ there depends on which
+    few games happen to lose, and one draw is weak evidence.
+- **T = 1.3's gain over T = 1.0 did not replicate.**
+  - T = 1.3's own values do replicate: 0.071 and 0.171 in the second run, against 0.096 and 0.230
+    here.
+  - But within the second run, T = 1.3 is not above T = 1.0: −0.05 (−0.26 to +0.15) on all groups.
+  - What replicates is that T = 1.3 doubles the share of groups with a win and a loss (0.18 to
+    0.39 in the second run).
+- **So the evidence is weaker than the Interpretation states** for "a slightly hotter sampler is
+  the only change here that measurably raises the signal". The same holds for the Next step's
+  option "T = 1.3 with filtering". Pooled with E4 and the second run at T = 1.0, filtering gives
+  ρ₈ = 0.38 (0.13 to 0.62). That interval is still wide, so it is weak evidence for the value.
+- The numbers are in the second run's record and its `post_run_check.py` (check 4).

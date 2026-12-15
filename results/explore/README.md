@@ -155,8 +155,9 @@ that changed the direction are listed in their place.
 | 12-13/14 | 3 | [Findings: arm separation](../../docs/findings-2026-12-13-arm-separation.md) | — | At the hint start the bonus mostly repeats success and speed | informs the team decision |
 | 12-14 | 3 | [Literature review](../../docs/findings-2026-12-14-literature-review-no-learning.md) | — | Most consistent advice: give each move its own credit | led to the per-move screens |
 | 12-15 05:14 | 3 | [E10 `…051411Z-8ec6b5c`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | signal screen, saved data | Filtering to groups with a win and a loss looks promising; only PODS separates I and B | diagnostic |
-| 12-15 05:18 | 3 | [E11 `…051847Z-8ec6b5c`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | signal screen, real gradients | No lever reaches ρ₈ = 0.5; T = 1.3 with filtering is best (0.23) | diagnostic |
+| 12-15 05:18 | 3 | [E11 `…051847Z-8ec6b5c`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | signal screen, real gradients | No lever reaches ρ₈ = 0.5; T = 1.3 with filtering is best (0.23). Its edge over T = 1.0 did not replicate in the second run | diagnostic |
 | 12-15 20:11 | 3 | [E10 `…201144Z-906ab6b`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | per-move credit, saved data | Neither method separates I and B | diagnostic |
+| 12-15 20:31 | 3 | [E11 `…203138Z-ac4acad`](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/) | per-move credit, real gradients | Neither method raises ρ₈ or separates I and B; on the same games, T = 1.0's ρ₈ came out 0.125, not the first run's 0.005 | diagnostic |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -575,6 +576,10 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
   - at temperature 1, three of every four new questions asked with 2 candidates left cannot tell
     them apart. Each such move costs only 0.01, so it barely changes any advantage.
 - **Concluded:** no lever reaches the bar of ρ₈ = 0.5. The next step is a team decision.
+- **Read again after E11's second run (2026-12-15):** a new draw of samples of the same games
+  gave ρ₈ = 0.125 at temperature 1, not 0.005, while temperature 1.3 replicated. So the gain
+  of 1.3 over 1 is not shown. See the note at the end of the record, and E11's second run
+  below.
 - [Record](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/decision.md).
 
 ### Per-move credit: E10's second run
@@ -596,13 +601,56 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
   credit raises ρ₈. Its predictions are fixed in E10's record.
 - [Record](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/decision.md).
 
+### Per-move credit: E11's second run
+
+- **Why:** a diagnostic, and a re-run of E11 after a named change: the per-move credit screen
+  (`906ab6b`), with predictions from E10's second run (committed in `ac4acad`). It measures M1
+  and M2 in real gradients at learning rate 0, against a bar fixed before the run. A method
+  passes at a temperature if both hold:
+  - for arm I and for arm B, its ρ₈ gain over per-game credit has a 95% interval above 0;
+  - the distinct share of arms I and B is at least 0.01.
+
+  The run plays a new draw of samples of the first run's 48 games, at temperatures 1.0 and 1.3.
+- **Expected** (from E10's second run):
+  - distinct shares below 0.01 for both methods;
+  - at temperature 1.3, a gain for M2 and none for M1;
+  - no method passing the bar.
+- **Saw:**
+  - **neither method passes, at either temperature.** Every gain's interval contains 0, and
+    their upper ends are at most about 0.05. The gains are paired on the same samples, so this
+    is fairly firm evidence against a large gain, though from one draw of 48 games;
+  - the distinct shares are 0.0007 to 0.0017, as predicted;
+  - **per-move credit barely turns the update** (found after the run). Its cosine with the
+    per-game update on the same samples is 0.98 at temperature 1.0, and 0.94 for M1 at 1.3;
+  - on the same games as the first run, ρ₈ at temperature 1.0 is 0.125 (first run: 0.005), and
+    0.51 on groups with a win and a loss (first run: 0.055). The differences are within the two
+    runs' noise, so each single value is weak evidence. Temperature 1.3 replicates (0.07 and
+    0.17). Within this run, 1.3 is not above 1.0: −0.05 (−0.26 to +0.15), too wide to show or
+    rule out a gain.
+- **Concluded:**
+  - M1 and M2 neither raise the signal nor separate the arms. So the trainer change, the I-game
+    arm and their re-runs do not follow, and H1 and H2 keep per-game credit.
+  - The evidence on the gains is fairly firm, because they are paired on the same samples.
+    Any single ρ₈ at temperature 1.0 is weak evidence: there the signal sits in a few games.
+  - The first run's finding that temperature 1.3 raises the signal did not replicate.
+- **Set:** no setting.
+- **Files:** [record](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/decision.md);
+  Drive zip `egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip`, sha256 `616da220…`.
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
 
 **Open:**
-- **The learning signal.** The best measured option is temperature 1.3 with filtering
-  (ρ₈ = 0.23). The per-move screen is pending on E11's second run.
+- **The learning signal.** No measured lever reaches ρ₈ = 0.5.
+  - Per-move credit by M1 or M2 adds nothing (E11's second run).
+  - Filtering to groups with a win and a loss at temperature 1.0, pooled over E4 and E11's two
+    runs, gives ρ₈ = 0.38 (0.13 to 0.62). That is three draws, but the interval is still wide,
+    so it is weak evidence for the value.
+  - Temperature 1.3 doubles the share of groups with a win and a loss, but its gain in ρ₈ over
+    temperature 1.0 did not replicate.
+  - Screens of 48 games per temperature cannot rank levers whose ρ₈ differs by less than about
+    0.2 at temperature 1.0.
 - **The separation of arms I and B.** This now needs a design change. The candidates:
   - a larger λ;
   - the average-information bonus;
@@ -612,7 +660,8 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 **The team decision** chooses among:
 - a new learning-rate rule in E4;
 - more losses per game (a higher temperature or a harder start);
-- per-move credit, if E11's second run supports it;
+- per-move credit by method 3, the greedy controller's state values (M1 and M2 did not pass
+  the bar in E11's second run);
 - a review of the design (λ, the scaling, the start) before more GPU time.
 
 Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
@@ -628,10 +677,13 @@ Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
 3. **Iteration 3.** E4 measured why: an update of 8 groups is about 87% noise (ρ₈ = 0.13). Almost
    all the signal sits in the few groups with a loss, because all-won groups differ only by a
    move cost of 0.01 per move. E10 and E11 found that filtering and a slightly hotter sampler
-   help, but not enough (best ρ₈ = 0.23 against a bar of 0.5).
+   help, but not enough (best ρ₈ = 0.23 against a bar of 0.5). E11's second run then found
+   that the hotter sampler's gain does not replicate, and that ρ₈ at temperature 1 varies
+   widely between draws of samples (0.005 and 0.125 on the same games).
 
-**Hypothesis, not yet tested:** credit per move would put more weight on the moves that
-matter, such as questions asked with two candidates left.
+**Tested in iteration 3:** credit per move, as M1 or M2, does not raise the signal. It turns
+the update only 3% to 12% away from per-game credit (E11's second run). Method 3, a state-value
+baseline, is untested.
 
 ### 8.2 GPU memory
 
@@ -663,7 +715,8 @@ learn differently.
 | Question | Status | Evidence so far |
 |---|---|---|
 | Does any setting make the policy improve on held-out games? | Untested at the hint start beyond 2e-5 | Flat at 2e-5 (E4, E5, E6); 1e-4 moved questions before the hint (E5 it. 1) |
-| Does per-move credit raise ρ₈? | Partly tested | Pending E11's second run; E10 predicts a gain for M2 at T = 1.3 |
+| Does per-move credit raise ρ₈? | Tested for M1 and M2; method 3 untested | No: every gain's interval contains 0, with upper ends of at most about 0.05, at T = 1.0 and 1.3 (E11's second run) |
+| Does T = 1.3 raise ρ₈ over T = 1.0? | Unclear | Yes in E11's first run (0.10 against 0.005); no in its second, on the same games (0.07 against 0.125). Only the doubling of groups with a win and a loss replicates |
 | Can the design separate arms I and B at the hint start? | Partly tested | No: cosine 0.9992; no screened lever reaches a distinct share of 0.01 except PODS |
 | Would the average-information bonus be safe and separating? | Untested on the GPU | A CPU analysis gives it 10× arm I's share; needs E2's exploit checks |
 | Does a gain at temperature 1.3 carry over to evaluation at temperature 1? | Untested | E11's caveat |
@@ -730,6 +783,12 @@ learn differently.
 - **M:** failure-penalized moves: the moves of a win, or 21 for a loss. Lower is better.
 - **Micro-batch:** the number of games processed together in one forward and backward pass.
   Smaller uses less memory.
+- **Per-move credit:** giving each move its own advantage, from its *reward-to-go* (the rewards
+  from that move to the end of the game), instead of one advantage for the whole game
+  (*per-game credit*, today's rule). M1 compares a move with the group's games at the same move
+  number. M2 (anchor states) compares it with moves made from the same set of remaining
+  candidates. Method 3 would subtract the greedy controller's value of the state. M1 and M2
+  were screened in iteration 3 and not adopted; method 3 is untested.
 - **Pilot:** an exploratory run that sets the design. Never an effect estimate.
 - **PODS:** play 8 games per training game and keep the 4 most different.
 - **Probe EIG:** the expected information of the policy's next action, computed exactly from
@@ -792,6 +851,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E10 | [`E10-20261215T051411Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | diagnostic | No setting. Filtering reaches ρ₈ 0.50 at about 2× the time per update (modelled), so it goes to E11 (`8ec6b5c`) |
 | E11 | [`E11-20261215T051847Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | diagnostic | No setting. No lever passes the screen; the best is T = 1.3 with filtering, ρ₈ 0.23 at about 1.4× (modelled) (`8ec6b5c`) |
 | E10 | [`E10-20261215T201144Z-906ab6b-pilot`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | diagnostic | No setting. Neither M1 nor M2 separates arms I and B. Sets E11's second-run predictions (`906ab6b`; predictions committed in `ac4acad`) |
+| E11 | [`E11-20261215T203138Z-ac4acad-pilot`](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/) | diagnostic | No setting. Neither M1 nor M2 passes the bar at T = 1.0 or 1.3, so per-move credit is not adopted. On the same games, T = 1.0's ρ₈ differs from the first run's (`ac4acad`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.

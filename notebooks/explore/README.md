@@ -249,6 +249,15 @@ the information per move matters. H1 and H2 (section 6) are unchanged. Trainer c
 (per-token advantages in `GameGRPOTrainer`), E4's audit and the main-run re-runs follow only
 then.
 
+**The result** (E11's second run, `E11-20261215T203138Z-ac4acad-pilot`): neither method
+passed, at either temperature.
+- Every ρ₈ gain's interval contains 0, and their upper ends are at most about 0.05.
+- The distinct shares stay between 0.0007 and 0.0017.
+
+So the trainer change and the I-game arm do not follow, and every arm keeps per-game credit.
+Method 3 goes to iteration 3's team decision, with the other options
+([`results/explore/README.md`](../../results/explore/README.md), "Where iteration 3 stands").
+
 ## 5. The reward arms T, B, I, U and S
 
 An *arm* is one reward design. All arms share everything else (section 5.3), so a
