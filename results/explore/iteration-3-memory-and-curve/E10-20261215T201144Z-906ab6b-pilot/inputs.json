@@ -1,0 +1,44 @@
+{
+  "inputs": [
+    {
+      "input": "sibling samples",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e4_siblings/siblings.jsonl",
+      "source": "e4_siblings-20261209T074737Z-163ad0f-pilot.zip, read from the mounted Drive folder; zip sha256 matched shared.json",
+      "sha256": "7a08c56bd26dcfa3cca378c294f5d6fe5d9bc8247cb1e0a710cc9069b1fa8a78"
+    },
+    {
+      "input": "group-gradient Gram matrix",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/gradient_gram.json",
+      "source": "committed with E4-20261214T025334Z-82bfe64-pilot",
+      "sha256": "0ad755d3fecde612d05dd1d13f5978a8494b34f4825c597a648687739363b812"
+    },
+    {
+      "input": "group rows",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/gradient_groups.jsonl",
+      "source": "committed with E4-20261214T025334Z-82bfe64-pilot",
+      "sha256": "4020710ac8e40c6340c6f14d8e233605e498bae530689059024c206d05a33f69"
+    },
+    {
+      "input": "E11 samples",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/samples.jsonl",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "2985b92907df0908eb73afdd09590d203f4ee2098a9f17eae3921adfb64e73ae"
+    },
+    {
+      "input": "E11 turn log",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/sample_turns.jsonl",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "fd07dd95c6849ba4ba2964ba451ac630bc4838692f8c7c5695605e5669c107d2"
+    },
+    {
+      "input": "E11 game specs",
+      "path": "/content/entropy-guided-grpo/data/manifests/uci_zoo/games.jsonl",
+      "source": "rebuilt by build_data; manifests_sha256 matched shared.json",
+      "sha256": "e9a386c74e0f526ff0936867f683c13bb0879f42f30e907d314199302f90aa93"
+    }
+  ],
+  "outputs": {
+    "run folder": "/content/entropy-guided-grpo/runs/explore/E10/20261215T201144Z-906ab6b-pilot",
+    "zip export folder": "/content/drive/MyDrive/egrpo-shared/E10"
+  }
+}

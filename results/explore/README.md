@@ -265,6 +265,17 @@ start.
         interval above 0), and the distinct share between I and B reaches 0.01.
       - If a method passes, every arm trains with it, and one arm is added: I-game, arm I's
         return with today's per-game credit. H1 and H2 are unchanged.
+    - **E10 second-run result** (`…201144Z`, [decision record](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/decision.md)):
+      all gates pass, including the two new ones on all 768 samples, and the eight known values
+      are reproduced. One of three predictions passed.
+      - States recur often. 82% of moves after the first share their state with another move of
+        their group, and 98% with 2 candidates left. So E11 keeps M2.
+      - Neither method separates arms I and B at the advantage level. The distinct share at
+        T = 1.0 is 0.0017 per-game, 0.0060 under M1 and 0.0015 under M2, against the bar's 0.01.
+        An explanation that fits: every move's reward-to-go still carries the game's outcome,
+        and arm I's bonus is at most λ = 0.2 per game.
+      - So no method is expected to pass E11's bar. E11's second run then answers the signal
+        half: does per-move credit raise ρ₈? Its new predictions are in the record.
 - **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
   iteration.
 
@@ -277,4 +288,5 @@ above re-opens them. E4 re-ran in this iteration (below).
 | E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight assert, a false alarm (above). Its group gradients were not saved. It did measure the check's cost: 688 s for 64 groups |
 | E4 | [`E4-20261214T025334Z-82bfe64-pilot`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | of record | All gates and invariant checks pass at micro-batch 2. Gradient check: ρ₈ 0.13 (−0.06 to 0.32), so the reading rule says "both". No value changes: `grpo.beta` and `grpo.learning_rate` confirmed (late KL 0.0030); `group_size`, `scale_rewards`, `loss_type` and `e4_siblings` stay with iteration 2's run, because this run's sibling samples are identical to it (`c7d9709`) |
 | E10 | [`E10-20261215T051411Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | diagnostic | No setting. All gates pass; 1 of 3 predictions passed (held-out selection, 0.475). Training only on groups with a win and a loss reaches ρ₈ 0.50 at about 2× the time per update (modelled), so it goes to E11 (`8ec6b5c`) |
+| E10 | [`E10-20261215T201144Z-906ab6b-pilot`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | diagnostic | No setting. Second run, per-move credit on E11's first-run logs. All gates pass; 1 of 3 predictions passed. 82% of moves after the first share their state, so E11 keeps M2. Neither M1 nor M2 separates arms I and B at the advantage level (distinct share 0.006 and 0.0015, against 0.01). Sets E11's second-run predictions (`906ab6b`) |
 | E11 | [`E11-20261215T051847Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | diagnostic | No setting. Both gates pass; 3 of 5 predictions passed. No lever passes the screen: at T = 1, ρ₈ 0.005 (0.02 pooled with E4). The best measured option is T = 1.3 with filtering, ρ₈ 0.23 at about 1.4× (modelled). The next step goes to the team decision (`8ec6b5c`) |
