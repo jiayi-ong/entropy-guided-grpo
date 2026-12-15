@@ -107,7 +107,7 @@ runs from the repository root, in PowerShell or a terminal.
 7. **Create a budget.** In the console: Billing → Budgets & alerts → Create budget. Set the
    amount to USD 10, with alerts at 50%, 90% and 100%. An alert only emails you, often
    hours after the spending, and it stops nothing. The instance cap in the deploy command
-   (at most 2 instances) limits the computing time, but not the whole bill: Cloud Run also
+   (one instance at most) limits the computing time, but not the whole bill: Cloud Run also
    charges for each request and for the data it sends out. A script that downloads the
    page's pictures over and over could cost far more than USD 10 in a day. While the link
    is public, look at the Billing page once a day, and take the site down (section 4) if
@@ -128,7 +128,7 @@ runs from the repository root, in PowerShell or a terminal.
    yes. It takes a few minutes.
 
    ```sh
-   gcloud run deploy twenty-questions --source build/webapp --allow-unauthenticated --min-instances 0 --max-instances 2 --cpu 1 --memory 512Mi
+   gcloud run deploy twenty-questions --source build/webapp --allow-unauthenticated --min-instances 0 --max-instances 1 --cpu 1 --memory 512Mi
    ```
 
 3. **Check it.** Open the printed `https://…run.app` URL. Open `<URL>/api/opponents`
