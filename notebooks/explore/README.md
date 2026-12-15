@@ -1,6 +1,6 @@
 # Exploratory notebooks E1–E8, E10 and E11
 
-These eight notebooks run before the main GRPO runs. Each one answers one question whose
+These notebooks (E1 to E8) run before the main GRPO runs. Each one answers one question whose
 answer sets part of the main-run design or configuration. Each runs in 1–1.5 hours or less
 on a free Colab or Kaggle T4 (E2 runs on any CPU), writes its raw rows and a decision
 record, and proposes values for `configs/explore/shared.json`.
@@ -12,7 +12,7 @@ E10 and E11 screen cheap ways to raise that signal.
 This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
 exists. The second half is the practical guide: run order, run length, running a notebook,
-sharing results and recording a decision.
+sharing results, recording a decision, and adding an experiment.
 
 **Contents.** [The project](#1-the-project) ·
 [The game](#2-the-game) ·
@@ -27,7 +27,8 @@ sharing results and recording a decision.
 [Run length](#run-length) · [Running a notebook](#running-a-notebook) ·
 [The shared Drive folder](#the-shared-drive-folder) ·
 [Recording a decision](#recording-a-decision) ·
-[The decision tree](#when-a-notebook-finds-a-problem-the-decision-tree) · [Glossary](#glossary) ·
+[The decision tree](#when-a-notebook-finds-a-problem-the-decision-tree) ·
+[Adding an experiment](#adding-an-experiment) · [Glossary](#glossary) ·
 [References](#references)
 
 ## 1. The project
@@ -92,15 +93,26 @@ mode is out of scope here.
 games as chats. The prompt is built with the tokenizer's chat template and our own system
 message; it holds the rules, the question catalog and the candidate table. Each action ends
 with the end-of-turn token `<|im_end|>`, and the environment's feedback ("Environment: yes.
-Moves remaining: 19.") comes back as a user turn. The model never sees the target, the
-candidates still possible, or any entropy. The plain-text prompt used earlier made the
+Moves remaining: 19.") comes back as a user turn. The model never sees the target or any
+entropy.
+
+**The candidate hint** (since iteration 2, `environment.show_remaining`). Each feedback turn
+that does not end the game has one more line, which lists the candidates still possible in
+table order, for example "Still possible: G2 G5 G9 G11." The list follows from public
+information only: the table and the answers given so far. It takes over the bookkeeping that
+the model could not do without it (see the
+[hint decision](../../docs/decision-2026-12-08-candidate-hint.md)).
+
+The plain-text prompt used earlier made the
 untrained model write table rows instead of actions; with the chat format, 99–100% of its
 actions are valid (`docs/findings-2026-12-06-policy-context.md`).
 
-**Token limits.** `shared.json` sets 4 action tokens, 560 completion tokens and 1,640
-context tokens. `check_token_limits` measured the longest possible 16-candidate game at 546
-completion and 1,621 context tokens, so no game is cut short. 32 candidates would need a
-context of about 2,351 tokens. Training and evaluation play with
+**Token limits.** `shared.json` sets 4 action tokens, 1,360 completion tokens and 2,440
+context tokens. With the hint, `check_token_limits` measured the longest possible
+16-candidate game at 1,344 completion and 2,419 context tokens, so no game is cut short.
+Before the hint the limits were 560 and 1,640, against a longest game of 546 and 1,621. An
+estimate of about 2,351 context tokens for 32 candidates was made without the hint and has
+not been measured again. Training and evaluation play with
 `CachedTransformersPolicy`, which keeps each game's KV cache from move to move, so every
 token is read once.
 
@@ -442,6 +454,9 @@ kept when a run stops. What the budget does differs by notebook, and a comment a
 - **Only displayed,** as "min left": E3 and E7. Nothing stops on it; size these runs
   with their ⏱ keys.
 
+**Adding a notebook, or a new measured section to one,** follows the rules and the guidance in
+[Adding an experiment](#adding-an-experiment).
+
 ## Run length
 
 The times above are the defaults, sized to fit 1–1.5 hours. They are targets, not
@@ -569,11 +584,43 @@ register one:
 
 ## Recording a decision
 
-1. Fill in the four open sections of the decision-record cell and run it again.
+**How to write.** Write every record, and the central history, in simple and plain language
+that keeps the technical terms.
+- Say what was measured, then what it showed, then what it means.
+- Put one idea in each sentence, in full sentences. Do not use arrows in place of verbs or chains
+  of abbreviations.
+- Define each technical term (ρ₈, probe EIG, dr_grpo and so on) in plain words the first time it
+  appears.
+- Next to each interval, say in words how sure we are, for example "one seed, so weak
+  evidence".
+- Slightly longer text is fine when it reads more easily.
+
+**Steps.**
+1. Fill in the five open sections of the decision-record cell and run it again:
+   - **Why this run:** the question, what prompted the run now (the first pass, a re-run after
+     a named change, or a diagnostic), and the earlier run or document that led to it;
+   - **Interpretation**, **Alternative explanation**, **Decision** (or **Next step**) and
+     **Confidence and caveats**.
+
+   In the Decision section, also state:
+   - **every edit made in the notebook** before or during the run. Examples are a new
+     `TIME_BUDGET_MIN`, a larger game count, a learning-rate override, or an added analysis
+     cell. `config.json` records changed configuration keys, but not added cells or other code
+     edits;
+   - **what changed, if `environment.json` shows `git_dirty: true`.** The flag means a file
+     tracked by git changed in the cloned repository. It does not see edits made in the open
+     notebook. One known cause is the data rebuild, which rewrites
+     `data/processed/uci_zoo/profile_audit.json`;
+   - **any prediction, gate or rule changed or overridden after the data were seen,** with its
+     old and new form and the reason;
+   - **any value that differs between the record and `summary.json`.** For example, a gate
+     input set by hand after the gate ran (E3's `MASKS_INSPECTED`) shows in the record but not
+     in `summary.json`. Likewise, a proposed value that is not copied stays in `summary.json`'s
+     `decides`.
 2. Create the run's folder in the current iteration,
    `results/explore/iteration-<N>-<slug>/<run folder name>/`, and copy into it:
-   - `decision.md`, `summary.json`, `predictions.json`, `config.json`, `environment.json`
-     and `figures/`;
+   - `decision.md`, `summary.json`, `config.json`, `environment.json` and `figures/`. The
+     predictions are in `summary.json`; E1 also writes them to `predictions.json`;
    - the small raw files the record cites (under 256 KB each; for example E1's
      `memory.jsonl`, or E6's `trainer/metrics-0.jsonl`);
    - the executed notebook, saved as `notebook.ipynb` (Colab: File → Download → .ipynb).
@@ -583,13 +630,26 @@ register one:
 3. In `configs/explore/shared.json`, change the decided keys and remove them from
    `pending`. In `provenance`, point every key the run decided *or confirmed* to it:
    `"grpo.learning_rate": {"iteration": 2, "source": "<run folder name>"}`.
-4. Add the run to its iteration's section in
-   [`results/explore/README.md`](../../results/explore/README.md): its status, and every
-   key it changed (old → new).
-5. Commit everything together, with the run folder name in the commit message.
+4. Add the run to the central history,
+   [`results/explore/README.md`](../../results/explore/README.md):
+   - a row in the timeline;
+   - a block in its iteration's section, in the form given in that document's Appendix B. The
+     block names the run's Drive zip and the sha256 that the notebook's last cell printed;
+   - its row in the appendix table of settings: its status, and every key it changed, with the
+     old and the new value;
+   - if it set or confirmed a setting, the new value and its reason in the table of the current
+     design.
+5. **If the run changes how an earlier record should be read,** add a dated note at the end of
+   that earlier record, under "Note added after the record (YYYY-MM-DD)". An example is a later
+   run that reads an earlier result differently. Leave the earlier text unchanged.
+6. Commit everything together, with the run folder name in the commit message.
 
 **Diagnostic runs** (E10, E11) decide no key. Skip step 3, give the run the status
 *diagnostic* in step 4, and name the next step and the notebook that owns it in the record.
+
+**Runs that are not kept** get no folder. They still get a row in the central history's
+timeline, with the status *not kept*, a one-line result and the name of their Drive zip, so that
+the count of runs stays complete.
 
 ## When a notebook finds a problem: the decision tree
 
@@ -674,8 +734,9 @@ setting; what they find goes to a team decision, which names the owner of any ch
      owner's decision record, for example: "under `dr_grpo`, 2 × 16 micro-batches give the
      same update as 4 × 8, and a gradient test confirms it".
    - Notebooks that have not run yet simply run with the new value.
-7. **Close the iteration** when every re-run passes its gates. A new problem opens the next
-   iteration.
+7. **Close the iteration** when every re-run passes its gates. In the central history, end its
+   section with what the iteration found and why the direction changed. A new problem opens
+   the next iteration.
 
 ### Worked paths
 
@@ -701,16 +762,20 @@ problem or a design change. Three records keep the history traceable:
     changed.
   - Every run copies the whole config into its `config.json`, so each run records which
     earlier runs set the values it used.
-- **[`results/explore/README.md`](../../results/explore/README.md)** is the iteration log.
-  For each iteration it gives what opened it, what was carried over, every run with its
-  status, every setting changed (old → new), and what opened the next iteration.
+- **[`results/explore/README.md`](../../results/explore/README.md)** is the central history
+  of the exploratory runs. It is written for a researcher who audits the project. It holds:
+  - a timeline of every run, kept or not;
+  - the current design, with the source of each setting and the reason for it;
+  - for each iteration: why each run was made, what it showed, what it set, and why the
+    direction changed;
+  - an appendix with every setting each run changed, with the old and the new value.
 - **`results/explore/iteration-<N>-<slug>/<run folder name>/`** holds each run that informed
   a decision: its record, small files and executed notebook.
 
 To trace a value, for example the learning rate in a main run:
-1. Look up `grpo.learning_rate` in that run's `config.json` → `provenance`.
+1. Look up `grpo.learning_rate` in the `provenance` map of that run's `config.json`.
 2. Open the named run's `decision.md`.
-3. Read the log for the earlier history.
+3. Read the central history for the earlier history.
 
 **Is this a hyperparameter sweep?** Partly, but it differs from one in four ways:
 - **It is sequential.** Each notebook sets a few settings with the earlier ones held fixed,
@@ -723,8 +788,148 @@ To trace a value, for example the learning rate in a main run:
   headroom, signal or forecast stability.
   - No step may choose a setting by its effect on the comparison the main runs test
     (I − B, H1). That would tune the design on the result.
-- **Every iteration is a choice the researchers made.** The iteration log also records how
-  many configurations were tried, which the report should state.
+- **Every iteration is a choice the researchers made.** The central history (its timeline)
+  also records how many configurations were tried, which the report should state.
+
+## Adding an experiment
+
+This section applies to every experimental addition: a new notebook, and a new measured
+section in an existing notebook (as E4's gradient check was in iteration 3). It has two
+parts:
+- **the rules,** a fixed protocol that every addition follows;
+- **the guidance,** about what kind of experiment to add, and what to avoid.
+
+Steps marked *new notebook only* do not apply to a section added to an existing notebook.
+
+### The rules
+
+1. **Say what the addition builds on.** The question card names the notebooks, the past runs
+   and the findings reports that touch its question, and says in a sentence or two why they do
+   not already answer it. Look for past runs in the timeline and the open questions of the
+   central history, [`results/explore/README.md`](../../results/explore/README.md).
+2. **Declare what it decides and what it reads.**
+   - It decides either named keys of `shared.json`, or "no key" (a *diagnostic*).
+   - It lists every key, artifact and saved run it reads.
+   - Every key has one owner notebook. Deciding a key that another notebook owns needs a
+     written team decision first (guidance 3 below).
+3. **Update the maps in this README:**
+   - section 8 (the open questions);
+   - section 9 (what each notebook decides, and the run order);
+   - the dependency diagram and the table "Who decides each setting, and whose results depend
+     on it", in the [decision tree](#when-a-notebook-finds-a-problem-the-decision-tree);
+   - a new row of "Worked paths", if the addition creates a new case of re-runs.
+
+   Also add the notebook to the notebook table in section 2 of the central history.
+4. **Number and name it** (*new notebook only*). Use the next unused number. Numbers are never
+   reused: E9 is retired (see "Numbering" in section 9), so the next notebook is E12. Name the
+   file `E<n>_<short_question_in_snake_case>.ipynb`.
+5. **Use the shared layout** of [section 10](#10-how-every-notebook-is-built):
+   - copy the setup cell unchanged from an existing notebook;
+   - put every input path in one "Inputs and paths" cell, which prints the paths and saves them
+     to `inputs.json`. Copy its form from E10 or E11;
+   - copy the decision-record cell from an existing notebook, with its five open sections,
+     starting with "Why this run";
+   - end with the prediction check, the gates, the decision record and the export.
+6. **Pre-register.** The predictions, the gates and the decision rule are in the config cell,
+   and they are committed before the first pilot run. A diagnostic has a *reading rule*
+   instead of a decision rule: it says which result points to which next step. Any change made
+   after the data are seen is recorded, as [Recording a decision](#recording-a-decision) says.
+7. **Put shared logic in `src/`, with tests.** Reuse what exists rather than writing a
+   competing version. For example:
+   - `play_games` (`src/rl_pipeline/rollout.py`) plays games with the policy;
+   - `GameGRPOTrainer` (`src/rl_pipeline/trainer.py`) makes GRPO updates;
+   - `SuccessReward`, `SpeedReward`, `InformationReward` and `shuffle_information`
+     (`src/reward_design/rewards.py`) score the arms;
+   - `start_run` and `check_table` (`src/integration/runs.py`) start the run record and check
+     predictions and gates;
+   - `fetch_artifact` and `package_run` (`src/integration/shared_store.py`) read registered
+     artifacts and export the run.
+
+   The notebook holds only the steps of the method it studies.
+8. **Respect the data splits and the seeds.**
+   - Use train games for updates, and dev games for evaluation and probe states.
+   - Never use the test split or the reserved profiles.
+   - Take every seed from `seeds` in `shared.json`, one seed for each source of randomness.
+   - Conditions that are compared with each other share their seeds, their games and their
+     start.
+9. **Size the run.**
+   - A comment above `TIME_BUDGET_MIN` says what the budget does in this notebook (section 10,
+     "No checkpoint or resume").
+   - The keys that set the run time are marked ⏱, with a "Run length" table under the config
+     cell.
+   - The default run fits one T4 session, about 1 to 1.5 hours. Estimate it from the measured
+     unit costs in [Run length](#run-length).
+10. **Pass the smoke run** (*new notebook only*).
+    - The notebook runs from top to bottom with `EXPLORE_MODE=smoke` on a CPU, and writes
+      `summary.json`, `decision.md` and `environment.json`.
+    - `tests/test_explore_notebooks.py` finds the notebook by its `E*` file name, so no test
+      needs editing.
+    - If the notebook reads saved data, add small fixture files under `tests/fixtures/`, as was
+      done for E10.
+    - Run `RUN_NOTEBOOK_SMOKE=1 pytest tests/test_explore_notebooks.py` before the first pilot.
+11. **Commit before the first pilot.** Commit the notebook, its code in `src/` and its tests,
+    and set `GIT_REF` to that commit for the run. This commit is the pre-registration. There is
+    no separate review step.
+12. **Record every run** as [Recording a decision](#recording-a-decision) says, including the
+    entry in the central history.
+
+### The guidance
+
+1. **Extend before adding.** If the question is about a setting that an existing notebook owns,
+   add a section to that notebook, as E4's gradient check was added in iteration 3. Add a new
+   notebook only when the question is new, needs other hardware or other inputs, or would make
+   the owner notebook too long to follow.
+2. **Do not repeat past probes.**
+   - Before designing a measurement, check the central history (its timeline, its threads and
+     its open questions) and the findings reports in `docs/findings-*.md`.
+   - Reuse saved data before spending GPU time: the run zips on the shared Drive and the
+     registered artifacts.
+   - Screen on a CPU first, then on a GPU, as E10 and then E11 did.
+   - Measure something again only when a named condition has changed. A repeat after such a
+     change is a re-run of the owner notebook, not a new notebook.
+3. **Keep to the current design, and do not change it on your own.**
+   - The five arms (T, B, I, U, S) are as defined in
+     [section 5](#5-the-reward-arms-t-b-i-u-and-s). Their scorers are in
+     `src/reward_design/rewards.py`, and their values (c, λ, δ) are in `shared.json`.
+   - The same holds for the hypotheses H1 and H2 (section 6), for the frozen reward and
+     evaluation settings, and for the plan agreed on 2026-12-15 for per-move credit
+     ([section 4](#per-move-credit-screened-in-iteration-3-not-yet-used-in-training)).
+   - A notebook may *screen* a variant: it measures the variant and labels it a candidate, but
+     it decides nothing. Examples are E10's expected-outcome return, and the average-information
+     bonus in `docs/findings-2026-12-13-arm-separation.md`.
+   - Adopting a change to an arm, a frozen setting or a hypothesis needs a written team
+     decision first, in `docs/decision-YYYY-MM-DD-<topic>.md`, as the candidate hint had. The
+     [decision tree](#when-a-notebook-finds-a-problem-the-decision-tree) then says which
+     notebooks must run again.
+4. **Never choose a setting by its effect on the comparison the main runs test** (arm I against
+   arm B, H1). That would tune the design on the result. See "Is this a hyperparameter sweep?"
+   under [Iterations and where each setting came from](#iterations-and-where-each-setting-came-from).
+5. **Diagnose before optimizing.** When a problem appears, first find its cause with controlled
+   probes. Change one factor at a time, report sampled behaviour (at the training temperature)
+   and not only greedy play, and include a check that reproduces a number from saved logs.
+6. **Isolate the variable.** Conditions differ only in the factor the experiment studies. They
+   use the same start, the same games and the same seeds. Arms are compared after the same
+   number of updates (section 5.3).
+7. **Ask a question whose answer can change a decision.**
+   - Give predictions with numbers and intervals.
+   - Say which result would change the next step, and how.
+   - Name the other explanations that the design cannot rule out.
+   - Remember that a pilot sets the design. It is never an effect estimate, and it is never
+     evidence for or against H1 or H2.
+8. **Keep it lean.**
+   - Ask one question per notebook.
+   - Leave out side issues that do not change what the notebook measures or decides.
+   - Prefer a fixed process step to a new automated check. Do not add tests of notebook style;
+     the smoke run is the check.
+9. **Plan for the platform.**
+   - A GPU notebook must run on Colab without edits. It mounts the shared Drive folder, reads
+     artifacts through `fetch_artifact`, keeps scratch files on the VM's disk (never on Drive),
+     and exports its zip to `SHARED_DIR/E#`.
+   - A CPU notebook can run locally only if its inputs are reachable there. The registered
+     artifacts on Drive are not shared by link, so a notebook that reads one runs on Colab.
+10. **Weigh the cost against the main runs.** Exploratory GPU time comes from the same T4 hours
+    as the main runs. The main matrix of 12 runs of 150 updates takes about 44 of 60 T4-hours
+    (E1, iteration 1). Before planning more than one session, say what the answer is worth.
 
 ## Glossary
 

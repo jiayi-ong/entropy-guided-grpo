@@ -103,3 +103,30 @@ than about 10%, update cost.seconds_per_update. E5 reports the matrix time with 
 most 150). Re-run E1 if the model, the LoRA targets, the context limit (the 32-candidate variant needs about 2,351 tokens), G,
 groups_per_update or micro_batch change.
 
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E1's first pass, in iteration 1, with the initial design. E1 runs
+first because every other notebook depends on its answers: whether the 1.5B model can be trained
+on a free 15 GB T4 GPU, and how long one GRPO update takes. It was the third E1 attempt that day.
+The first (`E1-20261207T014446Z-a26d06a-pilot`) did not clear the GPU memory cache between
+stages. The second (`E1-20261207T021433Z-a26d06a-pilot`, 5 repeats) agreed with this run, and its
+out-of-memory result led to a correction of the memory accounting before this run (see the
+record's "Alternative explanation"). This run is the clean measurement that the settings came
+from.
+
+**Notes from the review.**
+- **The commit was renamed.** On 2026-12-07 the commit messages were rewritten, and `93f24be`
+  became `733c52d`. The code is identical; only the message changed. To re-run this measurement,
+  use `733c52d`. The full list of renamed commits is in `results/explore/sha-rewrite-2026-12-07.txt`.
+- **`git_dirty` is true, but the record does not mention it.** This flag means that a file
+  tracked by git had changed in the cloned repository on Colab. It does not cover edits made in
+  the open notebook. The executed notebook's code matches the notebook at the commit line for
+  line, so the change was outside the notebook. E2's record gives the likely cause: rebuilding
+  the game data rewrites one field of `data/processed/uci_zoo/profile_audit.json`. For this run
+  the cause cannot be confirmed, because the first E1 run of the same day already had the flag.
+  It is not recoverable.
+- **Where the large raw file is.** `demo_turns.jsonl` (1.2 MB) is only in the run's zip on the
+  shared Drive. The local export used by the review had it.

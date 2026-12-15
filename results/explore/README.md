@@ -1,292 +1,830 @@
-# Exploratory runs: the iteration log
+# The exploratory runs: a central history
 
-This log records every pass through the exploratory notebooks (E1–E8, E10, E11): what opened each
-pass, which runs it made, and which settings each run changed. Together with the
-`provenance` map in `configs/explore/shared.json`, it shows where every main-run setting
-came from. The rules are in
-[`notebooks/explore/README.md`](../../notebooks/explore/README.md#when-a-notebook-finds-a-problem-the-decision-tree)
-("When a notebook finds a problem").
+This document tells the full story of the exploratory runs: why each run was made, what it
+showed, why its settings were kept or changed, and why the direction changed between
+iterations. It is written for a researcher who wants to audit the project without having taken
+part in it. It is meant to be read on its own; every claim links to the run record or document
+that holds the details.
 
-**Where the runs are.** Each run that informed a decision has a folder
-`iteration-<N>-<slug>/<run folder name>/`. It holds:
-- its decision record, summary, predictions, config and environment;
-- its figures, and the small raw files its record cites;
-- the executed notebook (`notebook.ipynb`).
+Status as of **2026-12-15**: iteration 3 is open. No main run has started.
 
-The large raw rows stay in the run's zip on the shared Drive. The run folder name gives the
-notebook, the start time (UTC) and the commit that ran it.
+**Contents**
+1. [How to read this document](#1-how-to-read-this-document)
+2. [The project in one page](#2-the-project-in-one-page)
+3. [Timeline of every run](#3-timeline-of-every-run)
+4. [The current design, and where each setting came from](#4-the-current-design-and-where-each-setting-came-from)
+5. [Iteration 1: the initial design, before the candidate hint](#5-iteration-1-the-initial-design-before-the-candidate-hint)
+6. [Iteration 2: the candidate hint](#6-iteration-2-the-candidate-hint)
+7. [Iteration 3: memory at the cap, and the flat learning curve](#7-iteration-3-memory-at-the-cap-and-the-flat-learning-curve)
+8. [Threads that run across the iterations](#8-threads-that-run-across-the-iterations)
+9. [Open questions and hypotheses](#9-open-questions-and-hypotheses)
+10. [Re-running a past run](#10-re-running-a-past-run)
+11. [Glossary](#11-glossary)
+12. [Appendix A: settings changed by each run](#appendix-a-settings-changed-by-each-run)
+13. [Appendix B: how to add a run to this document](#appendix-b-how-to-add-a-run-to-this-document)
 
-**Status words.**
-- *of record*: its decision was applied, and still holds unless a later run replaced it.
-- *superseded*: a later run (named) replaced it.
-- *crashed*: it stopped before writing a decision, but it informed one.
-- *not kept*: listed so that the number of runs made is complete. It has no folder here
-  (no decision was written), and its files are only on Drive.
-- *diagnostic*: a run of E10 or E11. It decides no setting; its record names the next step
-  and the notebook that owns it.
+## 1. How to read this document
+
+**Where the details live.** Each run that informed a decision has its own folder,
+`iteration-<N>-<slug>/<run folder name>/`. A run folder name has the form
+`E#-<start time in UTC>-<commit>-pilot`. The folder holds:
+- `decision.md`, the decision record. It states what was observed, what it means, other
+  explanations, the decision, and how confident we are. Since 2026-12-15 every record ends with a
+  dated section, "Added in the records review", that says why the run was made and corrects or
+  completes the record where needed;
+- `summary.json` (predictions, gates and proposed values), `config.json` (every setting the
+  run used) and `environment.json` (commit, packages, GPU);
+- the figures and the small raw files the record cites;
+- the executed notebook, `notebook.ipynb`.
+
+The large raw files stay in each run's zip on the shared Drive folder, at
+`egrpo-shared/E#/<run folder name without the E# prefix>.zip`.
+
+**Words used for a run's status.**
+- *Of record:* its decision was applied, and still holds unless a later run replaced it.
+- *Superseded:* a later run, named in the text, replaced its decision.
+- *Crashed:* it stopped before writing its record, but its saved files informed a decision.
+- *Not kept:* it has no folder here, usually because no decision was written. It is listed so
+  that the count of runs is complete. Its files are in its Drive zip.
+- *Diagnostic:* a run of E10 or E11. It decides no setting. Its record names the next step.
+
+**How to read a result.** Every exploratory run is a *pilot*: one seed, short, and designed to
+set the design. Its numbers set the next step. They are **not** effect estimates, and none of
+them is evidence for or against the project's hypotheses (H1 and H2, below). In this document,
+"we saw" marks an observation, and "this suggests" or "a likely reason" marks an
+interpretation.
 
 **How to trace a setting.**
-1. Find it in `provenance` (in `shared.json`, or in any later run's `config.json`). It names
-   the iteration and the run.
-2. Read that run's `decision.md`.
-3. Read this log for the earlier history.
+1. Find the setting in the `provenance` map of `configs/explore/shared.json`, or in any later
+   run's `config.json`. It names the iteration and the run (or design document) that last set
+   or confirmed it.
+2. Read that run's entry in this document, then its `decision.md`.
+3. Settings missing from `provenance` are initial design values that no run has changed
+   (`notebooks/explore/README.md`, sections 4 and 7).
 
-Settings missing from `provenance` are initial design values (`notebooks/explore/README.md`,
-sections 4 and 7) that no run has changed.
+**The review behind this document.** The records were reviewed on 2026-12-15:
+[`docs/findings-2026-12-15-explore-records-review.md`](../../docs/findings-2026-12-15-explore-records-review.md).
+That report scores each folder and lists what could and could not be recovered.
 
-**Decisions kept outside `shared.json`.**
-- **Rollout driver: the cached driver** (`CachedTransformersPolicy`), from E7 in iteration 1
-  (`E7-20261207T225105Z-1dc9167-pilot`).
+## 2. The project in one page
 
-## Iteration 1: the initial design, before the candidate hint (2026-12-06 to 12-08)
+**The question.** Assistants often need to ask useful questions before they decide. The project
+studies this skill in a Twenty Questions game. A small language model (Qwen2.5-1.5B-Instruct)
+must find a hidden animal among 16 candidates within 20 moves. It does so by asking yes/no
+questions from a fixed list of 21, then naming one candidate (the *guess*). A correct guess
+wins, and a wrong guess loses. The model is trained with GRPO, a reinforcement-learning method
+that compares several plays of the same game with each other.
 
-**Opened by:** the first pass through the notebooks, with the initial design in
-`shared.json` (commit `d998540`).
+The research question asks whether a reward for reducing uncertainty early (an *information
+bonus*) makes the model deduce more efficiently on unseen games than a reward that already pays
+for winning quickly.
+
+**The five reward arms.** An *arm* is one reward design. The arms differ only in their reward.
+- **B, speed:** 1 for a win, minus a move cost c for every move. This is the reference.
+- **I, information:** B plus a bonus for the uncertainty each question removes, paid more for
+  early moves (weight λ = 0.2, discount δ = 0.95).
+- **U, undiscounted:** like I, but without the discount.
+- **S, shuffled:** like I, but the bonuses are shuffled among the games of a group. This is a
+  control: if S does as well as I, the gain comes from extra reward variation, not from
+  information.
+- **T, success only:** 1 for a win.
+
+**The hypotheses**, for the main runs, not the pilots:
+- **H1:** compared with B, the bonus (arm I) lowers the failure-penalized moves M (the moves
+  of a win, or 21 for a loss) by at least 10%, while the win rate falls by at most 2 points.
+- **H2:** the bonus also lowers the area under the learning curve, and the discounted bonus (I)
+  beats the undiscounted one (U).
+
+**What the exploratory notebooks are for.** Before the main runs, many settings are unknown:
+- whether the model fits a free T4 GPU, and what one update costs;
+- the move cost, and the warm start (the fine-tuned model RL begins from);
+- the reward scaling, and the run length.
+
+Several assumptions are also untested: that the reward has no exploit, that RL has room to
+improve, and that the rollout code is exact. Each notebook settles one question. It writes its
+predictions, its gates (pass/fail conditions) and its decision rule before it runs, saves its
+raw data, and ends with a decision record. The design, and why each notebook exists, are in
+[`notebooks/explore/README.md`](../../notebooks/explore/README.md).
+
+**The notebooks.**
+
+| Notebook | Question | Decides |
+|---|---|---|
+| E1 | Does the model fit a T4, and what does an update cost? | model, memory settings, time per update |
+| E2 | Do the five rewards score games correctly and resist exploits? What is c? | the move cost c |
+| E3 | Which warm start plays validly and still leaves room to improve? | the warm start |
+| E4 | Is one GRPO update correct? Which scaling, loss and group size? | update settings |
+| E5 | Does each arm move the policy as designed, without exploits? | freezes the rewards and evaluation |
+| E6 | How many updates should a main run have? | run length |
+| E7 | Is the cached rollout driver fast and exact? | the rollout driver (code) |
+| E8 | How much do seeds disagree, and how many does the main design need? | seeds per arm (not yet run) |
+| E10, E11 | Where is the learning signal, and what would raise it? | nothing (diagnostic) |
+
+## 3. Timeline of every run
+
+Times are UTC. "It." is the iteration. Runs that were not kept are in *italics*. Documents
+that changed the direction are listed in their place.
+
+| Date | It. | Run or document | Question in short | What it showed, in one line | Status |
+|---|---|---|---|---|---|
+| 12-07 01:44 | 1 | *E1 `…014446Z-a26d06a`* | fit and cost | Ran without clearing the memory cache between stages (reserved memory reached 97–99%); its out-of-memory gate failed; no decision written | not kept |
+| 12-07 02:14 | 1 | *E1 `…021433Z-a26d06a`* | fit and cost | Fit with checkpointing (66%). The update without checkpointing ran out of memory, against the memory formula's prediction, so the formula was corrected (`5b43cec`) | not kept |
+| 12-07 03:10 | 1 | [E1 `…031047Z-93f24be`](iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/) | fit and cost | 1.5B fits with checkpointing; about 88 s per update | of record |
+| 12-07 04:38 | 1 | [E3 `…043814Z-977af7b`](iteration-1-pre-hint/E3-20261207T043814Z-977af7b-pilot/) | warm start | Greedy SFT start chosen, but it ignores the answers and wins 6 of 64 | superseded by it. 2's E3 |
+| 12-07 13:43 | 1 | *E8 (DPO) `…134304Z-6fe3baf`* | can offline preferences teach question choice? | No: probe EIG fell by 0.031 | not kept; notebook retired |
+| 12-07 14:01 | 1 | *E2 `…140109Z-6fe3baf`* | reward checks, 400 games | Gates passed; same failed predictions as the next run | not kept |
+| 12-07 14:32 | 1 | [E2 `…143225Z-a3aefb5`](iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/) | reward checks, 2,000 games | Rewards correct and safe; c = 0.01 | of record |
+| 12-07 15:07 | 1 | *E4 `…150735Z-1885ccc`* | update audit | The start wins about 6% of sampled games; rules did not fit; log-prob gate failed | not kept |
+| 12-07 16:29 | 1 | [E4 `…162909Z-1471ce9`](iteration-1-pre-hint/E4-20261207T162909Z-1471ce9-pilot/) | update audit | Update correct; no scaling, dr_grpo; 80 updates changed nothing | superseded by it. 2's E4 |
+| 12-07 20:18 | 1 | [E5 `…201810Z-9811dad`](iteration-1-pre-hint/E5-20261207T201810Z-9811dad-pilot/) | arm pilot | Only arm I changed its questions; no arm played better | of record |
+| 12-07 22:51 | 1 | [E7 `…225105Z-1dc9167`](iteration-1-pre-hint/E7-20261207T225105Z-1dc9167-pilot/) | rollout driver | Cached driver 4× faster and exact within fp16 noise | of record |
+| 12-07 23:23 | 1 | [E6 `…232307Z-1dc9167`](iteration-1-pre-hint/E6-20261207T232307Z-1dc9167-pilot/) | run length | No learning curve in 146 updates | superseded by it. 2's E6 |
+| 12-08 22:29 | 1 | [E5 `…222936Z-1dc9167`](iteration-1-pre-hint/E5-20261208T222936Z-1dc9167-pilot/) | learning-rate probe at 1e-4 | Arm I's questions changed clearly; still no better play | superseded before it was applied |
+| 12-08 | 1→2 | [Decision: the candidate hint](../../docs/decision-2026-12-08-candidate-hint.md) | — | Show the model which candidates are still possible | opened iteration 2 |
+| 12-09 05:10 | 2 | *E1 `…051041Z-3440aa4`* | memory at new token limits | Fit, but its controller games had no hint; no decision | not kept |
+| 12-09 06:05 | 2 | [E3 `…060547Z-3440aa4`](iteration-2-candidate-hint/E3-20261209T060547Z-3440aa4-pilot/) | warm start with the hint | Wins 124 of 128; the weakness is now question choice | of record |
+| 12-09 07:47 | 2 | [E4 `…074737Z-163ad0f`](iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/) | update audit with the hint | Start wins 93%; 80% of groups all won; settings confirmed | of record |
+| 12-09 11:03 | 2 | [E5 `…110333Z-6bc671a`](iteration-2-candidate-hint/E5-20261209T110333Z-6bc671a-pilot/) | arm pilot with the hint | Gates pass, rewards frozen; no evidence the bonus steers questions | of record |
+| 12-13 17:01 | 2 | [E6 `…170153Z-6bc671a`](iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/) | run length with the hint | Out of memory at update 140; flat curve again | crashed |
+| 12-13 | 2 | [Findings: E6's out-of-memory crash](../../docs/findings-2026-12-13-e6-oom.md) | — | One very long game sets the memory of a whole update | led to the next E1 |
+| 12-13 22:09 | 2 | [E1 `…220954Z-c951065`](iteration-2-candidate-hint/E1-20261213T220954Z-c951065-pilot/) | worst-case update | At micro-batch 4 the worst case does not fit | of record |
+| 12-13 23:55 | 3 | [E1 `…235542Z-2f433a1`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | micro-batch 2 | Fits at 73.5% of the T4 | of record |
+| 12-13 | 3 | [Findings: the flat curve](../../docs/findings-2026-12-13-flat-curve.md) | — | E4, E5 and E6 did not learn; diagnose before changing a setting | led to E4's gradient check |
+| 12-14 02:00 | 3 | *E4 `…020006Z-f9b0c70`* | gradient check | Stopped at a false alarm in a weight check | not kept |
+| 12-14 02:53 | 3 | [E4 `…025334Z-82bfe64`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | gradient check | ρ₈ = 0.13: updates are mostly noise; arms I and B nearly identical | of record |
+| 12-13/14 | 3 | [Findings: arm separation](../../docs/findings-2026-12-13-arm-separation.md) | — | At the hint start the bonus mostly repeats success and speed | informs the team decision |
+| 12-14 | 3 | [Literature review](../../docs/findings-2026-12-14-literature-review-no-learning.md) | — | Most consistent advice: give each move its own credit | led to the per-move screens |
+| 12-15 05:14 | 3 | [E10 `…051411Z-8ec6b5c`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | signal screen, saved data | Filtering to groups with a win and a loss looks promising; only PODS separates I and B | diagnostic |
+| 12-15 05:18 | 3 | [E11 `…051847Z-8ec6b5c`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | signal screen, real gradients | No lever reaches ρ₈ = 0.5; T = 1.3 with filtering is best (0.23) | diagnostic |
+| 12-15 20:11 | 3 | [E10 `…201144Z-906ab6b`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | per-move credit, saved data | Neither method separates I and B | diagnostic |
+
+E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
+
+## 4. The current design, and where each setting came from
+
+This is the state of `configs/explore/shared.json` on 2026-12-15 (iteration 3). "Source" is the
+run or document that last set or confirmed the value.
+
+| Setting | Value | Source | Why this value |
+|---|---|---|---|
+| `environment.show_remaining` (the candidate hint) | true | [hint decision](../../docs/decision-2026-12-08-candidate-hint.md) (it. 2) | Without it the model ignored the answers and won only by chance. With it, wins depend on asking good questions |
+| `model.max_completion_length`, `model.max_context_tokens` | 1,360 and 2,440 tokens | hint decision (it. 2) | The hint adds a line after every move. The longest possible game needs 1,344 completion tokens |
+| `model.name`, `model.revision` | Qwen2.5-1.5B-Instruct, pinned | [E1 it. 3](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | The abstract's model fits a free T4 with checkpointing at micro-batch 2 |
+| `model.fallback_revision` | Qwen2.5-0.5B, pinned | E1 it. 3 | The fallback model; it does not solve the memory problem (E1 it. 2) |
+| `model.gradient_checkpointing` | true | E1 it. 3 | Without it the update runs out of memory |
+| `grpo.micro_batch` | 2 | E1 it. 3 | At 4 the worst-case update does not fit; at 2 it uses 73.5% of the T4 |
+| `grpo.groups_per_update` | 8 | E1 it. 3 | Affordable. The signal measurements (ρ₈) are for updates of this size |
+| `cost.seconds_per_update` | 88 | E1 it. 3 | The real trainer took 81.7 s per update in E6. Micro-batch 2 adds about 4 s, so about 86 s, within the 10% margin set in iteration 1. E1's own worksheet (101 to 104 s) is known to overstate the cost, because it times every micro-batch at the widest scripted game, so it was not copied. E4 later measured 82.5 s at micro-batch 2 |
+| `grpo.updates_per_run` | 150 (**pending on E6**) | [E1 it. 1](iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/) | A budget ceiling: 12 runs of 150 updates take 44 of 60 T4-hours. No learning curve supports it yet |
+| `reward.move_cost` (c) | 0.01 | set by [E2 it. 1](iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/), frozen by [E5 it. 2](iteration-2-candidate-hint/E5-20261209T110333Z-6bc671a-pilot/) | The smallest grid value at which the speed term varies more than the information term, so speed is never the weaker signal |
+| `reward.information_weight` (λ), `reward.information_discount` (δ) | 0.2 and 0.95 | abstract values, confirmed by E2, frozen by E5 it. 2 | No exploit was found. At the hint start, however, the bonus is a tiny share of arm I's update (section 8.3) |
+| `eval.dev_games`, `eval.decoding` | 200, greedy | set by [E5 it. 1](iteration-1-pre-hint/E5-20261207T201810Z-9811dad-pilot/), frozen by E5 it. 2 | All 200 dev games narrow the paired intervals about 1.8-fold over 64, for under 2 minutes per run |
+| `sft.start` and the SFT adapter, probe states, held-out demonstrations | greedy; files registered by sha256 | [E3 it. 2](iteration-2-candidate-hint/E3-20261209T060547Z-3440aa4-pilot/) | With the hint, the greedy-demonstration start plays validly and leaves 42% headroom |
+| `grpo.group_size` (G), `grpo.scale_rewards`, `grpo.loss_type` | 4, "none", "dr_grpo" | [E4 it. 2](iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/) | Under group scaling, groups whose games all end the same way carry 79% of arm I's advantage and cancel λ and c, so no scaling. G = 4 gives more informative groups per update than G = 8 |
+| `e4_siblings` artifact | registered by sha256 | E4 it. 2 | E4's saved sample games, reused by E7 and E10 |
+| `grpo.beta` (β), `grpo.learning_rate` | 0.04, 2e-5 | [E4 it. 3](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | The KL rule keeps them (late KL 0.0030). The rule can only lower the learning rate. These values have not been shown to produce learning |
+| `grpo.temperature` | 1.0 | initial design | E11 screened 1.3 and 1.6; neither is adopted |
+| `grpo.epsilon` (clip), `model.lora`, `seeds.*` | clip 0.2; LoRA rank 8 and α 16 on every linear projection; seed 0 for each source of randomness, and sampling seeds 0, 1 and 2 | initial design | Not changed by any run |
+| `data.*` | 16 candidates, 20 moves, UCI Zoo, named animals | data decisions (`docs/DATA_DECISIONS.md`) | Not changed by any run |
+| Rollout driver (code, not in `shared.json`) | the cached driver (`CachedTransformersPolicy`) | [E7 it. 1](iteration-1-pre-hint/E7-20261207T225105Z-1dc9167-pilot/) | 4× faster than the reference driver and exact within fp16 noise |
+
+**Where a file disagrees with the record, the record holds:**
+- E1's `summary.json` proposes 101 to 104 s per update; the records keep 88 s, with a reason;
+- E7's `summary.json` proposes the reference driver; the record keeps the cached driver, as a
+  stated departure from its rule;
+- E3's `summary.json` records the mask gate as failed, because the masks were inspected after
+  the gate ran.
+
+**Still pending:** `grpo.updates_per_run`, owned by E6, which re-runs only after the
+flat-curve decision below.
+
+**Open team decision (iteration 3):** how to give the updates more signal, and whether the
+design can separate arms I and B at all (sections 7 and 8).
+
+## 5. Iteration 1: the initial design, before the candidate hint
+
+**Dates:** 2026-12-06 to 2026-12-08. **Opened by:** the first pass through the notebooks with
+the initial design (`shared.json` at commit `d998540`).
+
+### E1: does the model fit, and what does an update cost?
+
+- **Why:** every other setting, and the run budget, depend on it.
+- **Expected:** the 1.5B model fits with gradient checkpointing and not without it, and playing
+  the games is under half of an update's time.
+- **Saw:**
+  - with checkpointing, the largest memory use is 10.25 GB, 66% of the T4; without it, the update
+    runs out of memory;
+  - one update costs about 88 s, three quarters of it training;
+  - fp16 log-probabilities differ from fp32 by 0.007 nats on average.
+- **Concluded:** keep the 1.5B model, with checkpointing, 4 games per micro-batch and 8 groups
+  per update. Confidence is high on memory and moderate on cost, because the timed games were
+  scripted games, not the model's own.
+- **Set:**
+  - `model.revision` and `model.fallback_revision`;
+  - `model.gradient_checkpointing` true;
+  - `grpo.micro_batch` 4 and `grpo.groups_per_update` 8;
+  - `cost.seconds_per_update` 88;
+  - `grpo.updates_per_run` 150. The worksheet allowed 205, which would leave no time for
+    evaluations or re-runs.
+- **Earlier attempts:** two earlier E1 runs that day were not kept. The first did not clear the
+  memory cache between stages. The second agreed with this run within 0.3% per update, and its
+  out-of-memory result led to a correction of E1's memory formula. The record says so.
+- [Record](iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/decision.md). The run's commit
+  was later renamed (section 10).
+
+### E3: which warm start?
+
+- **Why:** RL starts from a fine-tuned model (supervised fine-tuning, SFT, on scripted games).
+  E3 picks between greedy and random demonstrations, and checks that the start still leaves room
+  to improve.
+- **Expected:** the greedy start plays nearly as well as the greedy controller, leaving little
+  room (headroom under 10%).
+- **Saw:**
+  - **the start learned the format but not the task.** Both starts write 100% valid actions. But
+    the greedy start plays the same five moves in 63 of 64 games, "Q0 Q1 Q5 Q6, then guess G12",
+    whatever the answers;
+  - it wins 6 of 64, only when the target happens to sit in row 12;
+  - its headroom (0.74) is all in the win rate, not in shorter games.
+- **Concluded:** follow the rule and choose the greedy start, but note that it ignores the
+  answers. A later M gain would then mean "learned to use the answers", not "asked better
+  questions". One gate, a reference check of 0.028 against 0.01, was accepted as fp16 rounding
+  and stated as a deviation.
+- **Set:** `sft.start` "greedy"; the warm-start files.
+- **Superseded** by iteration 2's E3, under the hint.
+- [Record](iteration-1-pre-hint/E3-20261207T043814Z-977af7b-pilot/decision.md).
+
+### E2: are the rewards correct, and what is the move cost?
+
+- **Why:** a broken reward would break every comparison. E2 runs on a CPU with scripted
+  players, before GPU time.
+- **Saw:**
+  - **the reward code is correct.** All ten hand-checked cases match, and every win beats every
+    loss in arms T, B, I and U;
+  - the "starter" expected-information reward is unsafe: a stalling loss can beat a win. It is
+    not used;
+  - c = 0.01 is the smallest grid value at which speed varies more than information;
+  - I's bonus pushes toward better questions, but it also acts as extra speed pressure: I is
+    like B with c ≈ 0.016, plus a push toward better questions;
+  - U gave no signal of its own for these scripted players: in all 12,000 groups, U's advantages
+    equal B's exactly;
+  - S behaves as a control should.
+- **Predictions:** two of three failed. Both are explained in the record, as pooling across
+  player types and sampling noise.
+- **Set:** `reward.move_cost` 0.01. λ and δ were confirmed.
+- **An earlier run** with 400 games was not kept. It passed the same gates and failed the same
+  predictions.
+- [Record](iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/decision.md).
+
+### E4: is one GRPO update correct, and with which settings?
+
+- **Why:** every arm uses the same update, so an error there would be in every comparison.
+- **A first pilot was not kept.** It found that the start wins only about 6% of sampled games, so
+  most groups of 4 were all lost. The rules, written for a high win rate, did not fit, and its
+  log-prob gate failed.
+- **Rules rewritten before this run, after the first pilot's data** (commit `1471ce9`):
+  - the log-prob gate was changed from "largest gap at most 0.001" to "mean gap at most 0.01",
+    to match E1's fp16 check;
+  - the KL alarm was changed to use the mean of the last third of the updates.
+
+  The record says that the rules were rewritten. Since the review it also says which gates
+  were loosened.
+- **Saw:**
+  - **the update is correct:** all nine invariant checks pass;
+  - 79% of groups are all lost. Under per-group scaling, these groups would carry most of arm
+    I's update and cancel λ and c inside them, so no scaling is chosen;
+  - B has more informative groups per update at G = 4 than at G = 8;
+  - 80 updates at learning rate 2e-5 did not change the win rate (7.7% in the first half, 5.9%
+    in the second).
+- **Set:**
+  - `grpo.scale_rewards` "group" to "none", and `grpo.loss_type` "grpo" to "dr_grpo";
+  - G = 4, β = 0.04 and learning rate 2e-5, confirmed.
+- **Superseded** by iteration 2's E4.
+- [Record](iteration-1-pre-hint/E4-20261207T162909Z-1471ce9-pilot/decision.md).
+
+### E5: does each arm move the policy as designed?
+
+- **Why:** this is the last check before the main runs. Arms B, I and S train for 27 updates
+  each, from the same start.
+- **Saw:**
+  - only arm I changed which questions it asks: conditional probe EIG +0.0085 bits, against
+    +0.0007 for B and +0.0020 for S;
+  - no arm played better. Every game still had exactly 5 moves, so M measured only wins;
+  - the guess still ignored the answers;
+  - the exploit gate flagged arm I. The record judges this a false positive, because one dev
+    game in 64 flipped and the rule has no noise margin, and copies the values anyway. This is
+    stated openly.
+- **Set:** `eval.dev_games` 64 to 200. The reward settings were kept.
+- **The folder's name.** The record was first filed under `…223753Z`, the name of a later
+  notebook session that wrote it but made no export of its own. On 2026-12-15 the folder was
+  renamed to the run the record describes, `…201810Z`, and that run's files were added from its
+  export. The review recomputed the record's numbers from that run's raw files, and they match.
+- [Record](iteration-1-pre-hint/E5-20261207T201810Z-9811dad-pilot/decision.md).
+
+### E7: is the cached rollout driver fast and exact?
+
+- **Why:** every rollout of every arm goes through it.
+- **Saw:**
+  - it is 4.1× faster than the reference driver, and uses 58% of the T4's memory instead of 91%;
+  - log-probabilities agree within fp16 noise (largest difference 0.022 nats);
+  - one game of 32 took a different question at move 2. The two choices had probabilities 0.267
+    and 0.269, an almost exact tie that fp16 rounding flipped.
+- **Concluded:** keep the cached driver, and do not build prompt sharing. Both are stated
+  departures from the notebook's rule, with reasons: going back would be 1.8× slower and would
+  invalidate E1, E4 and E5. Confidence that the flip is a near tie is moderate, because the
+  margin was inferred, not measured.
+- **Set:** the rollout driver (code, not a `shared.json` key).
+- **Not re-run since.** Its exactness does not depend on the prompt, but its speed and memory were
+  measured on 5-move games without the hint.
+- [Record](iteration-1-pre-hint/E7-20261207T225105Z-1dc9167-pilot/decision.md).
+
+### E6: how long should a main run be?
+
+- **Why:** run length is the largest cost lever of the main runs.
+- **Saw:**
+  - **there was no learning curve.** Probe EIG closed 1.6% of the gap to its ceiling in 146
+    updates and moved up and down with no trend. The forecast gate failed;
+  - the policy changed which question it opens with, from Q0 to Q7, but its guesses stayed the
+    same in 198 of 200 games, and it won no more often.
+- **Concluded:** keep 150 as a budget ceiling, and do not start the main runs until some setting
+  makes play improve. The record lists the possible reasons, a learning rate too small or a
+  signal too weak for the guess, but cannot tell them apart.
+- **Set:** `grpo.updates_per_run` stays 150.
+- **Superseded** by iteration 2's E6.
+- [Record](iteration-1-pre-hint/E6-20261207T232307Z-1dc9167-pilot/decision.md).
+
+### E5 again: a learning-rate probe at 1e-4
+
+- **Why:** E6 found no curve at 2e-5, and E4's and E6's records suggested a larger learning
+  rate. This run repeats E5 with the learning rate set to 1e-4 in the notebook. It was a probe,
+  not a planned re-run.
+- **Saw:**
+  - arm I's question choice changed clearly within 13 updates (probe EIG, I minus B: +0.036 bits,
+    standard error 0.0055), and S did not move;
+  - no arm played better;
+  - arm I's KL to the start averaged 0.082 and peaked at 0.171, against 0.027 for B and S.
+- **Proposed:** learning rate 1e-4, provisionally, until a 150-update run showed that training
+  stays stable.
+- **Never applied.** The candidate hint replaced the warm start first, and iteration 2 ran at
+  2e-5.
+- [Record](iteration-1-pre-hint/E5-20261208T222936Z-1dc9167-pilot/decision.md).
+
+### The retired DPO notebook
+
+- **The run:** an early notebook asked whether offline preference training (DPO) on "a better
+  question against a worse one" could teach question choice more cheaply than GRPO.
+- **Saw:** probe EIG fell by 0.031, and dev moves rose by 1.0.
+- **Concluded:** DPO is not a useful secondary baseline.
+- **Status:** the notebook was retired on 2026-12-13 as out of scope. Its record survives in git
+  history (`git show 79583a4^:results/explore/E8/decision.md`).
+
+### What iteration 1 found, and why the direction changed
+
+- **The model asks questions but ignores the answers when it guesses.** It wins about as often
+  as a random guess, 1 in 16. In 106 sampled games with only one candidate left, it still won
+  only 11%.
+- **So the planned measurements could not work:**
+  - every dev game took exactly 5 moves, so M could not show a gain in efficiency;
+  - most groups of games were all lost, so GRPO had almost no signal;
+  - a win was luck, whatever the questions were, so B learned nothing about questions.
+- **A larger learning rate moved the questions, but not the play.**
+
+**The change: the candidate hint** ([decision, 2026-12-08](../../docs/decision-2026-12-08-candidate-hint.md)).
+After every move, the environment lists the candidates still possible.
+- **It is not cheating:** the list follows from public information only.
+- **What it does:** it takes over the bookkeeping the model could not do. Wins then depend on how
+  well the questions narrowed the list, which is what the research question is about.
+- **The price:** a narrower claim ("the model learns to choose questions when told which
+  candidates remain"), longer token limits, and a new pass through the notebooks.
+- **What was not carried over:** the provisional learning rate of 1e-4, and E6's re-run at that
+  rate.
+
+## 6. Iteration 2: the candidate hint
+
+**Dates:** 2026-12-08 to 2026-12-13. **Opened by:** the hint decision. Commit `1089a7c` turned the
+hint on, raised the token limits to 1,360 completion and 2,440 context tokens, and emptied the
+registry of warm-start files, so nothing could use the hint-free start.
+
+**Planned re-runs:** E3, E4 and E5, then E6, then E1 (because the token limits changed).
+**Carried over:** E2, because the rewards do not depend on what the model sees, and E7, whose
+exactness does not depend on the prompt.
+
+### E3 with the hint
+
+- **Why:** the warm start had to be trained again with the hint, and re-checked for headroom.
+- **Saw:**
+  - **the hint fixed the guess.** The greedy start wins 124 of 128 dev games. It never guesses a
+    ruled-out candidate, and it always wins when one candidate is left;
+  - **its weakness is now question choice.** Its questions carry 0.62 bits on average, against
+    0.99 for the greedy controller. It repeats questions, and its won games take 8.3 moves
+    against 5.05;
+  - headroom is 0.42, and now it is the kind the rule was written for: room to win in fewer
+    moves.
+- **Set:** `sft.start` "greedy" confirmed; new warm-start files registered by sha256.
+- [Record](iteration-2-candidate-hint/E3-20261209T060547Z-3440aa4-pilot/decision.md).
+
+### E4 with the hint
+
+- **Why:** the start now wins most games instead of almost none, so the update settings had to
+  be checked in the new regime.
+- **Saw:**
+  - the update is still correct;
+  - the start wins 92.9% of sampled games;
+  - 80% of groups are all won, so no scaling is chosen again, for the mirror reason;
+  - B is informative in almost every group, because the move cost separates wins of different
+    lengths;
+  - **the bonus mostly repeats the move cost.** Within a group, it correlates 0.76 with playing
+    fewer moves;
+  - an update takes 86.8 s, and memory is tight: 14.4 of 15.6 GiB reserved.
+- **Read with care:** the record says "the policy learned this time", from a rise in the
+  training win rate within the run. The flat-curve report later read the same numbers as an
+  early setback and a recovery. The record's addition now points to it.
+- **Set:** G = 4, no scaling, dr_grpo, β = 0.04 and learning rate 2e-5, confirmed. E4's sample
+  games were registered.
+- [Record](iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/decision.md).
+
+### E5 with the hint
+
+- **Why:** to check again that each arm moves as designed, and then freeze the rewards.
+- **Saw:**
+  - all gates pass, and no arm exploits its reward;
+  - but on the probe, I minus B was −0.007 bits: the opposite sign to the prediction;
+  - on dev games, I and S both beat B by 0.45 moves, and I equals S. So the gain cannot be
+    credited to what the bonus says about the game;
+  - the information term is only 9% of arm I's advantage.
+- **Set:** c, λ, δ and the evaluation protocol are frozen (no value changed).
+- **Raised as an open question:** at λ = 0.2 the main runs may be unable to separate I from B
+  at this start.
+- [Record](iteration-2-candidate-hint/E5-20261209T110333Z-6bc671a-pilot/decision.md).
+
+### E6 with the hint (crashed)
+
+- **Why:** to set the run length from the learning curve at the hint start.
+- **Saw:**
+  - **the curve was flat again.** Probe EIG closed 1.5% of the gap by update 71, and dev play did
+    not improve;
+  - **the run ran out of GPU memory at update 140.** One game of 20 invalid actions made a
+    completion of 1,313 tokens, and the memory of a whole update is set by its longest game
+    ([findings](../../docs/findings-2026-12-13-e6-oom.md)).
+- **Concluded:** the forecast gate fails even without the missing last point. `grpo.updates_per_run`
+  stays 150 and stays pending.
+- [Record](iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/decision.md), written
+  after the crash from the saved files.
+
+### E1 at the new limits
+
+- **Why:** the hint raised the token limits, and E6 then crashed on memory. An earlier E1 run at
+  the new limits had no hint in its scripted games and was not kept.
+- **Saw:**
+  - the crash is reproduced. At 4 games per micro-batch, the worst-case update does not fit at
+    the completion cap;
+  - memory grows by about 7.4 MB per completion token;
+  - the 0.5B fallback does not solve it.
+- **Set:** no value changed. `grpo.micro_batch` and `cost.seconds_per_update` go back to
+  pending. Candidate remedies are listed.
+- [Record](iteration-2-candidate-hint/E1-20261213T220954Z-c951065-pilot/decision.md).
+
+### What iteration 2 found, and why the direction changed
+
+- **The hint worked:** the start now wins most games, and its weakness is wasted questions.
+- **Memory:** a rare long game makes an update too large at micro-batch 4.
+- **The learning curve was flat a second time,** from a different start, at learning rate 2e-5.
+- **Arms I and B look alike at this start.**
+
+Iteration 3 opened to fix the memory and to diagnose the flat curve before changing any
+setting.
+
+## 7. Iteration 3: memory at the cap, and the flat learning curve
+
+**Dates:** from 2026-12-13, still open. **Opened by:** E1's out-of-memory result and E6's second
+flat curve. **Re-opened settings:** `grpo.micro_batch` and `cost.seconds_per_update` (owner
+E1, now closed), and `grpo.updates_per_run` (owner E6, still open).
+
+### E1: the memory remedy
+
+- **Why:** the team chose micro-batch 2 on 2026-12-13. This run measures it.
+- **Saw:** the worst-case update fits at 11.49 GB reserved, 73.5% of the T4. Memory per token
+  halved, as predicted.
+- **Set:** `grpo.micro_batch` 4 to 2; 88 s per update confirmed.
+- **No other notebook re-runs for this change.** Under dr_grpo the update does not depend on
+  the micro-batch, and a unit test confirms it.
+- [Record](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/decision.md).
+
+### The flat curve: diagnose first
+
+The [flat-curve report](../../docs/findings-2026-12-13-flat-curve.md) found that E4, E5 and E6
+all failed to learn at the hint start. It named two leading explanations:
+- the learning rate is too small;
+- the signal per update is too weak, because most groups are all won and carry almost nothing.
+
+E4 gained a gradient check that tells these apart, with a reading rule fixed before the run:
+- ρ₈ ≥ 0.5 points to the learning rate;
+- ρ₈ ≤ 0.1 points to the signal;
+- anything between means both.
+
+### E4: the gradient check
+
+- **Why:** to choose between the two paths, and to re-audit the update at micro-batch 2. A first
+  attempt stopped at a false alarm in a weight check and was not kept.
+- **Saw:**
+  - **two independent updates of 8 groups agree only about 13%:** ρ₈ = 0.13, 95% interval −0.06
+    to 0.32. About 87% of an update is sampling noise. The rule reads "both", and the
+    learning-rate path alone is ruled out;
+  - **the signal comes from the 19% of groups that hold a loss.** They carry 99.4% of the squared
+    gradient;
+  - **signal and noise would be equal only at about 54 groups per update** (B_noise), against
+    today's 8;
+  - **arms I and B would make almost the same update** (found after the run). Their advantages
+    have a cosine of 0.9992 on the same games; the bonus is 0.26% of arm I's squared advantage.
+- **Set:** no value changed. β and the learning rate were re-confirmed by the KL rule.
+- [Record](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/decision.md).
+
+**A CPU check of the design options** ([arm-separation report](../../docs/findings-2026-12-13-arm-separation.md)):
+- At the hint start, winning means having resolved all uncertainty, so the bonus mostly repeats
+  success and speed. At best it could steer about a tenth of the consistent part of an update.
+- Groups of 8 change nothing.
+- A larger λ helps slowly.
+- Group scaling gives the bonus a share, but weakens the signal and points it the wrong way.
+- The report also revisits a direction set aside in iteration 1: a bonus for the *average*
+  expected information per question. It would need E2's exploit checks before any GPU run.
+
+### E10: where is the signal, from saved data (CPU)
+
+- **Why:** before any GPU time, screen cheap ways to raise the signal on E4's saved games.
+- **Saw:**
+  - losses concentrate in some games;
+  - training only on groups with a win and a loss (*filtering*) gives ρ₈ = 0.50, but from only
+    12 groups, at about twice the time per update (modelled);
+  - the guess's luck is not most of the signal;
+  - only PODS (keep 4 of 8 games) moves arms I and B apart.
+  - **Found after the run:** most losses at the last move were wrong guesses, not games that
+    ran out of moves. This broke one of E10's assumptions; the failed predictions still fail.
+- **Next:** E11 measures these levers in real gradients.
+- [Record](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/decision.md).
+
+### E11: the same levers in real gradients (T4)
+
+- **Why:** to measure the levers, and the sampling temperature, in real gradients at learning
+  rate 0.
+- **Saw:**
+  - at temperature 1, the update has almost no common direction: ρ₈ = 0.005, or 0.02 pooled with
+    E4;
+  - temperature 1.3 is the only change that clearly raises the signal while play stays intact:
+    with filtering, ρ₈ = 0.23 (0.06 to 0.40), at about 1.4× the time per update (modelled);
+  - temperature 1.6 breaks play: 77% of moves are malformed or repeated;
+  - nothing but PODS separates arms I and B;
+  - at temperature 1, three of every four new questions asked with 2 candidates left cannot tell
+    them apart. Each such move costs only 0.01, so it barely changes any advantage.
+- **Concluded:** no lever reaches the bar of ρ₈ = 0.5. The next step is a team decision.
+- [Record](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/decision.md).
+
+### Per-move credit: E10's second run
+
+- **Why:** today one advantage covers every move of a game. The
+  [literature review](../../docs/findings-2026-12-14-literature-review-no-learning.md) found that
+  the most consistent advice for multi-turn agents is to give each move its own credit. Two
+  methods are screened:
+  - M1, a baseline per move number;
+  - M2, anchor states (GiGPO), which compares moves made from the same set of remaining
+    candidates.
+- **Saw:**
+  - states recur often: 82% of moves after the first share their state with another move of
+    the group, so M2 is kept;
+  - but neither method separates I and B at the advantage level. At temperature 1 the distinct
+    share is 0.006 for M1 and 0.0015 for M2, against a bar of 0.01. A likely reason: every move's reward-to-go still carries the game's
+    outcome, and the bonus is at most 0.2 per game.
+- **Next:** E11's second run (about 3 hours on a T4) asks the remaining question, whether per-move
+  credit raises ρ₈. Its predictions are fixed in E10's record.
+- [Record](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/decision.md).
+
+### Where iteration 3 stands
+
+**Done:** memory is fixed.
+
+**Open:**
+- **The learning signal.** The best measured option is temperature 1.3 with filtering
+  (ρ₈ = 0.23). The per-move screen is pending on E11's second run.
+- **The separation of arms I and B.** This now needs a design change. The candidates:
+  - a larger λ;
+  - the average-information bonus;
+  - a start where information and outcome come apart;
+  - PODS, which separates the arms only because they train on different games.
+
+**The team decision** chooses among:
+- a new learning-rate rule in E4;
+- more losses per game (a higher temperature or a harder start);
+- per-move credit, if E11's second run supports it;
+- a review of the design (λ, the scaling, the start) before more GPU time.
+
+Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
+
+## 8. Threads that run across the iterations
+
+### 8.1 The learning signal
+
+1. **Iteration 1.** Nothing learned at 2e-5, from a start that won by chance. At 1e-4, arm I's
+   questions changed, but play did not improve.
+2. **Iteration 2.** The hint gave a start that wins 93%. But at 2e-5, E4, E5 and E6 still did not
+   improve play.
+3. **Iteration 3.** E4 measured why: an update of 8 groups is about 87% noise (ρ₈ = 0.13). Almost
+   all the signal sits in the few groups with a loss, because all-won groups differ only by a
+   move cost of 0.01 per move. E10 and E11 found that filtering and a slightly hotter sampler
+   help, but not enough (best ρ₈ = 0.23 against a bar of 0.5).
+
+**Hypothesis, not yet tested:** credit per move would put more weight on the moves that
+matter, such as questions asked with two candidates left.
+
+### 8.2 GPU memory
+
+1. **Iteration 1.** E1 found that the model fits with checkpointing, at 66% of the T4, on games
+   of the initial length.
+2. **Iteration 2.** The hint raised the token limits. E6 then crashed when one long game set the
+   width of a whole update, and E1 reproduced the crash at micro-batch 4.
+3. **Iteration 3.** Micro-batch 2 fits at 73.5%, with the update unchanged under dr_grpo.
+
+**Still unmeasured:** the 2-row trainer over a full run. E6's next run will show it.
+
+### 8.3 Telling arms I and B apart
+
+1. **Iteration 1.** E2 found that I's bonus is partly extra speed pressure. E5, at the
+   chance-level start, showed only arm I changing its questions.
+2. **Iteration 2.** At the hint start, the bonus correlates 0.76 with fewer moves (E4). On dev
+   games, I equals S (E5).
+3. **Iteration 3.** The two arms' advantages have a cosine of 0.9992 (E4). No cheap lever and no
+   per-move method separates them (E10, E11); PODS separates them only through different data.
+
+**The structural reason** (arm-separation report): at this start, winning means having resolved
+all uncertainty, so the bonus mostly repeats the outcome.
+
+This matters more than the flat curve for H1. A learning curve alone would not make I and B
+learn differently.
+
+## 9. Open questions and hypotheses
+
+| Question | Status | Evidence so far |
+|---|---|---|
+| Does any setting make the policy improve on held-out games? | Untested at the hint start beyond 2e-5 | Flat at 2e-5 (E4, E5, E6); 1e-4 moved questions before the hint (E5 it. 1) |
+| Does per-move credit raise ρ₈? | Partly tested | Pending E11's second run; E10 predicts a gain for M2 at T = 1.3 |
+| Can the design separate arms I and B at the hint start? | Partly tested | No: cosine 0.9992; no screened lever reaches a distinct share of 0.01 except PODS |
+| Would the average-information bonus be safe and separating? | Untested on the GPU | A CPU analysis gives it 10× arm I's share; needs E2's exploit checks |
+| Does a gain at temperature 1.3 carry over to evaluation at temperature 1? | Untested | E11's caveat |
+| How much do training seeds disagree? | Untested | E8 has not run; E5's arm differences are within one seed |
+| Does the 2-row trainer stay within memory over a full run? | Untested | E1's measurement is per update |
+
+## 10. Re-running a past run
+
+**To re-run a run:**
+1. Open its notebook from GitHub at the run's commit, and set `GIT_REF` in the first cell to the
+   same full commit.
+2. Apply the edits its record names, for example `TIME_BUDGET_MIN` or a larger game count.
+   `config.json` holds every value the run used.
+3. Registered files (warm start, probe states, sample games) are checked by sha256 against
+   `shared.json`. At an older commit, `shared.json` names the files of that time.
+4. Restart the Colab session before every run, so that the code of the right commit is
+   loaded.
+
+**Known limits:**
+- **Renamed commits.** On 2026-12-07 the commit messages were rewritten. The code is identical,
+  but three run commits now exist only in the original local repository:
+  - `93f24be` (E1, it. 1) is now `733c52d`;
+  - `977af7b` (E3, it. 1) is now `71bd8d6`;
+  - `a26d06a` (two unkept E1 runs) is now `7d1e6da`.
+
+  The full map is in [`sha-rewrite-2026-12-07.txt`](sha-rewrite-2026-12-07.txt).
+- **Notebooks changed after the run.** In two runs the executed notebook is not exactly the code
+  that ran: E5 `…222936Z` and E4 `…074737Z`. Analysis cells were added after the run and
+  committed later (`71699c8` and `6bc671a`). For E4 `…074737Z`, read the settings from
+  `config.json`, not from the notebook.
+- **`git_dirty: true`** in five runs most likely comes from a data file that every data rebuild
+  rewrites (`data/processed/uci_zoo/profile_audit.json`), not from code edits. The fix,
+  committing a regenerated file, is still open.
+- **Timing** varies 8–16% between Colab sessions, so times and costs will differ more on a re-run
+  than memory or accuracy.
+- **Large raw files are only in the Drive zips.** Several records' later checks read them, for
+  example E10's post-run check reads E4's per-move log.
+
+## 11. Glossary
+
+- **Advantage:** how much better one game's return is than its group's average. GRPO raises the
+  probability of the moves in games with a positive advantage.
+- **Arm:** one reward design (B, I, U, S or T).
+- **B_noise:** the number of groups per update at which signal and noise would be equal. About
+  54 at the hint start.
+- **Candidate hint:** the line "Still possible: G2 G5 …" after every move (iteration 2 on).
+- **Distinct share:** how much of arm I's update arm B's update cannot reproduce, as 1 minus
+  their squared cosine. The bar for "separated" is 0.01.
+- **dr_grpo:** a GRPO loss variant (Dr. GRPO) that does not divide by each game's length.
+- **Expected outcome:** scoring the final guess by its chance of being right (1 divided by the
+  candidates left) instead of by its actual result. Screened in E10 and E11.
+- **Filtering:** training only on groups that hold a win and a loss.
+- **Gate:** a pass/fail condition written before a run. A failed gate means: do not copy the
+  decision until the cause is understood.
+- **GRPO:** Group Relative Policy Optimization. For each training game the model plays a group
+  of G games, and each game is compared with its own group.
+- **Group, informative group, mixed group:** the G games played on the same training game. A
+  group is informative if their returns are not all equal, and mixed if it holds a win and a
+  loss.
+- **Headroom:** how much M could still fall, as a share of the warm start's M.
+- **KL:** a measure of how far the policy has moved from the warm start. β weighs the penalty
+  that keeps it close.
+- **λ, δ, c:** the bonus weight (0.2), its discount per move (0.95), and the move cost (0.01).
+- **M:** failure-penalized moves: the moves of a win, or 21 for a loss. Lower is better.
+- **Micro-batch:** the number of games processed together in one forward and backward pass.
+  Smaller uses less memory.
+- **Pilot:** an exploratory run that sets the design. Never an effect estimate.
+- **PODS:** play 8 games per training game and keep the 4 most different.
+- **Probe EIG:** the expected information of the policy's next action, computed exactly from
+  its probabilities at 128 fixed game positions. Conditional probe EIG counts questions only;
+  question mass is the probability of asking rather than guessing.
+- **ρ₈ (rho-8):** how far two independent updates of 8 groups agree, from 0 (pure noise) to 1
+  (pure signal).
+- **Warm start, SFT:** the model after supervised fine-tuning on scripted games, which every arm
+  starts from.
+
+## Appendix A: settings changed by each run
+
+These tables are the iteration log as it stood before the review, updated where the review found
+a status to correct. "Config commit" is the commit that applied the run's settings to
+`shared.json`.
+
+### Iteration 1 (2026-12-06 to 12-08)
 
 | Notebook | Run | Status | Settings set or confirmed (config commit) |
 |---|---|---|---|
 | E1 | `E1-20261207T014446Z-a26d06a-pilot` | not kept | Ran without clearing the memory cache between stages; cited by the record of `…031047Z` |
 | E1 | `E1-20261207T021433Z-a26d06a-pilot` | not kept | A repeat with 5 repeats; agreed with `…031047Z` within 0.3% per update |
 | E1 | [`E1-20261207T031047Z-93f24be-pilot`](iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/) | of record | `model.revision`, `model.fallback_revision`; `model.gradient_checkpointing` true; `grpo.micro_batch` 4; `grpo.groups_per_update` 8; `cost.seconds_per_update` 88; `grpo.updates_per_run` 150 (`71bd8d6`) |
-| E2 | `E2-20261207T140109Z-6fe3baf-pilot` | not kept | Gates passed; superseded by the next run after a change of the default game count |
-| E2 | [`E2-20261207T143225Z-a3aefb5-pilot`](iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/) | of record | `reward.move_cost` null → 0.01; λ = 0.2 and δ = 0.95 confirmed (`1885ccc`) |
-| E3 | [`E3-20261207T043814Z-977af7b-pilot`](iteration-1-pre-hint/E3-20261207T043814Z-977af7b-pilot/) | superseded by iteration 2's E3 | `sft.start` null → "greedy"; the warm-start artifacts (`6fe3baf`) |
-| E4 | `E4-20261207T150735Z-1885ccc-pilot` | not kept | Failed the sampling–training log-prob gate; the notebook's rules were revised (`1471ce9`) |
-| E4 | [`E4-20261207T162909Z-1471ce9-pilot`](iteration-1-pre-hint/E4-20261207T162909Z-1471ce9-pilot/) | superseded by iteration 2's E4 | `grpo.scale_rewards` "group" → "none"; `grpo.loss_type` "grpo" → "dr_grpo"; G = 4, β = 0.04 and learning rate 2e-5 confirmed; `e4_siblings` (`67b54cc`) |
-| E5 | `E5-20261207T201810Z-9811dad-pilot` | not kept | No decision written; the exploit gate failed |
-| E5 | [`E5-20261207T223753Z-9811dad-pilot`](iteration-1-pre-hint/E5-20261207T223753Z-9811dad-pilot/) | of record | `eval.dev_games` 64 → 200; reward settings and greedy decoding kept (`1dc9167`) |
+| E2 | `E2-20261207T140109Z-6fe3baf-pilot` | not kept | Gates passed with 400 games; replaced by the next run with all 2,000 |
+| E2 | [`E2-20261207T143225Z-a3aefb5-pilot`](iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/) | of record | `reward.move_cost` from null to 0.01; λ = 0.2 and δ = 0.95 confirmed (`1885ccc`) |
+| E3 | [`E3-20261207T043814Z-977af7b-pilot`](iteration-1-pre-hint/E3-20261207T043814Z-977af7b-pilot/) | superseded by iteration 2's E3 | `sft.start` from null to "greedy"; the warm-start files (`6fe3baf`) |
+| E4 | `E4-20261207T150735Z-1885ccc-pilot` | not kept | Failed the sampling–training log-prob gate; the notebook's rules were rewritten (`1471ce9`) |
+| E4 | [`E4-20261207T162909Z-1471ce9-pilot`](iteration-1-pre-hint/E4-20261207T162909Z-1471ce9-pilot/) | superseded by iteration 2's E4 | `grpo.scale_rewards` from "group" to "none"; `grpo.loss_type` from "grpo" to "dr_grpo"; G = 4, β = 0.04 and learning rate 2e-5 confirmed; `e4_siblings` (`67b54cc`) |
+| E5 | [`E5-20261207T201810Z-9811dad-pilot`](iteration-1-pre-hint/E5-20261207T201810Z-9811dad-pilot/) | of record (first filed as `…223753Z`) | `eval.dev_games` from 64 to 200; reward settings and greedy decoding kept (`1dc9167`) |
 | E7 | [`E7-20261207T225105Z-1dc9167-pilot`](iteration-1-pre-hint/E7-20261207T225105Z-1dc9167-pilot/) | of record | Keep the cached rollout driver (code, not a `shared.json` key) |
 | E6 | [`E6-20261207T232307Z-1dc9167-pilot`](iteration-1-pre-hint/E6-20261207T232307Z-1dc9167-pilot/) | superseded by iteration 2's E6 | `grpo.updates_per_run` stays 150: the forecast gate failed because there was no learning curve (no config change) |
-| E5 | [`E5-20261208T222936Z-1dc9167-pilot`](iteration-1-pre-hint/E5-20261208T222936Z-1dc9167-pilot/) | superseded before it was applied | Proposed `grpo.learning_rate` 2e-5 → 1e-4 provisionally, and an E6 re-run at 1e-4 (not applied; see below) |
-| E8 (the DPO notebook, since retired) | `E8-20261207T134304Z-6fe3baf-pilot` | not kept | Notebook retired on 2026-12-13 |
-
-**What it found.**
-- The model asked questions but ignored the answers when it guessed. It won about as often
-  as a random guess (1 in 16), and every dev game took exactly 5 moves, so the dev metric
-  M could not show a change in efficiency.
-- At learning rate 2e-5, E6's probe EIG closed 1.6% of the gap to its ceiling in 146
-  updates, with no trend.
-- E5's re-run at learning rate 1e-4 changed arm I's questions within 13 updates. It
-  proposed 1e-4 provisionally, until a 150-update run showed that KL, entropy and the
-  invalid + repeat rate stay bounded.
-
-**What opened iteration 2:** the degenerate play. The environment now lists the candidates
-still possible (`docs/decision-2026-12-08-candidate-hint.md`).
-
-**Not carried over:** the provisional learning rate of 1e-4, and the E6 re-run at 1e-4.
-The hint replaced the warm start before either was tested, and iteration 2 ran at 2e-5.
+| E5 | [`E5-20261208T222936Z-1dc9167-pilot`](iteration-1-pre-hint/E5-20261208T222936Z-1dc9167-pilot/) | superseded before it was applied | Proposed `grpo.learning_rate` from 2e-5 to 1e-4 provisionally, and an E6 re-run at 1e-4 (not applied) |
+| E8 (the DPO notebook, since retired) | `E8-20261207T134304Z-6fe3baf-pilot` | not kept | Its record is in git history (`git show 79583a4^:results/explore/E8/decision.md`). Notebook retired on 2026-12-13 |
 
 **Notes for reading the iteration-1 runs.**
 - **Numbering.** In these notebooks "E9" means the seed-variance notebook (now E8), and "E8"
   means the retired DPO notebook.
-- **Two commits were renamed.** On 2026-12-07 the commit messages were rewritten, which
-  renamed two of the commits named in run folders. The code in each pair is identical:
-  - `93f24be` is now `733c52d`;
-  - `977af7b` is now `71bd8d6`.
-- **Local edits.** Some edits made before a run (for example a longer `arm_minutes`) are
-  recorded in that run's decision record.
+- **Renamed commits:** see section 10.
+- **Local edits** made before a run (for example a longer `arm_minutes`) are recorded in that
+  run's decision record and in its `config.json`.
 
-## Iteration 2: the candidate hint (2026-12-08 to 12-13)
-
-**Opened by:** `docs/decision-2026-12-08-candidate-hint.md`. Commit `1089a7c` set
-`environment.show_remaining` true and the token limits to 1,360 completion and 2,440 context
-tokens. It also emptied the artifact registry, so nothing could train the hint-free warm
-start.
-
-**Planned re-runs:**
-- E3, E4 and E5 (`1089a7c`);
-- E6 (`112f7b5`);
-- E1, because the token limits changed. Its controller games carry the hint from
-  `e9423d5` on.
-
-**Carried over from iteration 1:**
-- **E2.** The rewards are computed from the game's answers, which the hint does not change.
-- **E7.** The driver's exactness does not depend on the prompt. But its speed and memory
-  were measured at the old lengths. E7 passes the hint flag since 2026-12-13: re-run it
-  before relying on its memory gate.
+### Iteration 2 (2026-12-08 to 12-13)
 
 | Notebook | Run | Status | Settings set or confirmed (config commit) |
 |---|---|---|---|
-| E1 | `E1-20261209T051041Z-3440aa4-pilot` | not kept | Measured at the new token limits, but its controller games did not carry the hint; no decision written. Superseded by `…220954Z` |
+| E1 | `E1-20261209T051041Z-3440aa4-pilot` | not kept | Measured at the new token limits, but its controller games did not carry the hint (they do from `e9423d5` on); no decision written |
 | E3 | [`E3-20261209T060547Z-3440aa4-pilot`](iteration-2-candidate-hint/E3-20261209T060547Z-3440aa4-pilot/) | of record | `sft.start` "greedy" confirmed (headroom 0.42); new `sft_adapter`, `probe_states`, `heldout_demos` (`163ad0f`) |
-| E4 | [`E4-20261209T074737Z-163ad0f-pilot`](iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/) | of record | G = 4, `scale_rewards` "none", `loss_type` "dr_grpo", β = 0.04 and learning rate 2e-5 confirmed (the KL rule kept 2e-5); new `e4_siblings` (`8238910`) |
+| E4 | [`E4-20261209T074737Z-163ad0f-pilot`](iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/) | of record | G = 4, `scale_rewards` "none", `loss_type` "dr_grpo", β = 0.04 and learning rate 2e-5 confirmed; new `e4_siblings` (`8238910`) |
 | E5 | [`E5-20261209T110333Z-6bc671a-pilot`](iteration-2-candidate-hint/E5-20261209T110333Z-6bc671a-pilot/) | of record | All gates passed. `reward.move_cost` 0.01, λ 0.2, δ 0.95, `eval.dev_games` 200 and greedy decoding frozen (no value changed) |
-| E6 | [`E6-20261213T170153Z-6bc671a-pilot`](iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/) | crashed | Out of GPU memory at update 140 of 142, before point 5 (`docs/findings-2026-12-13-e6-oom.md`). Its decision record was written after the crash, from the saved files: the forecast gate fails on exponent stability alone, so `grpo.updates_per_run` stays 150 and stays pending on E6 |
-| E1 | [`E1-20261213T220954Z-c951065-pilot`](iteration-2-candidate-hint/E1-20261213T220954Z-c951065-pilot/) | of record | Gates failed: the worst-case GRPO update does not fit at micro-batch 4. Model, revisions, checkpointing, `groups_per_update` and `seconds_per_update` (88) confirmed; `grpo.micro_batch` and `cost.seconds_per_update` back in `pending` |
+| E6 | [`E6-20261213T170153Z-6bc671a-pilot`](iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/) | crashed | Out of GPU memory at update 140 of 142. The forecast gate fails on exponent stability alone, so `grpo.updates_per_run` stays 150 and stays pending on E6 (E6 plays with the hint from `112f7b5`) |
+| E1 | [`E1-20261213T220954Z-c951065-pilot`](iteration-2-candidate-hint/E1-20261213T220954Z-c951065-pilot/) | of record | Gates failed: the worst-case update does not fit at micro-batch 4. Model, revisions, checkpointing, `groups_per_update` and `seconds_per_update` (88) confirmed; `grpo.micro_batch` and `cost.seconds_per_update` back in `pending` |
 
-**What it found.**
-- The hint fixed the degenerate play. The warm start now wins about 93% of sampled games,
-  and its weakness is wasted questions (E4).
-- **Memory.** One game of 20 invalid actions made a 1,313-token completion, and E6 ran out
-  of memory. E1 reproduced the failure: at micro-batch 4 the update does not fit at widths
-  of 1,313 or 1,360 tokens, and the 0.5B fallback does not solve it.
-- **Flat learning curve,** again. E6's crashed run closed 1.5% of the probe-EIG gap by
-  update 71, at learning rate 2e-5, as in iteration 1. Its forecast gate fails even
-  without point 5: dropping one point changes the exponent by 73%, against a limit of 50%.
-  So `grpo.updates_per_run` stays 150.
-
-**What opened iteration 3:** both of these findings.
-
-## Iteration 3: memory at the cap, and the flat learning curve (open, from 2026-12-13)
-
-**Opened by:** E1 `…220954Z` (the worst-case update does not fit) and E6 `…170153Z`
-(the curve is flat at learning rate 2e-5, the second time across iterations).
-
-**Folder:** `iteration-3-memory-and-curve/`.
-
-**Settings re-opened** (`pending` in `shared.json`):
-- `grpo.micro_batch` and `cost.seconds_per_update` → E1 (closed by E1 `…235542Z`);
-- `grpo.updates_per_run` → E6 (still open).
-
-**Choices still open, and their re-runs** (from the decision tree):
-- **The memory remedy: done.** Micro-batch 2, measured by E1 `…235542Z`: the update at the
-  cap fits at 0.735 of the T4 (forecast 0.80).
-  - Micro-batch 2 (chosen 2026-12-13): re-run E1 at `update_games` = 2.
-    - E4, E5 and E8 need no re-run for it. Under `dr_grpo` the update does not depend on
-      the micro-batch: `test_dr_grpo_update_does_not_depend_on_the_microbatch` gives the
-      same gradient at 4 × 2 and 2 × 4 rows (within 7e-7), while `bnpo` differs by 21%.
-    - E3 needs no re-run either, for another reason: its SFT adapter is a registered
-      artifact that nothing re-trains. Its code does couple to the setting (sequences per
-      SFT step = `grpo.micro_batch` × `accumulation`), so a re-run needs `accumulation` 8.
-    - E4's row-by-row audit (cell 33) took `micro_batch // G` groups, 0 at micro-batch 2.
-      Fixed 2026-12-13: it now takes at least one group. Smoke mode pins micro-batch 4 in
-      E4–E8, so the smoke tests do not catch this kind of coupling.
-    - The trainer's guard (`validate_options`) required micro-batches of whole groups, which
-      TRL never needed: it shuffles each update's rows before splitting them. It now
-      requires whole groups per generation batch only.
-    - E6 re-runs once, after the flat-curve diagnosis, not straight after E1: at 2e-5 it
-      would most likely repeat the flat curve.
-    - E1's rule for gradient checkpointing changed before the run, from "only if needed" to
-      "stays on". At 2 rows its stand-in update could fit without checkpointing (about
-      11.2 GB), but §5b measures the worst-case update only with it, and without it the
-      update at the cap would not fit (about 14.9 GB, against 13.3 GB). The run showed the
-      stand-in does not fit without checkpointing either (out of memory; Eq. E1.2
-      underestimates that case), so the old rule would have chosen the same.
-  - Log-probabilities at action positions only: E1, then E4 (to audit the changed loss
-    code), then E6.
-- **The flat curve: diagnose before choosing a setting.**
-  - Evidence: [`docs/findings-2026-12-13-flat-curve.md`](../../docs/findings-2026-12-13-flat-curve.md).
-    E4 and E5 did not learn either. E4's record read an early setback and its recovery as
-    learning.
-  - Candidates are the learning rate (iteration 1's 1e-4 evidence was pre-hint), the weak
-    signal in all-won groups, β, and the warm start.
-  - Diagnosis: E4's new gradient check (§5, "Gradient signal at the start") measures how far
-    independent updates agree at the start. Its reading rule (confirmed 2026-12-13, before
-    the run) picks the learning-rate path at ρ₈ ≥ 0.5 and the signal path at ρ₈ ≤ 0.1.
-  - E4 re-runs with it at the short length (64 sibling games, 16 updates, 64 gradient
-    groups; about 1 h). The run also audits the update on a GPU at micro-batch 2. Its
-    header now describes the hint start, and its `seconds_per_update` is 90.
-  - The first attempt (`…020006Z`, in the table below) stopped at the end of the gradient
-    check. Its assert that learning rate 0 leaves the weights unchanged compared a hash
-    that also covers the model config, and `train()` edits the config the first time it
-    runs (transformers aligns Qwen's bos and pad token ids with the tokenizer's). The
-    weights did not change. The check now compares the weights themselves.
-  - **Result** (`…025334Z`, [decision record](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/decision.md)): ρ₈ = 0.13 (95% interval −0.06
-    to 0.32), so the rule reads "both". The learning-rate path alone is ruled out. The
-    signal comes from the 19% of groups that hold a loss: they carry 99.4% of the squared
-    gradient. B_noise is about 54 groups per update, against 8.
-  - **Found after the run:** at this start, arm I's advantages have a cosine of 0.9992
-    with arm B's on the same games (the bonus is 0.26% of arm I's squared advantage). So
-    the two arms would make almost the same update.
-  - **CPU check of the design options**
-    ([`docs/findings-2026-12-13-arm-separation.md`](../../docs/findings-2026-12-13-arm-separation.md)):
-    at this start winning means having resolved all uncertainty, so the bonus mostly repeats
-    success and speed. At best it could steer about a tenth of a fixed update. G = 8 changes
-    nothing. λ helps slowly: at λ = 2, 91% of arm I's advantage is still arm B's. Group
-    scaling gives the bonus a share, but cuts ρ₈ to 0.05 and leans arm I *less* toward
-    informative questions than arm B.
-  - **Revisiting the expected-information direction** (same report, section 7). Iteration 1
-    set it aside after E2 found that the summed version could be farmed by asking more. A
-    bonus for the *average* expected information per question, capped like arm I's, has ten
-    times arm I's share at the same cap (1.7%), and 26% at a weight of 1, while every win
-    still beats every loss. It changes `reward.*` and needs E2's exploit checks before any
-    GPU run. A start where information and outcome come apart is the other option.
-  - **Next step: open, a team decision.** The options are a new learning-rate rule in E4,
-    more losses per game (a higher sampling temperature or a harder start), or a review of
-    the design (λ, the scaling or the start) before more GPU time.
-  - If the learning rate changes: E4 first, with a new pre-registered rule (its current
-    rule only halves it) and its KL check; then E5, E6 and E8.
-  - **Planned diagnostic runs, before that decision** (added 2026-12-14). Two new
-    notebooks screen cheap ways to raise the signal. Neither decides a setting.
-    - E10 (CPU, minutes) reads E4's saved data: iteration 2's sibling samples and this
-      iteration's gradient check. It screens:
-      - which games carry the signal;
-      - how much of it is the guess's luck;
-      - training only on groups with a win and a loss;
-      - PODS (keep 4 of 8 games);
-      - scoring the guess by its expected outcome;
-      - the move cost c and the bonus weight λ.
-    - **E10 result** (`…051411Z`, [decision record](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/decision.md)):
-      all gates pass, and the five known values are reproduced. One of three predictions
-      passed.
-      - Losses concentrate in some games. Games that lost once in their first 4 plays hold a
-        win and a loss in their next 4 plays 47.5% of the time, against 20.5% overall.
-      - Training only on groups with a win and a loss gives ρ₈ = 0.50 (0.10 to 0.91, from
-        12 groups), at about 2× today's time per update (modelled).
-      - The guess's luck is not most of the signal: winners had mostly resolved every
-        candidate first. Scoring the guess by its expected outcome keeps the direction of
-        the signal in those groups (cosine 0.88), and it does not separate arms I and B.
-      - At the frozen λ, only PODS moves the arms apart (distinct share 0.13, against 0.002).
-      - **Found after the run:** 30 of the 40 losses at move 20 were wrong last guesses, not
-        games that ran out of moves, against an assumption of E10. With the exact end
-        reasons, both failed predictions still fail. The notebook does not print this. The
-        record folder's `post_run_check.py` computes it from E4 iteration 2's per-move log
-        (`sample_turns.jsonl` in `egrpo-shared/E4/20261209T074737Z-163ad0f-pilot.zip`,
-        checked by sha256).
-    - E11 (T4, about 80 min) plays new training games at temperatures 1.0, 1.3 and 1.6. It
-      measures the same levers in real gradients at learning rate 0.
-    - **E11 result** (`…051847Z`, [decision record](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/decision.md)):
-      both gates pass (per-game gradients reproduce the trainer's on the T4), and three of
-      five predictions passed. No lever passes the screen: none reaches ρ₈ = 0.5.
-      - At T = 1 the update has almost no common direction: ρ₈ = 0.005 on 48 new training
-        games, and 0.02 (−0.05 to 0.09) pooled with E4's 64. Filtering at T = 1 stays
-        uncertain: 0.055 here, 0.31 (0.00 to 0.61) pooled with E4's.
-      - T = 1.3 is the only change that measurably raises the signal while play stays intact.
-        Win rate 0.865, and the share of groups with a win and a loss doubles to 0.38. With
-        filtering, ρ₈ = 0.23 (0.06 to 0.40), at about 1.4× today's time per update (modelled).
-      - T = 1.6 breaks play: 77% of moves are malformed or repeated, and the win rate is 0.23.
-      - The expected-outcome return gives no measurable gain at T = 1 or 1.3.
-      - Nothing but PODS moves arms I and B apart (distinct share below 0.01 elsewhere).
-      - E10's assumptions on training games at T = 1: assumption 1 holds, and assumption 2 is
-        broken (80% of last-move losses were wrong guesses). Eq. E10.3 is exact.
-    - **Planned: per-move credit** (added 2026-12-15). Today one advantage covers every move
-      of a game. The literature's most consistent advice for multi-turn agents is to give
-      each move its own credit (`docs/findings-2026-12-14-literature-review-no-learning.md`,
-      Step 2). Second runs of both notebooks screen two ways of doing so
-      (`notebooks/explore/README.md`, section 4, "Per-move credit"): M1, a move-number
-      baseline, and M2, anchor states (GiGPO). Neither decides a setting.
-      - E10's second run (CPU, minutes) reads E11's first-run per-move log. It counts how
-        often states recur within a group (M2 needs repeats), and compares the credits at
-        the advantage level. Its record sets which methods E11 runs, and E11's new
-        predictions.
-      - E11's second run (T4, about 3 hours) plays new samples at T = 1.0 and 1.3 and
-        measures the methods in real gradients against **the bar**. A method passes if, on
-        all groups, it raises ρ₈ over per-game credit for both arms I and B (a paired 95%
-        interval above 0), and the distinct share between I and B reaches 0.01.
-      - If a method passes, every arm trains with it, and one arm is added: I-game, arm I's
-        return with today's per-game credit. H1 and H2 are unchanged.
-    - **E10 second-run result** (`…201144Z`, [decision record](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/decision.md)):
-      all gates pass, including the two new ones on all 768 samples, and the eight known values
-      are reproduced. One of three predictions passed.
-      - States recur often. 82% of moves after the first share their state with another move of
-        their group, and 98% with 2 candidates left. So E11 keeps M2.
-      - Neither method separates arms I and B at the advantage level. The distinct share at
-        T = 1.0 is 0.0017 per-game, 0.0060 under M1 and 0.0015 under M2, against the bar's 0.01.
-        An explanation that fits: every move's reward-to-go still carries the game's outcome,
-        and arm I's bonus is at most λ = 0.2 per game.
-      - So no method is expected to pass E11's bar. E11's second run then answers the signal
-        half: does per-move credit raise ρ₈? Its new predictions are in the record.
-- **E7 and E8 pass the candidate-hint flag** since 2026-12-13, so they can run in this
-  iteration.
-
-**Carried over:** E2 and E7 (iteration 1), and E3 and E5 (iteration 2), unless a choice
-above re-opens them. E4 re-ran in this iteration (below).
+### Iteration 3 (from 2026-12-13, open)
 
 | Notebook | Run | Status | Settings set or confirmed (config commit) |
 |---|---|---|---|
-| E1 | [`E1-20261213T235542Z-2f433a1-pilot`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | of record | All gates pass at micro-batch 2: 11.49 GB reserved at the cap (0.735). `grpo.micro_batch` 4 → 2; `cost.seconds_per_update` 88 confirmed; model, revisions, checkpointing and `groups_per_update` confirmed. One computed prediction failed: the update without checkpointing runs out of memory (`1b2cd97`) |
-| E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight assert, a false alarm (above). Its group gradients were not saved. It did measure the check's cost: 688 s for 64 groups |
-| E4 | [`E4-20261214T025334Z-82bfe64-pilot`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | of record | All gates and invariant checks pass at micro-batch 2. Gradient check: ρ₈ 0.13 (−0.06 to 0.32), so the reading rule says "both". No value changes: `grpo.beta` and `grpo.learning_rate` confirmed (late KL 0.0030); `group_size`, `scale_rewards`, `loss_type` and `e4_siblings` stay with iteration 2's run, because this run's sibling samples are identical to it (`c7d9709`) |
-| E10 | [`E10-20261215T051411Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | diagnostic | No setting. All gates pass; 1 of 3 predictions passed (held-out selection, 0.475). Training only on groups with a win and a loss reaches ρ₈ 0.50 at about 2× the time per update (modelled), so it goes to E11 (`8ec6b5c`) |
-| E10 | [`E10-20261215T201144Z-906ab6b-pilot`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | diagnostic | No setting. Second run, per-move credit on E11's first-run logs. All gates pass; 1 of 3 predictions passed. 82% of moves after the first share their state, so E11 keeps M2. Neither M1 nor M2 separates arms I and B at the advantage level (distinct share 0.006 and 0.0015, against 0.01). Sets E11's second-run predictions (`906ab6b`) |
-| E11 | [`E11-20261215T051847Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | diagnostic | No setting. Both gates pass; 3 of 5 predictions passed. No lever passes the screen: at T = 1, ρ₈ 0.005 (0.02 pooled with E4). The best measured option is T = 1.3 with filtering, ρ₈ 0.23 at about 1.4× (modelled). The next step goes to the team decision (`8ec6b5c`) |
+| E1 | [`E1-20261213T235542Z-2f433a1-pilot`](iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/) | of record | `grpo.micro_batch` from 4 to 2; `cost.seconds_per_update` 88 confirmed; model, revisions, checkpointing and `groups_per_update` confirmed (`1b2cd97`) |
+| E4 | `E4-20261214T020006Z-f9b0c70-pilot` | not kept | Stopped at the gradient check's weight check, a false alarm. It measured the check's cost: 688 s for 64 groups |
+| E4 | [`E4-20261214T025334Z-82bfe64-pilot`](iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/) | of record | No value changes: `grpo.beta` and `grpo.learning_rate` confirmed (late KL 0.0030); `group_size`, `scale_rewards`, `loss_type` and `e4_siblings` stay with iteration 2's run, because this run's samples are identical to it (`c7d9709`) |
+| E10 | [`E10-20261215T051411Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/) | diagnostic | No setting. Filtering reaches ρ₈ 0.50 at about 2× the time per update (modelled), so it goes to E11 (`8ec6b5c`) |
+| E11 | [`E11-20261215T051847Z-8ec6b5c-pilot`](iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/) | diagnostic | No setting. No lever passes the screen; the best is T = 1.3 with filtering, ρ₈ 0.23 at about 1.4× (modelled) (`8ec6b5c`) |
+| E10 | [`E10-20261215T201144Z-906ab6b-pilot`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | diagnostic | No setting. Neither M1 nor M2 separates arms I and B. Sets E11's second-run predictions (`906ab6b`; predictions committed in `ac4acad`) |
+
+**Settings kept outside `shared.json`:** the rollout driver, the cached driver
+(`CachedTransformersPolicy`), from E7 in iteration 1.
+
+## Appendix B: how to add a run to this document
+
+To add a new notebook, or a new measured section to an existing one, first follow the rules
+and the guidance in [Adding an experiment](../../notebooks/explore/README.md#adding-an-experiment).
+
+The full steps are in "Recording a decision" in
+[`notebooks/explore/README.md`](../../notebooks/explore/README.md#recording-a-decision). For this
+document:
+
+1. **Add a row to the timeline** (section 3): date and time in UTC, iteration, run name (linked
+   to its folder), its question in a few words, what it showed in one line, and its status.
+2. **Add a block to its iteration's section,** in this form:
+
+   ```
+   ### E#: <the question in a few words>
+
+   - **Why:** <what prompted this run now: the first pass, a re-run after a named change, or
+     a diagnostic; name the run or document that led to it>.
+   - **Expected:** <the main predictions, in words>.
+   - **Saw:** <the main observations, with numbers and intervals>.
+   - **Concluded:** <what it means, and how sure we are, in words>.
+   - **Set:** <each setting changed or confirmed, with its old and new value>, or "no setting".
+   - **Changed after the data:** <any rule, gate or prediction changed after seeing data>, or
+     leave this line out.
+   - **Files:** [record](<folder>/decision.md); Drive zip `egrpo-shared/E#/<name>.zip`,
+     sha256 `<first 8 characters>…`.
+   ```
+
+3. **Update section 4** if the run set or confirmed a setting, and update the appendix tables.
+4. **When an iteration closes,** add "What iteration N found, and why the direction changed".
+5. **Write in plain language, keeping the technical terms.** Say what was measured, then what
+   it showed, then what it means. State confidence in words next to every interval.

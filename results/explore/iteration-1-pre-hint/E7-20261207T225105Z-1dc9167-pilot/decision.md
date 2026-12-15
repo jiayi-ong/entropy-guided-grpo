@@ -96,3 +96,22 @@ prompt-sharing work.
 
 Follow-ups: (1) replay train-c16-00019 at move 2 in both drivers and log the top-two log-probs, to
 confirm the near-tie; (2) profile one prompt read. The run took about 10 minutes on a Colab T4.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E7's first and only pass, run after E3 (it plays from E3's start). Every
+rollout of every arm goes through the cached rollout driver, so E7 checks that this driver is
+faster than the reference driver and gives the same actions and log-probabilities in fp16 on a
+T4. It also asks whether reading each group's prompt once would be worth building.
+
+**Notes from the review.**
+- **`summary.json` holds the automatic proposal, not the decision.** Its `decides` field says
+  `"rollout.driver": "reference"`. The decision applied is this record's: keep the cached driver.
+  That is a stated departure from the pre-registered rule. Read the record, not `summary.json`, for
+  the decision.
+- **Not re-run since the candidate hint.** The driver's exactness does not depend on the prompt.
+  But its speed and memory were measured on 5-move games without the hint (iteration 2's log says
+  so).

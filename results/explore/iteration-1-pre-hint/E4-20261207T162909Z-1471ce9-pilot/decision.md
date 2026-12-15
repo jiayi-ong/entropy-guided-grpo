@@ -87,3 +87,33 @@ Two things the auto-generated tables don't show:
   policy clearly didn't get better. If E5 shows the same, the issue is the learning rate or the warm start, not the reward arms.
 - The two runs aren't independent for the first 64 dev games. This run's first 512 sibling samples are identical to the first
   pilot's, because the games and seeds are the same.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E4's first kept pass, in iteration 1, run after E3 registered the warm
+start. E4 audits one real GRPO update and chooses the reward scaling, the loss type and the
+group size. It is the second attempt. The first pilot (`E4-20261207T150735Z-1885ccc-pilot`) found
+that the start wins only about 6% of sampled games, so the notebook's rules, written for a high
+win rate, did not fit. That pilot also failed its log-prob gate.
+
+**Notes from the review.**
+- **Two thresholds were loosened after the first pilot's data, and this record does not say
+  which.** It says the rules and predictions were rewritten. Commit `1471ce9`'s message lists the
+  changes:
+  - the sampling–training log-prob gate moved from the *largest* gap at most 0.001 to the *mean*
+    gap at most 0.01, "as E1's fp16 gate does". The first pilot's largest gap was 0.046;
+  - the KL alarm moved from the largest KL to the mean KL over the last third of the updates;
+  - the scaling rule now counts all-won and all-lost groups, the group-size rule compares arm
+    B's informative groups per update, and the loss check uses a relative tolerance.
+
+  These are changes to pre-registered gates made after seeing data. In the review's judgment the
+  reason given (match E1's fp16 gate, and handle both win-rate regimes) is reasonable. Either
+  way, the change belongs in the record, so it is recorded here.
+- **The line "local edits (git_dirty: …)" mixes two things.** `git_dirty` reports changed tracked
+  files in the cloned repository, not edits made in the open notebook. The notebook edits
+  (`sibling_games` 200, `updates` 80, `TIME_BUDGET_MIN` 480) are in `config.json` and in the
+  executed notebook. The flag most likely has the cause given in E2's record: this run followed
+  the first pilot in the same Colab session.

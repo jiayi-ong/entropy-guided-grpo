@@ -107,3 +107,24 @@ Follow-ups:
     trend (start 0.014). The dashed "E4 gate" line at 1e-3 in the training figure does not match
     E4's gate (mean gap <= 0.01).
 
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a learning-rate probe, not a planned re-run of E5's settings decision.
+E6's first run (`E6-20261207T232307Z-1dc9167-pilot`) found no learning curve at learning rate 2e-5
+over 146 updates, and E4's and E6's records suggested trying a larger rate. This run repeated E5
+with the learning rate set to 1e-4 in the notebook, to see whether a larger step moves the policy
+at all.
+
+**Notes from the review.**
+- **The executed notebook has ten cells that the commit `1dc9167` does not have.** They split
+  probe EIG into question mass and conditional EIG, give the contrasts by depth, and add the
+  dev-play and training-signal tables. The record's conditional-EIG numbers come from them. The
+  same sections were committed to E5 later, in `71699c8` (2026-12-08), so the analysis can be
+  re-run from that commit. The record states the learning-rate override but not the added cells.
+- **This run's proposal was never applied.** `shared.json` kept 2e-5. The candidate hint replaced
+  the warm start before the 150-update stability check at 1e-4 could run (see the iteration log).
+- **No record was in the run's zip.** The local export has no `decision.md`. This record was
+  written after the run, from the executed notebook.

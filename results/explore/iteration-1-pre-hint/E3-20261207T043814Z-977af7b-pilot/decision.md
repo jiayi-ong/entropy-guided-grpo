@@ -133,3 +133,25 @@ minutes). Held-out NLL was flat after step 30, so more epochs of the same recipe
 - Follow-ups, in order: (1) read one SFT-greedy evaluation transcript next to its demonstration, to rule out alternative 2; (2) do
 the mask inspection above; (3) in E4, measure the sampled win rate and the share of groups of 4 with unequal rewards, for each arm.
 
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E3's first pass, in iteration 1, run after E1 showed that the 1.5B
+model fits a T4. E3 chooses the warm start that RL begins from (fine-tuning on greedy or on
+random demonstrations). It checks that the start writes valid actions and still leaves room for
+RL to improve (the headroom rule).
+
+**Notes from the review.**
+- **The commit was renamed.** `977af7b` is now `71bd8d6` (same code). See
+  `results/explore/sha-rewrite-2026-12-07.txt`.
+- **`summary.json` and the Observed table disagree on one gate.** `summary.json` records
+  `masks_inspected` as 0 (FAIL). The table above shows 1 (PASS), because the decision cell was run
+  again after the flag was set by hand. The Decision section explains this: the masks were
+  inspected after the run and are correct. Read the gate as "inspected after the run".
+- **Local edits** in the executed notebook: `TIME_BUDGET_MIN` 120, `sft_epochs` 3 and
+  `MASKS_INSPECTED` 1. The record states all three.
+- **What happened to this run's artifacts.** The hint-free SFT adapter, probe states and held-out
+  demonstrations it registered were removed from the registry in iteration 2 (commit `1089a7c`),
+  when the candidate hint was adopted. Their sha256 values are listed above.

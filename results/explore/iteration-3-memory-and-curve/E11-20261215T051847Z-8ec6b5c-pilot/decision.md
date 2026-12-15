@@ -173,3 +173,17 @@ each by its sha256.
   per update are modelled (Eq. E11.6).
 - **Large raw files stay in the run's Drive zip:** `samples.jsonl`, `sample_turns.jsonl`, the
   three Gram matrices, and the parity check's trainer folder (`parity/`).
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a diagnostic screen that follows E10. It measures the same levers, plus
+the sampling temperature, in real gradients of the start policy, at learning rate 0, on new
+training games.
+
+**Notes from the review.**
+- **The run's zip was checked.** The review's local copy of
+  `egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip` has the sha256 this record names
+  (`20158283…`).

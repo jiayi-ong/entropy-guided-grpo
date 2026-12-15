@@ -94,3 +94,15 @@ catch them:
     use accumulation 8 to train the same SFT.
   - E4's row-by-row audit (cell 33) takes micro_batch // G groups, which is 0 at micro-batch 2. It needs at least one group.
 - Follow-ups: fix the two couplings; diagnose the flat curve; then run E6 at micro-batch 2, watching peak reserved memory.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This run opened iteration 3. The previous E1 run showed that the worst-case
+update does not fit at micro-batch 4. The team chose micro-batch 2 as the remedy on 2026-12-13,
+and this run measures it at the completion cap.
+
+**Notes from the review.** None beyond the record. Its settings, evidence and reasons for keeping
+88 s per update are complete and consistent with `summary.json` and the log.

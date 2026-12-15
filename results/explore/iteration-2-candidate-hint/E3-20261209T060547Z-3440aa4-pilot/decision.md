@@ -119,3 +119,20 @@ groups have unequal returns, or the update cost. E4 must measure them before E5.
 the same recipe would very likely not change the start.
 - Follow-ups, in order: (1) re-run E4 with the hint, watching memory at the new token limits; (2) in E4, measure the sampled win
 rate and the share of informative groups for each arm.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a re-run required by the candidate-hint decision
+(`docs/decision-2026-12-08-candidate-hint.md`). The hint changes what the model sees after every
+move, so the warm start had to be trained again with it and re-checked for headroom. Commit
+`1089a7c` emptied the artifact registry, so nothing could use the hint-free start.
+
+**Notes from the review.**
+- **`summary.json` and the Observed table disagree on one gate,** as in iteration 1:
+  `summary.json` records `masks_inspected` as 0 (FAIL), and the table shows 1 (PASS) because the
+  decision cell was run again after the flag was set. The Decision section explains it.
+- **Local edits** in the executed notebook: `TIME_BUDGET_MIN` 120, `sft_epochs` 3 and
+  `MASKS_INSPECTED` 1, as in iteration 1.

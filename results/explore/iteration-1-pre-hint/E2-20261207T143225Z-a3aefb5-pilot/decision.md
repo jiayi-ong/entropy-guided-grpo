@@ -126,3 +126,22 @@ Proposed values: {"reward.move_cost": 0.01, "reward.information_weight": 0.2, "r
 - Follow-up: a future version of the S prediction should test whether S's 95% interval
   contains zero while I's does not, instead of a fixed ratio whose value depends on the
   number of games.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E2's first pass, in iteration 1. E2 runs on a CPU, before any GPU
+time. It checks that the five returns (T, B, I, U, S) score games correctly and resist exploits,
+and it sets the move cost c. It was the second E2 run that day. The first
+(`E2-20261207T140109Z-6fe3baf-pilot`) used 400 games and passed the same gates. Its two failed
+predictions also failed here (rank correlation 0.21, S-to-I ratio 0.12). This run used all 2,000
+training games, a local edit of the notebook's `games` key (the record says so).
+
+**Notes from the review.**
+- **Where the large raw files are.** `games.jsonl` (88 MB) and `groups.jsonl` (165 MB) are only
+  in the run's zip on the shared Drive.
+- **The follow-up on `profile_audit.json` was never done.** The record asks to regenerate and
+  commit `data/processed/uci_zoo/profile_audit.json`. As of 2026-12-15 that file has not changed
+  since 2026-12-06. So later runs can still show `git_dirty: true` for this reason alone.

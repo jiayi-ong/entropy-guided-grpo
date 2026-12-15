@@ -141,3 +141,17 @@ I's update that arm B's cannot reproduce could be up to about 11% as long as the
 consistent part. It is still small, and the findings explain why: at the hint start, winning
 means having resolved all uncertainty, so the bonus mostly repeats success and speed. The
 executed notebook keeps the record as it was written.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is the flat-curve diagnosis (`docs/findings-2026-12-13-flat-curve.md`).
+E6 had found a flat learning curve twice, and E4 and E5 had not learned either. E4's new gradient
+check measures how far independent updates agree at the start (ρ₈). A reading rule, fixed before
+the run, uses ρ₈ to choose between the learning-rate path and the signal path. The run also
+re-audits the update at micro-batch 2. A first attempt (`E4-20261214T020006Z-f9b0c70-pilot`)
+stopped at a false alarm in the weight check.
+
+**Notes from the review.** None beyond the record and its added note.

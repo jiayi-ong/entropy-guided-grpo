@@ -1,4 +1,4 @@
-# E5 decision record (20261207T223753Z-9811dad-pilot, mode pilot)
+# E5 decision record (20261207T201810Z-9811dad-pilot, mode pilot)
 
 ## Observed
 Predictions:
@@ -99,15 +99,50 @@ Follow-ups:
 3. Watch guess fit against chance (does any arm start using the answers?), I's action entropy and
     KL, and the invalid + repeat rate.
 4. The log-prob gap (max over 2 dev games per probe point) stayed between 0.009 and 0.025 with no
-Surprise: B learned a guess-row preference, not better play.
-Follow-ups:
-1. Before the main runs, give the exploit rule a noise margin: for example, flag only when the
-    paired dev-M interval lies above 0 and the reward rise exceeds its update-to-update noise.
-2. In the main runs, report question mass and conditional EIG separately, and test I - S on
-    conditional EIG instead of a ratio whose denominator can be near zero.
-3. Watch guess fit against chance (does any arm start using the answers?), I's action entropy and
-    KL, and the invalid + repeat rate.
-4. The log-prob gap (max over 2 dev games per probe point) stayed between 0.009 and 0.025 with no
     trend, below E4's step-0 max of 0.046. The dashed "E4 gate" line at 1e-3 in the training figure
     does not match E4's gate (mean gap <= 0.01).
 
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged, with two
+exceptions: the first line now names this run (see below), and a duplicated block in the last
+section, a copy error, was removed.
+
+**Why this run.** This is E5's first pass, in iteration 1, run after E4 decided the update
+settings. E5 is the last check before the main runs. It trains arms B, I and S from the same start
+and checks that each moves the policy the way its design predicts, without exploiting its reward.
+
+**Notes from the review.**
+- **This record belongs to the run `E5-20261207T201810Z-9811dad-pilot`.** It was first filed
+  under the folder name `E5-20261207T223753Z-9811dad-pilot`. That is the name of a later notebook
+  session in which the record was written, and that session made no export of its own. On
+  2026-12-15 the folder was renamed to the run on file, and the record's first line was changed
+  to match. The evidence that the record describes this run:
+  - the Observed tables above are identical, number for number, to the tables in this run's own
+    exported `decision.md`, whose open sections were never filled in;
+  - the review recomputed the numbers this record quotes from this run's raw `probe.jsonl`. The
+    changes in probe EIG (B +0.0064, I +0.0085, S +0.0031), in conditional probe EIG (B +0.0007,
+    I +0.0085, S +0.0020) and in B's question mass (+0.020) all match. Its `eval_games.jsonl`
+    gives the same dev win rates. Its `config.json` holds the settings this record names
+    (`arm_minutes` 40, `TIME_BUDGET_MIN` 240).
+- **Files in this folder.** Everything except `decision.md` and `notebook.ipynb` was copied on
+  2026-12-15 from this run's export, unchanged:
+  - `config.json`: `ad28f0ed8d5cf446886b5dafd352ede010271d35794d3b510121dd8d5c0eaffd`
+  - `summary.json`: `68590c9dd5a31c677870a4e6cf82551fd2184dda571511367008f065adf16acb`
+  - `environment.json`: `01492f5e46e1cc5ee0ea8695cd3c06a15c0c2796b81c0b2c1920492bffade71a`
+  - `figures/`, `gaps.jsonl`, `gap_turns.jsonl` and `updates.jsonl`.
+
+  The large raw files (`probe.jsonl`, `eval_games.jsonl`, `eval_turns.jsonl` and the trainer
+  folders) stay in the run's zip on the shared Drive
+  (`egrpo-shared/E5/20261207T201810Z-9811dad-pilot.zip`, by the naming rule; not checked from
+  here).
+- **The executed notebook comes from the later session.** `notebook.ipynb` still prints the old
+  folder name. Several of its setup and configuration cells have no execution count in this
+  copy, and its export cell never ran. Read the run's settings from `config.json`, not from the
+  notebook.
+- **Analysis done outside the notebook.** The conditional-EIG split in the Interpretation is not
+  computed by the notebook at `9811dad`. It matches the sections that were later committed to E5
+  in `71699c8`, and the review reproduced it from the raw data as above.
+- **The duplicated block.** The last section repeated "Surprise" and follow-ups 1 to 3, cutting
+  follow-up 4 in two. The repeat was removed. No sentence was lost.

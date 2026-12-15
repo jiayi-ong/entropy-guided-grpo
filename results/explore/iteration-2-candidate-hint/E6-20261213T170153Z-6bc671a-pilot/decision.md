@@ -129,3 +129,17 @@ tree in notebooks/explore/README.md).
   1. Choose and measure the memory remedy (E1).
   2. Diagnose the flat curve before changing a setting.
   3. Re-run E6 after both.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a planned re-run of E6 after the candidate hint (commit `112f7b5` made
+E6 play with the hint). It sets the number of updates per main run from the learning curve at
+the hint start.
+
+**Notes from the review.**
+- **No `summary.json`, and no figures.** The run ran out of memory before the cells that write
+  them. They are not recoverable as files. The record rebuilds the tables from the saved files
+  with the notebook's own functions, and it says so.

@@ -103,3 +103,20 @@ and move-limit losses on the dev games, because that is where the start wastes m
 Open question for the team before committing about 49 T4 hours: at lambda = 0.2 the information
 term is a small share of the signal and mostly repeats the move cost. The matrix may therefore
 be unable to separate I from B or S at this start.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a re-run required by the candidate-hint decision. E5 checks again,
+from the hint start, that each arm moves the policy as designed, without exploits, and then
+freezes the reward settings and the evaluation protocol.
+
+**Notes from the review.**
+- **The cause of `git_dirty: true`.** The record states the flag but not its cause. The executed
+  notebook's code matches the commit, except `TIME_BUDGET_MIN` 180 (stated). The likely cause is
+  the one in E2's record: this run followed E4's run in the same Colab session.
+- **How later work read this run.** The flat-curve report reads E5's results as "a small early
+  gain, which E6 shows does not grow". This record's own reading (the policies moved very
+  little) agrees with that.

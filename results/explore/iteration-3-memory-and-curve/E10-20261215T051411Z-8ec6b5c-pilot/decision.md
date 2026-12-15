@@ -201,3 +201,16 @@ it.
 - **The executed notebook** (`notebook.ipynb`) is not in the run zip. It was downloaded from
   Colab after the run, and differs from the committed notebook only in `GIT_REF`, pinned to
   `8ec6b5c`.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a diagnostic screen. E4's gradient check read "both" (ρ₈ = 0.13): two
+independent updates agree only about 13%, and arms I and B would make almost the same update. E10
+uses data that was already saved to screen cheap ways to raise that signal, on a CPU in minutes,
+before any GPU time.
+
+**Notes from the review.** None beyond the record. Its inputs, its post-run check and the zips
+it reads are named with their sha256 values.

@@ -101,3 +101,22 @@ change it. The gap between section 5b's step times and the real trainer is unexp
 crash rate per run is uncertain (one event in 140 updates).
 - Follow-ups: choose the remedy; re-run E1 with it (for micro-batch 2, update_games = 2), and start the main runs only when both
 memory gates pass at 1,360; add these measurements to docs/findings-2026-12-13-e6-oom.md; E6's record sets updates_per_run.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a planned re-run of E1 in iteration 2, for two reasons:
+- the candidate hint raised the token limits, to 1,360 completion tokens and 2,440 context tokens;
+- E6's iteration-2 run then ran out of GPU memory at update 140
+  (`docs/findings-2026-12-13-e6-oom.md`).
+
+So E1 now measures the worst-case GRPO update at the new completion cap. An earlier attempt
+(`E1-20261209T051041Z-3440aa4-pilot`) measured the new limits, but without the hint in its
+controller games, and wrote no decision.
+
+**Notes from the review.**
+- **The proposed values were not copied, and the record says why.** `summary.json` proposes
+  101.4 s per update and 177 updates per run, from E1's own worksheet. The record keeps 88 s and
+  150 updates and gives its reasons in its Decision section.

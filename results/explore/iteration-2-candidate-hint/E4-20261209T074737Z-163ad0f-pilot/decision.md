@@ -104,3 +104,33 @@ Results the generated tables don't show:
 - Arms I and B may be hard to tell apart. At this start, the information bonus mostly rewards shorter games, just like the move
   cost. This matters most for the main comparison, and E5 is the next test of it.
 - Memory is tight. Peak reserved memory reached 14.4 of the T4's 15.6 GiB.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is a re-run required by the candidate-hint decision. With the hint, the
+start wins most games instead of almost none. So the update audit and the rules for scaling and
+group size had to be checked again in the new regime.
+
+**Notes from the review.**
+- **"The policy learned this time" was later read differently.** The paragraph "Results the
+  generated tables don't show" says the 80 updates changed play. The flat-curve report
+  (`docs/findings-2026-12-13-flat-curve.md`, section "E4: an early setback and a recovery, not an
+  improvement") reads the same numbers as an early setback and a recovery, not an improvement.
+  E5's and E6's runs at the same settings agree with that report. The record's own "Alternative
+  explanation" already warned that the t-tests were not planned and treat updates as
+  independent.
+- **The executed notebook does not show exactly the code that ran.**
+  - Its configuration cell shows the committed defaults (128 sibling games, 40 updates, 90
+    minutes), and in the saved copy it has no execution count. The run used 200, 80 and 480, as
+    `config.json` records. Read `config.json` for the run's settings.
+  - Its cells ran out of order.
+  - Two analysis sections (3b, "How the start plays", and 5b, "Did the updates change play")
+    were added after the run and run on the saved run folder. They are not in the notebook at
+    `163ad0f`; they were committed to E4 later, in `6bc671a` (2026-12-09). The paragraph
+    "Results the generated tables don't show" comes from them.
+- **Where the large raw files are.** `sample_turns.jsonl` (10.6 MB), `samples/siblings.jsonl` and
+  `logprob_gaps.jsonl` are only in the run's zip on the shared Drive. E10's post-run check reads
+  `sample_turns.jsonl` from `egrpo-shared/E4/20261209T074737Z-163ad0f-pilot.zip`.

@@ -144,3 +144,21 @@ Decides: no key in configs/explore/shared.json (a diagnostic screen).
 - **The executed notebook** (`notebook.ipynb`) is not in the run zip. It was downloaded from
   Colab after the run, and differs from the committed notebook only in `GIT_REF`, pinned to
   `906ab6b`.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E10's second run: the per-move credit screen. E11's first run found
+that no cheap lever reaches the bar of ρ₈ = 0.5. The literature review
+(`docs/findings-2026-12-14-literature-review-no-learning.md`) found that the most consistent advice
+for multi-turn agents is to give each move its own credit. This run checks, at the advantage level,
+whether two such methods (M1, a move-number baseline, and M2, anchor states) could separate arms I
+and B, and it sets E11's second-run predictions.
+
+**Notes from the review.**
+- **"Commit B" means `ac4acad`.** The Next-step section says E11's second run is "ready at commit
+  B". That is a label from an internal plan document. The commit is `ac4acad`, "log E10's per-move
+  credit run, and set E11's second-run predictions". The same label also appears once in E11's
+  notebook.

@@ -138,3 +138,20 @@ the drop-one exponents to keep the same sign.
 3. E9 should measure the seed-to-seed spread of probe EIG. This run's within-run moves (up to
 0.012 bits) are larger than E5's
 contrasts.
+
+## Added in the records review (2026-12-15)
+
+These notes were added after the run by the review of the exploratory-run records
+(`docs/findings-2026-12-15-explore-records-review.md`). The text above is unchanged.
+
+**Why this run.** This is E6's first pass, in iteration 1, run after E5 kept the reward settings.
+E6 trains arm I for as long as its time budget allows. It checks whether early points of the
+learning curve predict later ones well enough to set the number of updates per main run
+(`grpo.updates_per_run`).
+
+**Notes from the review.**
+- **What followed from this run.** Its flat curve led to the learning-rate probe
+  `E5-20261208T222936Z-1dc9167-pilot`. Its follow-up 2, a forecast gate that stays defined when the
+  exponent is near 0, has not been made. E6's gate is unchanged as of 2026-12-15.
+- **Where the large raw files are.** The evaluation rows (`eval_games.jsonl`, `eval_turns.jsonl`)
+  and the trainer's per-batch files are only in the run's zip on the shared Drive.
