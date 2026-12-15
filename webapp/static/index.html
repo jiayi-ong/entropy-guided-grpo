@@ -54,6 +54,10 @@
         <button id="info-button" class="info-btn" type="button" aria-label="What are bits?">i</button>
       </div>
     </header>
+    <nav class="tabs" aria-label="Panels">
+      <button id="tab-ask" class="tab" type="button">Ask</button>
+      <button id="tab-animals" class="tab" type="button">Animals</button>
+    </nav>
     <div class="body">
       <section id="questions-panel" class="qpanel">
         <h2 class="panel-h">Ask a question</h2>
@@ -71,6 +75,22 @@
     </div>
   </main>
 
+  <main id="details" class="view details-view" hidden>
+    <header class="details-head">
+      <h1>How the two games went</h1>
+      <p class="muted">Expected: the bits a question wins on average, before its answer is known.
+        Actual: the bits it won. Best: the most any question could have won on average at that point.</p>
+      <div class="row">
+        <button id="details-again" class="btn btn-primary" type="button">Play again</button>
+        <button id="details-home" class="btn btn-ghost" type="button">Home</button>
+      </div>
+    </header>
+    <div class="details">
+      <section id="log-opponent" class="log"></section>
+      <section id="log-player" class="log"></section>
+    </div>
+  </main>
+
   <dialog id="confirm" class="modal">
     <h3 id="confirm-title"></h3>
     <p class="muted">This uses your one guess and ends the game.</p>
@@ -80,6 +100,32 @@
     </div>
   </dialog>
 
+  <dialog id="result" class="modal">
+    <div class="result-icon"><img id="result-icon" alt=""></div>
+    <h3 id="result-message" class="center"></h3>
+    <p id="result-answer" class="muted center"></p>
+    <div class="versus">
+      <div><div class="who">You</div><div id="result-player" class="what"></div></div>
+      <div><div id="result-opponent-name" class="who"></div><div id="result-opponent" class="what"></div></div>
+    </div>
+    <div id="result-verdict" class="verdict"></div>
+    <div class="row center">
+      <button id="result-again" class="btn btn-ghost" type="button">Play again</button>
+      <button id="result-details" class="btn btn-primary" type="button">See details</button>
+    </div>
+  </dialog>
+
+  <dialog id="info" class="modal info-card">
+    <h3>How much does a question tell you?</h3>
+    <p><b>Uncertainty is measured in bits.</b> One bit is one halving of the animals that are still possible:</p>
+    <div class="halving"><span>16 animals = 4 bits</span>→<span>8 = 3 bits</span>→<span>4 = 2 bits</span>→<span>2 = 1 bit</span>→<span>1 = 0 bits: you know it!</span></div>
+    <p>This is <b>entropy</b>: with N equally likely animals it is log₂(N) bits.</p>
+    <p><b>A yes/no question gives at most 1 bit on average.</b> You get the full bit when the question splits the animals that are left in half. A question that every animal left answers the same way gives 0 bits, so the move is wasted.</p>
+    <p>So 16 animals need <b>at least 4 questions</b>, plus a guess. That's why the greedy algorithm usually takes about 5 moves.</p>
+    <div class="row"><button id="info-close" class="btn btn-primary" type="button">Got it</button></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
   <div id="error" class="error" role="alert" hidden></div>
 </body>
 </html>

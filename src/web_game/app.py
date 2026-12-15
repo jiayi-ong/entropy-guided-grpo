@@ -171,7 +171,12 @@ class WebGame:
         self.rng = rng
         self.opponents = {opponent.id: opponent for opponent in config.opponents}
         self.catalog_index = {(p.attribute, p.value): i for i, p in enumerate(pool.catalog)}
-        self.question_label = {(q.attribute, q.value): q.label for q in config.question_labels}
+        # A legs button reads "4" under the page's "Has exactly … legs?" heading; a log row has
+        # no heading, so it gets the whole question.
+        self.log_text = {
+            (q.attribute, q.value): f"Has exactly {q.label} legs?" if q.group == "legs" else q.label
+            for q in config.question_labels
+        }
 
     def display_name(self, name: str) -> str:
         return self.config.display_names.get(name, name)
@@ -234,7 +239,7 @@ class WebGame:
     def row_view(self, row: LogRow) -> dict[str, Any]:
         if row.kind == "question":
             assert row.question is not None
-            text = self.question_label[(row.question.attribute, row.question.value)]
+            text = self.log_text[(row.question.attribute, row.question.value)]
         elif row.kind == "guess":
             assert row.guess is not None
             text = f"Guess: {self.display_name(row.guess)}"

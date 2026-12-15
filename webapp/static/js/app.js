@@ -2,7 +2,8 @@
 //
 // The server keeps no state. This page keeps the player's moves in sessionStorage and sends
 // all of them with every move; the server replays them and answers. Closing the tab forgets
-// the game. Routes: #/ (landing), #/play/<opponent>/<game id> (the game), #/details.
+// the game. Routes: #/ (landing), #/play/<opponent>/<game id>[?tab=animals] (the game) and
+// #/details (both games, once the player's game has ended).
 
 import * as render from "./render.js";
 
@@ -53,16 +54,25 @@ function newSession(opponent, gameId) {
   return { opponent, game_id: gameId, moves: [], started_at: Date.now(), ended_at: null };
 }
 
+function playHash(opponentId, gameId) {
+  return `#/play/${encodeURIComponent(opponentId)}/${encodeURIComponent(gameId)}`;
+}
+
 /** Go to a route; if the hash is already there, run the route again. */
 function go(hash) {
   if (location.hash === hash) route();
   else location.hash = hash;
 }
 
+function closeDialogs() {
+  for (const dialog of document.querySelectorAll("dialog")) if (dialog.open) dialog.close();
+}
+
 /** A saved game the server no longer knows (a new deployment): start again. */
 function startOver() {
   clearSession();
   current = null;
+  closeDialogs();
   go("#/");
 }
 
@@ -79,6 +89,7 @@ function fail(error) {
 
 function showLanding() {
   stopTimer();
+  closeDialogs();
   render.renderOpponents(opponents, current?.session.opponent ?? loadSession()?.opponent);
   render.showView("landing");
 }
@@ -91,7 +102,8 @@ async function startGame(opponentId) {
     const session = newSession(opponentId, game.game_id);
     saveSession(session);
     current = { game, state: null, session };
-    go(`#/play/${encodeURIComponent(opponentId)}/${encodeURIComponent(game.game_id)}`);
+    closeDialogs();
+    go(playHash(opponentId, game.game_id));
   } catch (error) {
     fail(error);
   } finally {
@@ -99,9 +111,16 @@ async function startGame(opponentId) {
   }
 }
 
+function playAgain() {
+  const opponentId = current ? current.game.opponent.id : document.getElementById("opponent").value;
+  clearSession();
+  startGame(opponentId);
+}
+
 // ---------- Game ----------
 
-async function showGame(opponentId, gameId) {
+/** Fetch a game and replay the saved moves; the session starts fresh for a different game. */
+async function loadGame(opponentId, gameId) {
   let session = loadSession();
   if (!session || session.game_id !== gameId || session.opponent !== opponentId) {
     session = newSession(opponentId, gameId);
@@ -111,10 +130,16 @@ async function showGame(opponentId, gameId) {
   const game = known ? current.game : await api("/api/game", { opponent: opponentId, game_id: gameId });
   const state = await api("/api/play", { game_id: gameId, opponent: opponentId, moves: session.moves });
   current = { game, state, session };
+}
+
+async function showGame(opponentId, gameId, tab) {
+  await loadGame(opponentId, gameId);
   openFacts = null;
   render.showView("game");
+  setTab(tab);
   drawGame();
   startTimer();
+  if (current.state.done) showResult();
 }
 
 function drawGame() {
@@ -123,6 +148,12 @@ function drawGame() {
   render.renderQuestions(game, state, session.moves, ask);
   render.renderAnimals(game, state, openFacts, confirmGuess, toggleFacts);
   tick();
+}
+
+function showResult() {
+  render.renderResult(current.game, current.state.result);
+  const dialog = document.getElementById("result");
+  if (!dialog.open) dialog.showModal();
 }
 
 async function sendMove(move) {
@@ -142,6 +173,13 @@ async function sendMove(move) {
     current.state = state;
     busy = false;
     drawGame();
+    if (state.done) {
+      showResult();
+    } else if (move.ask !== undefined) {
+      const answer = state.answers[state.answers.length - 1];
+      const left = state.tracker ? ` — ${state.tracker.animals_left} animals left` : "";
+      render.showToast(`${answer[0].toUpperCase()}${answer.slice(1)}${left}`);
+    }
   } catch (error) {
     session.moves.pop();
     fail(error);
@@ -163,6 +201,44 @@ function confirmGuess(animal) {
   document.getElementById("confirm-title").textContent = `Are you sure you want to guess ${animal.name}?`;
   document.getElementById("confirm-yes").textContent = `Yes, guess ${animal.name}`;
   document.getElementById("confirm").showModal();
+}
+
+/** Phones show one panel at a time; the choice is kept in the hash so a reload keeps it. */
+function setTab(tab) {
+  const name = tab === "animals" ? "animals" : "ask";
+  const page = document.getElementById("game");
+  page.classList.toggle("tab-ask", name === "ask");
+  page.classList.toggle("tab-animals", name === "animals");
+  document.getElementById("tab-ask").classList.toggle("active", name === "ask");
+  document.getElementById("tab-animals").classList.toggle("active", name === "animals");
+  if (current) {
+    const hash = playHash(current.game.opponent.id, current.game.game_id) + (name === "animals" ? "?tab=animals" : "");
+    if (location.hash !== hash) history.replaceState(null, "", hash);
+  }
+}
+
+// ---------- Details ----------
+
+async function showDetails() {
+  if (!current?.state?.done) {
+    const session = loadSession();
+    if (!session) {
+      go("#/");
+      return;
+    }
+    await loadGame(session.opponent, session.game_id);
+    if (!current.state.done) {
+      go(playHash(session.opponent, session.game_id));
+      return;
+    }
+  }
+  stopTimer();
+  closeDialogs();
+  const { game, state, session } = current;
+  const time = game.settings.show_timer ? render.formatDuration(session.ended_at - session.started_at) : "";
+  render.renderDetails(game, state.result, time);
+  render.showView("details");
+  window.scrollTo(0, 0);
 }
 
 // ---------- Timer ----------
@@ -187,23 +263,42 @@ function stopTimer() {
 // ---------- Routes ----------
 
 async function route() {
-  const match = location.hash.match(/^#\/play\/([^/?]+)\/([^/?]+)/);
+  const play = location.hash.match(/^#\/play\/([^/?]+)\/([^/?]+)(?:\?tab=(\w+))?/);
   try {
-    if (match) await showGame(decodeURIComponent(match[1]), decodeURIComponent(match[2]));
+    if (play) await showGame(decodeURIComponent(play[1]), decodeURIComponent(play[2]), play[3]);
+    else if (location.hash.startsWith("#/details")) await showDetails();
     else showLanding();
   } catch (error) {
     fail(error);
   }
 }
 
+function onClick(id, handler) {
+  document.getElementById(id).onclick = handler;
+}
+
 async function main() {
-  document.getElementById("start").onclick = () => startGame(document.getElementById("opponent").value);
-  document.getElementById("confirm-no").onclick = () => document.getElementById("confirm").close();
-  document.getElementById("confirm-yes").onclick = () => {
+  onClick("start", () => startGame(document.getElementById("opponent").value));
+  onClick("confirm-no", () => document.getElementById("confirm").close());
+  onClick("confirm-yes", () => {
     document.getElementById("confirm").close();
     if (pendingGuess !== null) sendMove({ guess: pendingGuess });
     pendingGuess = null;
-  };
+  });
+  onClick("info-button", () => document.getElementById("info").showModal());
+  onClick("info-close", () => document.getElementById("info").close());
+  // The finished board offers nothing to click, so the result stays until the player chooses.
+  document.getElementById("result").addEventListener("cancel", (event) => event.preventDefault());
+  onClick("result-again", playAgain);
+  onClick("result-details", () => go("#/details"));
+  onClick("details-again", playAgain);
+  onClick("details-home", () => {
+    clearSession();
+    current = null;
+    go("#/");
+  });
+  onClick("tab-ask", () => setTab("ask"));
+  onClick("tab-animals", () => setTab("animals"));
   try {
     opponents = await api("/api/opponents");
   } catch (error) {

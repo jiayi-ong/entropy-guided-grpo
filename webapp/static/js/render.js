@@ -116,9 +116,13 @@ export function renderQuestions(game, state, moves, onAsk) {
 }
 
 /** The facts list for one animal, with the surprising rows highlighted. */
-function factsBox(animal, column) {
+function factsBox(animal, column, onClose) {
   const box = el("div", `facts ${column < 2 ? "to-right" : "to-left"}`);
-  box.append(el("b", "", animal.name), " ", el("span", "source", "(UCI Zoo table)"));
+  const close = el("button", "facts-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close the facts");
+  close.onclick = onClose;
+  box.append(close, el("b", "", animal.name), " ", el("span", "source", "(UCI Zoo table)"));
   const table = el("table");
   for (const fact of animal.facts) {
     const row = el("tr", fact.surprising ? "odd" : "");
@@ -154,7 +158,106 @@ export function renderAnimals(game, state, openFacts, onGuess, onFacts) {
     toggle.setAttribute("aria-expanded", String(openFacts === animal.index));
     toggle.onclick = () => onFacts(animal.index);
     card.append(pick, toggle);
-    if (openFacts === animal.index) card.append(factsBox(animal, i % 4));
+    if (openFacts === animal.index) card.append(factsBox(animal, i % 4, () => onFacts(animal.index)));
     grid.append(card);
   });
+}
+
+/** "Won · 6 moves" or "Lost · 20 moves". */
+function sideLine(side) {
+  return `${side.won ? "Won" : "Lost"} · ${side.moves} ${side.moves === 1 ? "move" : "moves"}`;
+}
+
+/** The result pop-up: the answer, both results and who did better. */
+export function renderResult(game, result) {
+  const icon = document.getElementById("result-icon");
+  icon.src = result.answer.icon;
+  document.getElementById("result-message").textContent = result.message;
+  const answer = document.getElementById("result-answer");
+  answer.replaceChildren("It was the ", el("b", "", result.answer.name), ".");
+  document.getElementById("result-player").textContent = sideLine(result.player);
+  document.getElementById("result-opponent-name").textContent = game.opponent.label;
+  document.getElementById("result-opponent").textContent = sideLine(result.opponent);
+  document.getElementById("result-verdict").textContent = result.verdict_text;
+}
+
+function plural(count, one, many) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** One sentence on a game: result, information gained and wasted moves. */
+function summaryText(side, time) {
+  const s = side.summary;
+  const parts = [`${s.won ? "Won in" : "Lost after"} ${plural(s.moves, "move", "moves")}${time ? ` · ${time}` : ""}.`];
+  parts.push(`Total information: ${s.total_bits.toFixed(1)} bits.`);
+  const noOne = side.rows.filter((r) => r.flag === "ruled out no one").length;
+  const repeats = side.rows.filter((r) => r.flag === "already asked").length;
+  const unreadable = side.rows.filter((r) => r.answer === "no answer").length;
+  if (noOne + repeats + unreadable === 0) parts.push("Every question ruled out at least one animal.");
+  if (noOne) parts.push(`${plural(noOne, "question", "questions")} ruled out no one.`);
+  if (repeats) parts.push(`${plural(repeats, "question was", "questions were")} asked again.`);
+  if (unreadable) parts.push(`${plural(unreadable, "reply was", "replies were")} unreadable.`);
+  return parts.join(" ");
+}
+
+function cell(text, className = "") {
+  return el("td", className, text);
+}
+
+/** One side's log: a heading, a one-line summary and a row per move. */
+function logTable(section, title, side, time) {
+  section.replaceChildren(el("h2", "", title), el("p", "summary", summaryText(side, time)));
+  const table = el("table");
+  const head = el("tr");
+  for (const [label, className] of [["#", ""], ["Question", ""], ["Ans.", ""], ["Animals left", "n"],
+    ["Expected", "n"], ["Actual", "n"], ["Best", "n col-best"]]) {
+    head.append(el("th", className, label));
+  }
+  table.append(head);
+  for (const row of side.rows) {
+    const guess = row.text.startsWith("Guess:");
+    const tr = el("tr", row.flag ? "waste" : guess ? "guess" : "");
+    const question = cell(row.text);
+    if (row.flag) question.append(el("span", "flag", row.flag));
+    const answer = guess ? (row.answer === "right!" ? "✔" : "✘") : row.answer;
+    const number = (value) => (value === null ? "" : value.toFixed(2));
+    tr.append(
+      cell(String(row.move)),
+      question,
+      cell(answer),
+      cell(guess ? "—" : `${row.before} → ${row.after}`, "n"),
+      cell(guess ? "" : number(row.expected), "n"),
+      cell(guess ? "" : number(row.actual), "n"),
+      cell(guess ? "" : number(row.best), "n col-best"),
+    );
+    table.append(tr);
+  }
+  section.append(table);
+}
+
+/** The details page: the opponent's log on the left, the player's on the right. */
+export function renderDetails(game, result, playerTime) {
+  logTable(document.getElementById("log-opponent"), `${game.opponent.label}'s game`, result.opponent, "");
+  logTable(document.getElementById("log-player"), "Your game", result.player, playerTime);
+}
+
+let toastTimer = null;
+
+/** A short message at the bottom of a phone screen (hidden by CSS on wide screens). */
+export function showToast(text) {
+  const toast = document.getElementById("toast");
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 2000);
+}
+
+/** "2 min 03 s" for the details page. */
+export function formatDuration(milliseconds) {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const rest = String(seconds % 60).padStart(2, "0");
+  return minutes ? `${minutes} min ${rest} s` : `${seconds % 60} s`;
 }

@@ -188,6 +188,9 @@ def test_right_guess_result_and_verdict(client: TestClient) -> None:
         "flag": None,
     }
     assert rows[5]["text"] == "Guess: crab" and rows[5]["best"] is None
+    # On the page a legs button reads "4" under "Has exactly … legs?"; a log row has no heading.
+    assert rows[3]["text"] == "Has exactly 4 legs?"
+    assert result["opponent"]["rows"][3]["text"] == "Has exactly 4 legs?"
     assert result["opponent"]["summary"]["wasted"] == 0
     assert result["player"]["summary"]["total_bits"] == approx(4.0, abs=0.01)
 

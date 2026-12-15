@@ -84,7 +84,9 @@ select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid
 .animal { background: #fff; border: 1px solid var(--line); border-radius: 12px; position: relative;
   display: flex; flex-direction: column; min-height: 0; }
 .animal:hover { border-color: var(--coral); box-shadow: 0 2px 8px rgba(240, 101, 149, .2); }
-.animal.out { opacity: .35; filter: grayscale(1); }
+/* Fade the card's contents, not the card: a filter on the card would also fade its facts list
+   and pin the phone's facts sheet inside the card. */
+.animal.out .pick, .animal.out .facts-toggle { opacity: .35; filter: grayscale(1); }
 .animal.locked:hover { border-color: var(--line); box-shadow: none; }
 .pick { font: inherit; color: inherit; flex: 1; min-height: 0; border: 0; background: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 4px 0; gap: 2px; }
@@ -107,6 +109,7 @@ select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid
 .facts td { padding: 1px 0; }
 .facts td:last-child { text-align: right; font-weight: 600; }
 .facts .odd { background: #fff3bf; }
+.facts-close { float: right; border: 0; background: none; font-size: 16px; line-height: 1; cursor: pointer; color: var(--muted); padding: 0 0 0 8px; }
 
 /* ---------- Pop-ups ---------- */
 dialog.modal { border: 0; border-radius: 16px; padding: 20px 24px; width: 420px; max-width: calc(100% - 24px);
@@ -118,3 +121,74 @@ dialog .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1
 
 .error { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: #fff;
   padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 50; max-width: calc(100% - 24px); }
+
+.center { text-align: center; justify-content: center; }
+.result-icon { display: flex; justify-content: center; }
+.result-icon img { width: 96px; height: 96px; object-fit: contain; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.versus > div { background: var(--page); border-radius: 10px; padding: 9px; text-align: center; }
+.versus .who { font-size: 12px; color: var(--muted); }
+.versus .what { font-size: 17px; font-weight: 700; }
+.verdict { text-align: center; font-size: 18px; font-weight: 700; color: var(--red); margin-top: 8px; }
+
+dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
+.info-card p { margin: 0 0 6px; }
+.halving { display: flex; gap: 6px; align-items: center; margin: 8px 0 12px; font-weight: 600; font-size: 13px; flex-wrap: wrap; }
+.halving span { background: var(--soft-pink); border-radius: 8px; padding: 4px 9px; }
+
+/* ---------- Details ---------- */
+.details-view { min-height: 100%; padding: 16px; }
+.details-head { max-width: 1248px; margin: 0 auto 12px; }
+.details-head h1 { margin: 0 0 4px; font-size: 22px; }
+.details-head .row { display: flex; gap: 10px; margin-top: 10px; }
+.details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1248px; margin: 0 auto; align-items: start; }
+.log { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.log h2 { margin: 0 0 2px; font-size: 16px; }
+.log .summary { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.log table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.log th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--line); padding: 4px; font-size: 11.5px; }
+.log td { padding: 5px 4px; border-bottom: 1px solid #fbeef1; vertical-align: top; }
+.log td.n, .log th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.log tr.waste td { background: var(--soft-orange); }
+.log tr.guess td { background: var(--soft-pink); font-weight: 600; }
+.flag { display: block; font-size: 10.5px; color: #c25e00; font-weight: 700; }
+
+/* ---------- Phone ---------- */
+.tabs, .toast { display: none; }
+@media (max-width: 767px) {
+  .gamepage { grid-template-rows: auto auto minmax(0, 1fr); }
+  .tracker { grid-template-columns: 1fr auto; grid-template-areas: "moves tools" "stats stats"; gap: 6px 12px;
+    padding: 10px 12px 8px; }
+  .moves { grid-area: moves; gap: 8px; }
+  .moves .num { font-size: 18px; }
+  .bar span { height: 10px; }
+  .stats { grid-area: stats; gap: 10px; font-size: 12.5px; }
+  .stats .big { font-size: 15px; }
+  .stats .last { display: none; }
+  .unc-bar { flex: 1; width: auto; }
+  .tools { grid-area: tools; gap: 8px; }
+  .timer { font-size: 15px; padding: 3px 8px; }
+  .vs { display: none; }
+  .info-btn { width: 28px; height: 28px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-bottom: 1px solid var(--line); }
+  .tab { font: inherit; font-weight: 600; border: 0; background: none; padding: 10px; color: var(--muted);
+    border-bottom: 3px solid transparent; cursor: pointer; }
+  .tab.active { color: var(--red); border-bottom-color: var(--coral); }
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .gamepage.tab-ask .apanel, .gamepage.tab-animals .qpanel { display: none; }
+  .qpanel { border-right: 0; }
+  .apanel { padding: 10px; }
+  .apanel .panel-h span { display: none; }
+  .grid { gap: 6px; }
+  .animal .name { font-size: 12px; }
+  .facts { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 30;
+    border-radius: 16px 16px 0 0; padding: 12px 18px 18px; font-size: 14px; }
+  .facts.to-left, .facts.to-right { left: 0; right: 0; }
+  .toast { display: block; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40;
+    background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+  .toast[hidden] { display: none; }
+  .details-view { padding: 10px; }
+  .details { grid-template-columns: minmax(0, 1fr); }
+  .log .col-best { display: none; }
+  dialog.modal { padding: 16px; }
+}
