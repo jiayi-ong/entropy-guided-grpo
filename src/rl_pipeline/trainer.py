@@ -20,7 +20,7 @@ from transformers import TrainerCallback
 from trl import GRPOTrainer
 from trl.models import unwrap_model_for_generation
 
-from contracts import GameSpec, Predicate
+from contracts import GameSpec, Predicate, RewardBreakdown, Trajectory
 from integration.artifacts import (
     append_json,
     fingerprint,
@@ -85,6 +85,7 @@ class GameGRPOTrainer(GRPOTrainer):
         run: RunConfig,
         catalog: list[Predicate] | None = None,
         definitions: dict[str, str] | None = None,
+        reserve_games: list[GameSpec] | None = None,
         **kwargs: Any,
     ) -> None:
         self.games_by_prompt = games_by_prompt
@@ -94,7 +95,25 @@ class GameGRPOTrainer(GRPOTrainer):
         # Rollouts rebuild each prompt; they must use the catalog games_by_prompt was keyed with.
         self.catalog = catalog
         self.definitions = definitions
+        # The mixed filter refills an update from these games, in order, cycling back to
+        # the first when they run out (filter/reserve_passes counts the cycles). The
+        # position is not saved in checkpoints, so a resumed filtered run would start the
+        # reserve again from its first game; the E12 notebook never resumes.
+        self.reserve_games = list(reserve_games or [])
+        self.reserve_cursor = 0
+        self.reserve_passes = 0
+        if run.group_filter == "mixed":
+            if not self.reserve_games:
+                raise ValueError("The mixed group filter needs reserve games to refill from.")
+            main_ids = {game.game_id for game in games_by_prompt.values()}
+            if main_ids & {game.game_id for game in self.reserve_games}:
+                raise ValueError("Reserve games must not repeat a training game.")
+        elif self.reserve_games:
+            raise ValueError("Reserve games are used only by the mixed group filter.")
         super().__init__(reward_funcs=episode_reward, **kwargs)
+        if run.group_filter == "mixed" and self.accelerator.num_processes != 1:
+            # Every worker would walk the same reserve; one process is all E12 needs.
+            raise ValueError("The mixed group filter supports one process only.")
 
     def publish(self) -> None:
         """All workers observe a backup failure, rather than leaving peers waiting."""
@@ -174,19 +193,29 @@ class GameGRPOTrainer(GRPOTrainer):
         self.log({"perf/rollout_seconds": seconds})
         return output
 
-    def _play_batch(self, prompts: list[str], folder: Path) -> tuple[Any, Any, Any, dict[str, Any]]:
+    def _play_groups(
+        self, games: list[GameSpec], *, first_group: int, folder: Path
+    ) -> tuple[list[Trajectory], list[RewardBreakdown]]:
+        """Play and score games laid out as whole groups, numbering groups from first_group.
+
+        Args:
+            games: Each group's game repeated group-size times, group after group.
+            first_group: The number of this call's first group within the update, so that
+                refill rounds get group IDs that do not collide with earlier rounds.
+            folder: The update's batch folder (for the turn log).
+
+        Returns:
+            The trajectories and their unshuffled returns, in the order of games.
+        """
         group_size = self.num_generations
         assert group_size is not None
-        if len(prompts) % group_size:
-            raise ValueError("Local generation batches must contain whole GRPO groups.")
-        for offset in range(0, len(prompts), group_size):
-            if len(set(prompts[offset : offset + group_size])) != 1:
-                raise ValueError("Group members must have the same initial game.")
         rank = self.accelerator.process_index
         step = self.state.global_step
-        groups = [f"step-{step}-rank-{rank}-group-{i // group_size}" for i in range(len(prompts))]
+        groups = [
+            f"step-{step}-rank-{rank}-group-{first_group + i // group_size}"
+            for i in range(len(games))
+        ]
         rollouts = [f"{group}-sample-{i % group_size}" for i, group in enumerate(groups)]
-        games = [self.games_by_prompt[prompt] for prompt in prompts]
         with unwrap_model_for_generation(self.model_wrapped, self.accelerator) as model:
             policy = CachedTransformersPolicy(
                 model, self.processing_class, temperature=self.temperature
@@ -210,24 +239,142 @@ class GameGRPOTrainer(GRPOTrainer):
         rewards = [
             self.scorer.score(trace, game) for trace, game in zip(traces, games, strict=True)
         ]
-        unshuffled = rewards
+        return traces, rewards
+
+    def _next_reserve_game(self) -> GameSpec:
+        """The next reserve game, cycling back to the first after the last one."""
+        game = self.reserve_games[self.reserve_cursor]
+        self.reserve_cursor += 1
+        if self.reserve_cursor == len(self.reserve_games):
+            self.reserve_cursor = 0
+            self.reserve_passes += 1
+        return game
+
+    def _refill_mixed(
+        self,
+        traces: list[Trajectory],
+        rewards: list[RewardBreakdown],
+        group_count: int,
+        folder: Path,
+    ) -> tuple[list[Trajectory], list[RewardBreakdown], list[str]]:
+        """Keep group_count groups with a win and a loss, playing reserve games as needed.
+
+        A group whose games all won (or all lost) has outcomes that do not differ, so its
+        advantages come only from small differences in moves and give little signal (E4,
+        iteration 3). This keeps the mixed groups of the given batch, then plays reserve
+        games in rounds of group_count groups (the size of a normal batch, whose memory E1
+        measured) until group_count mixed groups are found or filter_cap_groups groups have
+        been played. If the cap is reached first, the earliest unmixed groups fill the
+        update, so it still has its normal size; filter/groups_filled counts them.
+
+        Args:
+            traces: The batch's trajectories, whole groups in order.
+            rewards: Their returns.
+            group_count: Groups the update must train on.
+            folder: The update's batch folder.
+
+        Returns:
+            All played trajectories, their returns, and one role per trajectory: "mixed"
+            (trained, from a mixed group), "filled" (trained, from an unmixed group, cap
+            reached) or "dropped" (played but not trained).
+
+        Raises:
+            ValueError: If the cap is below the groups of one update.
+        """
+        group_size = self.num_generations
+        assert group_size is not None
+        cap = self.run_config.filter_cap_groups
+        if cap < group_count:
+            raise ValueError("filter_cap_groups must be at least the groups of one update.")
+        started = time.perf_counter()
+        reserve_groups = 0
+
+        def mixed_groups() -> list[int]:
+            # A group is mixed when it holds at least one win and at least one loss.
+            outcomes = [trace.success for trace in traces]
+            return [
+                group
+                for group in range(len(outcomes) // group_size)
+                if 0 < sum(outcomes[group * group_size : (group + 1) * group_size]) < group_size
+            ]
+
+        while len(mixed_groups()) < group_count and len(traces) // group_size < cap:
+            count = min(group_count, cap - len(traces) // group_size)
+            reserve = [self._next_reserve_game() for _ in range(count)]
+            games = [game for game in reserve for _ in range(group_size)]
+            more_traces, more_rewards = self._play_groups(
+                games, first_group=len(traces) // group_size, folder=folder
+            )
+            traces, rewards = traces + more_traces, rewards + more_rewards
+            reserve_groups += count
+        played = len(traces) // group_size
+        all_mixed = mixed_groups()
+        mixed = all_mixed[:group_count]
+        unmixed = [group for group in range(played) if group not in all_mixed]
+        filled = unmixed[: group_count - len(mixed)]
+        roles = []
+        for index in range(len(traces)):
+            group = index // group_size
+            roles.append("mixed" if group in mixed else "filled" if group in filled else "dropped")
+        self.log(
+            {
+                "filter/groups_played": float(played),
+                "filter/groups_mixed": float(len(all_mixed)),
+                "filter/groups_filled": float(len(filled)),
+                "filter/reserve_groups": float(reserve_groups),
+                "filter/reserve_passes": float(self.reserve_passes),
+                "filter/played_success": sum(trace.success for trace in traces) / len(traces),
+                "filter/refill_seconds": time.perf_counter() - started,
+            }
+        )
+        return traces, rewards, roles
+
+    def _play_batch(self, prompts: list[str], folder: Path) -> tuple[Any, Any, Any, dict[str, Any]]:
+        group_size = self.num_generations
+        assert group_size is not None
+        if len(prompts) % group_size:
+            raise ValueError("Local generation batches must contain whole GRPO groups.")
+        for offset in range(0, len(prompts), group_size):
+            if len(set(prompts[offset : offset + group_size])) != 1:
+                raise ValueError("Group members must have the same initial game.")
+        step = self.state.global_step
+        games = [self.games_by_prompt[prompt] for prompt in prompts]
+        group_count = len(prompts) // group_size
+        traces, rewards = self._play_groups(games, first_group=0, folder=folder)
+        roles = ["trained"] * len(traces)
+        if self.run_config.group_filter == "mixed":
+            traces, rewards, roles = self._refill_mixed(traces, rewards, group_count, folder)
+        trained = [index for index, role in enumerate(roles) if role != "dropped"]
+        assert len(trained) == len(prompts), "An update trains on as many games as it was given."
+        unshuffled = [rewards[index] for index in trained]
+        rewards_out = unshuffled
         if self.run_config.reward == "shuffled":
             # Arm S: each trajectory gets the information term of a random group member, so
             # the bonus keeps its size and spread but loses its link to the trajectory.
-            rewards = shuffle_information(rewards, groups, self.run_config.shuffle_seed)
-        for trace, reward, original in zip(traces, rewards, unshuffled, strict=True):
+            rewards_out = shuffle_information(
+                unshuffled,
+                [traces[index].group_id for index in trained],
+                self.run_config.shuffle_seed,
+            )
+        shuffled_by_index = dict(zip(trained, rewards_out, strict=True))
+        # Every played game is saved, also those the filter dropped, so the share of mixed
+        # groups can be recomputed from the raw records. filter_role says what happened to it.
+        for index, (trace, reward, role) in enumerate(zip(traces, rewards, roles, strict=True)):
             record: dict[str, Any] = {
                 "policy_step": step,
                 "trajectory": trace,
-                "reward": reward,
+                "reward": shuffled_by_index.get(index, reward),
                 "outcome_status": "complete",
                 "success": trace.success,
                 "actual_moves": len(trace.transitions),
                 "training_action_tokens": sum(trace.policy_mask),
+                "filter_role": role,
             }
             if self.run_config.reward == "shuffled":
-                record["unshuffled_reward"] = original
+                record["unshuffled_reward"] = reward
             write_json(folder / f"{trace.rollout_id}.json", record)
+        traces = [traces[index] for index in trained]
+        rewards = rewards_out
         count = len(traces)
         metrics = {
             "rollout/success": sum(trace.success for trace in traces) / count,

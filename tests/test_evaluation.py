@@ -11,10 +11,16 @@ from transformers import AutoModelForCausalLM
 from baselines_sft.catalog import catalog_from_candidates
 from baselines_sft.controllers import GreedyController, play_controller_game, predicate_answer
 from baselines_sft.demos import ReplayPolicy, action_text
-from contracts import GameSpec, Predicate, Trajectory
+from contracts import GameSpec, Predicate, Scalar, Trajectory
 from game_environment.fixtures import load_games
 from parser.deterministic import QuestionIDParser
-from rl_pipeline.evaluation import failure_cause, game_summary, play_behavior, play_eval_games
+from rl_pipeline.evaluation import (
+    endgame_behavior,
+    failure_cause,
+    game_summary,
+    play_behavior,
+    play_eval_games,
+)
 from rl_pipeline.models import TransformersPolicy
 from rl_pipeline.rollout import check_token_limits, play_games
 
@@ -136,6 +142,45 @@ def test_summary_has_no_guess_when_the_game_ends_without_one(
     assert summary["guess_row"] is None and summary["guess_survivors"] is None
     assert summary["target_row"] == list(game.candidates).index(game.target_id)
     assert summary["question_share"] == 1.0
+
+
+def test_summary_counts_questions_asked_with_two_candidates_left(
+    tokenizer: Any, tmp_path: Path
+) -> None:
+    # "a" leaves A and B; both share "b" (a question with EIG 0); "c" tells them apart.
+    candidates: dict[str, dict[str, Scalar]] = {
+        "A": {"a": True, "b": True, "c": False},
+        "B": {"a": True, "b": True, "c": True},
+        "C": {"a": False, "b": False, "c": False},
+        "D": {"a": False, "b": True, "c": True},
+    }
+    game = GameSpec("two-left", candidates, "A", 6)
+    order = [question.attribute for question in catalog_from_candidates(candidates)]
+    script = [f"Q{order.index(name)}" for name in ("a", "b", "c")] + ["G0"]
+    summary = game_summary(
+        scripted(game, script, tokenizer, tmp_path), game, eos_token_id=tokenizer.eos_token_id
+    )
+    assert summary["success"]
+    assert summary["questions_at_two_left"] == 2
+    assert summary["zero_eig_at_two_left"] == 1
+    assert summary["guess_survivors"] == 1
+
+
+def test_endgame_behavior_pools_questions_and_counts_coin_flip_guesses() -> None:
+    rows: list[dict[str, Any]] = [
+        {"questions_at_two_left": 3, "zero_eig_at_two_left": 2, "guess_survivors": 2},
+        {"questions_at_two_left": 1, "zero_eig_at_two_left": 1, "guess_survivors": 1},
+        {"questions_at_two_left": 0, "zero_eig_at_two_left": 0, "guess_survivors": None},
+        {"questions_at_two_left": 0, "zero_eig_at_two_left": 0, "guess_survivors": math.nan},
+    ]
+    behavior = endgame_behavior(rows)
+    assert behavior["questions_at_two_left"] == 4
+    assert behavior["zero_eig_share_at_two_left"] == pytest.approx(3 / 4)
+    assert behavior["guesses"] == 2
+    assert behavior["guess_at_two_left_share"] == pytest.approx(1 / 2)
+    empty = endgame_behavior([rows[2]])
+    assert math.isnan(empty["zero_eig_share_at_two_left"])
+    assert math.isnan(empty["guess_at_two_left_share"])
 
 
 def test_play_behavior_compares_guesses_with_answers_and_targets() -> None:

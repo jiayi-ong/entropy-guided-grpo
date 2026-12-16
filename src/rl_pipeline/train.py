@@ -228,6 +228,7 @@ def build_trainer(
     definitions: dict[str, str] | None,
     parser: Any,
     scorer: Any,
+    reserve_games: list[GameSpec] | None = None,
 ) -> Any:
     """The GRPO trainer over the games, with the run callback attached.
 
@@ -243,6 +244,8 @@ def build_trainer(
         definitions: Attribute definitions shown in free-form prompts.
         parser: From `build_parser`.
         scorer: From `build_scorer`.
+        reserve_games: Games the mixed group filter refills updates from
+            (run.group_filter == "mixed"); None otherwise. They are not dataset rows.
 
     Raises:
         ValueError: If a token limit is below the worst-case game (check_token_limits).
@@ -255,7 +258,7 @@ def build_trainer(
     # train_worker checks this too, before it writes the run's files; notebooks build the
     # trainer directly, so the check also lives here.
     check_token_limits(
-        games,
+        games + list(reserve_games or []),
         tokenizer,
         max_action_tokens=run.max_action_tokens,
         max_context_tokens=run.max_context_tokens,
@@ -288,6 +291,7 @@ def build_trainer(
         run=run,
         catalog=catalog,
         definitions=definitions,
+        reserve_games=reserve_games,
     )
     trainer.add_callback(RunCallback(trainer))
     return trainer

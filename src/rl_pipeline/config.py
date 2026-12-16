@@ -47,6 +47,15 @@ class RunConfig:
     # Each feedback turn also lists the candidates still possible (TableGameEnvironment's
     # show_remaining). Off by default: the earlier runs never showed the list.
     show_remaining: bool = False
+    # Which groups an update trains on (E12). "none" trains on every group the trainer
+    # plays. "mixed" keeps only groups with at least one win and one loss, and refills the
+    # update from reserve games (build_trainer's reserve_games) until it holds as many
+    # mixed groups as it was given; DAPO's dynamic sampling (Yu et al., 2025).
+    group_filter: str = "none"
+    # "mixed" only: at most this many groups are played for one update. If fewer mixed
+    # groups were found by then, the update is filled with the earliest unmixed groups,
+    # and the trainer logs how many (filter/groups_filled).
+    filter_cap_groups: int = 64
     backup_dir: str | None = None
     hub_repo: str | None = None
     backup_rollouts: bool = True
@@ -65,3 +74,7 @@ class RunConfig:
             raise ValueError("A manifest dataset_path needs profile_audit_path for its schema.")
         if self.variant not in {"named", "anonymous"}:
             raise ValueError("Choose the named or anonymous variant.")
+        if self.group_filter not in {"none", "mixed"}:
+            raise ValueError("Choose the group filter 'none' or 'mixed'.")
+        if self.filter_cap_groups < 1:
+            raise ValueError("The group filter's cap must be at least one group.")

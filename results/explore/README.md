@@ -119,6 +119,7 @@ raw data, and ends with a decision record. The design, and why each notebook exi
 | E7 | Is the cached rollout driver fast and exact? | the rollout driver (code) |
 | E8 | How much do seeds disagree, and how many does the main design need? | seeds per arm (not yet run) |
 | E10, E11 | Where is the learning signal, and what would raise it? | nothing (diagnostic) |
+| E12 | Does training only on groups with a win and a loss make the policy improve? | nothing (diagnostic; not yet run) |
 
 ## 3. Timeline of every run
 

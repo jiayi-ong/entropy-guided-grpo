@@ -122,12 +122,15 @@ def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dic
         actions; NaN without a valid action), guess_row and target_row (G numbers, so
         table rows), guess_survivors (candidates still possible when the guess was made)
         and n_candidates. guess_row and guess_survivors are None if the game did not end
-        with a guess.
+        with a guess. questions_at_two_left counts the new, valid questions asked with
+        exactly two candidates left, and zero_eig_at_two_left those of them that could not
+        tell the two apart (EIG 0), as E11 counted them; `endgame_behavior` reads both.
     """
     turns = trace.turns
     statuses = [turn["parse"]["status"] for turn in turns]  # type: ignore[index]
     transitions = trace.transitions
     eigs = [t.expected_information_gain for t in transitions if t.information_eligible]
+    at_two = [t for t in transitions if t.information_eligible and t.surviving_before == 2]
     actual = len(transitions)
     valid_actions = [
         turn["parse"]["action"]  # type: ignore[index]
@@ -167,6 +170,9 @@ def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dic
         "target_row": order.index(game.target_id),
         "guess_survivors": transitions[-1].surviving_before if guessed else None,
         "n_candidates": len(order),
+        "questions_at_two_left": len(at_two),
+        # EIG is computed exactly from the candidates left; 1e-9 only absorbs float rounding.
+        "zero_eig_at_two_left": sum(t.expected_information_gain <= 1e-9 for t in at_two),
         "moves": [
             {
                 "action": text,
@@ -235,4 +241,39 @@ def play_behavior(rows: list[dict[str, Any]], *, first_rows: int = 5) -> dict[st
         "first_rows_guess_share": guess_first,
         "first_rows_target_share": target_first,
         "first_rows_gap": guess_first - target_first,
+    }
+
+
+def endgame_behavior(rows: list[dict[str, Any]]) -> dict[str, float]:
+    """Two endgame numbers over one policy's games, where the start wastes most moves.
+
+    E11 found that, at the hint start, most questions asked with two candidates left
+    cannot tell them apart, and most losses are guesses made with two left
+    (docs/findings-2026-12-13-flat-curve.md). Probe EIG uses early-game states and does not
+    see either, so they are measured here:
+
+    - zero_eig_share_at_two_left: of all new, valid questions asked with exactly two
+      candidates left, the share with EIG 0 (pooled over games).
+    - guess_at_two_left_share: of the games that end with a guess, the share whose guess
+      was made with exactly two candidates still possible (a coin flip).
+
+    Args:
+        rows: game_summary rows of one policy (guess_survivors may be None or NaN).
+
+    Returns:
+        The two shares, plus the counts questions_at_two_left and guesses. A share is NaN
+        when its count is 0.
+    """
+    questions = sum(row["questions_at_two_left"] for row in rows)
+    zero = sum(row["zero_eig_at_two_left"] for row in rows)
+    left = [
+        row["guess_survivors"]
+        for row in rows
+        if row["guess_survivors"] is not None and not math.isnan(row["guess_survivors"])
+    ]
+    return {
+        "questions_at_two_left": questions,
+        "zero_eig_share_at_two_left": zero / questions if questions else math.nan,
+        "guesses": len(left),
+        "guess_at_two_left_share": sum(n == 2 for n in left) / len(left) if left else math.nan,
     }
