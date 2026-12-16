@@ -1,0 +1,86 @@
+{
+  "notebook": "E11",
+  "observed": {
+    "baseline_rho8_inside_e4_interval": 1.0,
+    "rho8_mixed_arm_I_T1": 0.4731130934004449,
+    "rho8_mixed_expected_minus_sampled_B_T1": -0.0578942328744661,
+    "mixed_share_rises_with_temperature": null,
+    "same_batch_cosine_I_B_T1": 0.9998988822278172,
+    "parity_relative_residual": 0.012430341898233664,
+    "logprob_gap_mean_max": 0.002036023052056377,
+    "weighted_gradient_relative_error": 0.0,
+    "move_rewards_sum_to_returns": 1.0,
+    "replayed_states_match_live": 1.0
+  },
+  "predictions": [
+    {
+      "name": "baseline_rho8_inside_e4_interval",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "rho8_mixed_arm_I_T1",
+      "observed": 0.4731130934,
+      "op": ">=",
+      "threshold": 0.3,
+      "passed": true
+    },
+    {
+      "name": "rho8_mixed_expected_minus_sampled_B_T1",
+      "observed": -0.0578942329,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "same_batch_cosine_I_B_T1",
+      "observed": 0.9998988822,
+      "op": ">=",
+      "threshold": 0.99,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "parity_relative_residual",
+      "observed": 0.0124303419,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "name": "logprob_gap_mean_max",
+      "observed": 0.0020360231,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    {
+      "name": "weighted_gradient_relative_error",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.001,
+      "passed": true
+    },
+    {
+      "name": "move_rewards_sum_to_returns",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "replayed_states_match_live",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "passing_levers": [],
+  "bar": [],
+  "skipped_temperatures": [],
+  "decides": {}
+}

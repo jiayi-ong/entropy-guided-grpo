@@ -159,6 +159,7 @@ that changed the direction are listed in their place.
 | 12-15 20:11 | 3 | [E10 `…201144Z-906ab6b`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | per-move credit, saved data | Neither method separates I and B | diagnostic |
 | 12-15 20:31 | 3 | [E11 `…203138Z-ac4acad`](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/) | per-move credit, real gradients | Neither method raises ρ₈ or separates I and B; on the same games, T = 1.0's ρ₈ came out 0.125, not the first run's 0.005 | diagnostic |
 | 12-16 02:41 | 3 | [E10 `…024151Z-12802a7`](iteration-3-memory-and-curve/E10-20261216T024151Z-12802a7-pilot/) | reward forms, saved gradients | A larger move cost aims updates more at wasted questions but makes them less consistent; two draws were too few to decide; every bonus form separates at its largest safe weight | diagnostic |
+| 12-16 03:17 | 3 | [E11 `…031700Z-a4b8da0`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | one more draw for E10 | 96 games at T = 1.0: arm B's ρ₈ = 0.153; on the 48 shared games 0.084, between the first two draws | diagnostic |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -689,6 +690,32 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 - **Files:** [record](iteration-3-memory-and-curve/E10-20261216T024151Z-12802a7-pilot/decision.md); Drive zip
   `egrpo-shared/E10/20261216T024151Z-12802a7-pilot.zip`, sha256 `9c97e8b1…`.
 
+### One more draw: E11's third run
+
+- **Why:** a diagnostic, and a re-run of E11 after a named change (`a4b8da0`). E10's third run
+  found two draws of 48 games too noisy to decide whether a re-priced move cost still adds up
+  over a run, so the team chose to add a third draw. Four settings changed: T = 1.0 only; 96
+  games (the same first 48, and 48 more); per-game gradients only; `play_seed` 1216.
+- **Expected:** the first run's predictions that apply at one temperature: arm I's ρ₈ within
+  E4's interval; at least 0.3 in groups with a win and a loss; a gain from scoring the guess by
+  its expected outcome; arms I and B nearly the same update.
+- **Saw:**
+  - all five gates pass, and 3 of 4 predictions;
+  - arm B's ρ₈ is 0.153 (SE 0.059) over the 96 games, and arm I's 0.161. On the 48 games shared
+    with the earlier draws, arm B's is 0.084 (SE 0.085, computed after the run), between the
+    earlier draws' 0.002 and 0.118;
+  - in groups with a win and a loss (24% of groups), arm I's ρ₈ is 0.47 (SE 0.11);
+  - scoring the guess by its expected outcome lowers ρ₈ again (−0.058), the third failure of
+    that prediction;
+  - arms I and B make the same update (cosine 0.9999);
+  - 34 minutes on a T4.
+- **Concluded:** the first run's near-zero ρ₈ at T = 1.0 fits sampling noise, not a property of
+  the start. One draw of 48 games is too noisy to judge alone (standard errors of about 0.08).
+- **Set:** no setting. The run joins E10's `e11_draws` as draw 3.
+- **Next:** E10's fourth run over the three draws, with predictions committed before this run.
+- **Files:** [record](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/decision.md); Drive zip
+  `egrpo-shared/E11/20261216T031700Z-a4b8da0-pilot.zip`, sha256 `2b03665a…`.
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
@@ -704,8 +731,8 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
   - Screens of 48 games per temperature cannot rank levers whose ρ₈ differs by less than about
     0.2 at temperature 1.0.
 - **The reward's exchange rate** (E10's third run). A larger move cost aims the update more at
-  wasted questions, but makes it less consistent. A third draw (E11's third run) and E10's
-  fourth run decide whether a re-priced c joins the learning-rate probe.
+  wasted questions, but makes it less consistent. A third draw is in (E11's third run), and
+  E10's fourth run decides whether a re-priced c joins the learning-rate probe.
 - **The separation of arms I and B.** This now needs a design change. The candidates:
   - a larger λ (at the start, λ = 1 with δ = 0.9 separates by 0.028; E10's third run);
   - the average-information bonus (0.20 at w = 1), or a penalty on wasted questions (0.28);
@@ -734,7 +761,8 @@ Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
    move cost of 0.01 per move. E10 and E11 found that filtering and a slightly hotter sampler
    help, but not enough (best ρ₈ = 0.23 against a bar of 0.5). E11's second run then found
    that the hotter sampler's gain does not replicate, and that ρ₈ at temperature 1 varies
-   widely between draws of samples (0.005 and 0.125 on the same games). E10's third run found
+   widely between draws of samples (0.005 and 0.125 on the same games). A third draw gave 0.094
+   on those games (E11's third run), which fits sampling noise. E10's third run found
    that a larger move cost aims the update more at wasted questions, but makes it less
    consistent.
 
@@ -912,6 +940,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E10 | [`E10-20261215T201144Z-906ab6b-pilot`](iteration-3-memory-and-curve/E10-20261215T201144Z-906ab6b-pilot/) | diagnostic | No setting. Neither M1 nor M2 separates arms I and B. Sets E11's second-run predictions (`906ab6b`; predictions committed in `ac4acad`) |
 | E11 | [`E11-20261215T203138Z-ac4acad-pilot`](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/) | diagnostic | No setting. Neither M1 nor M2 passes the bar at T = 1.0 or 1.3, so per-move credit is not adopted. On the same games, T = 1.0's ρ₈ differs from the first run's (`ac4acad`) |
 | E10 | [`E10-20261216T024151Z-12802a7-pilot`](iteration-3-memory-and-curve/E10-20261216T024151Z-12802a7-pilot/) | diagnostic | No setting. A larger c trades ρ₈ for aim at wasted questions; the cross-fitted check could not decide on two draws, so a third E11 draw follows. Every bonus form separates at its largest safe weight (`12802a7`) |
+| E11 | [`E11-20261216T031700Z-a4b8da0-pilot`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | diagnostic | No setting. One more draw for E10 (T = 1.0, 96 games); arm B's ρ₈ 0.153, and 0.084 on the 48 shared games (`a4b8da0`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.
