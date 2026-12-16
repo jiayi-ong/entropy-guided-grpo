@@ -344,3 +344,13 @@ stands"):
   - E11: `results/explore/iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/`,
     with its `post_run_check.py`;
   - the central history: `results/explore/README.md`, iteration 3.
+
+## Revisited (2026-12-16)
+
+This direction is revisited with a third kind of credit, M4. It credits each move with its
+reward plus the change in the policy's own value of the state, so the game's later luck no
+longer enters a move's credit. It is screened as E10's fifth run (CPU) and E11's fourth run
+(T4). The reasons, and why method 3 is not built, are in
+`docs/findings-2026-12-16-step-level-credit.md`. The definitions are in
+`notebooks/explore/README.md`, section 4, "Per-move credit". This decision stands for M1 and
+M2.

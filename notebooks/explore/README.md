@@ -259,6 +259,35 @@ So the trainer change and the I-game arm do not follow, and every arm keeps per-
 Method 3 goes to iteration 3's team decision, with the other options
 ([`results/explore/README.md`](../../results/explore/README.md), "Where iteration 3 stands").
 
+**M4, state-value credit (revisited 2026-12-16; E10's fifth run and E11's fourth run).** M1
+and M2 gave each move its whole reward-to-go, so every move's credit still carried the game's
+outcome. M4 credits each move with its reward plus the change in the policy's own value of the
+state. Why, with the numbers behind it:
+[`docs/findings-2026-12-16-step-level-credit.md`](../../docs/findings-2026-12-16-step-level-credit.md).
+- **State:** $k_{i,t}$, the number of candidates still possible before move t (from replay).
+- **Value table:** $V(k)$ is the mean reward-to-go $R_{j,s}$ over every move made with k left,
+  pooled over every sample of every game except game i's own (*leave one game out*), at
+  T = 1.0. The code is `state_value_sums` and `pooled_state_values`.
+- **Credit:** $A_{i,t} = r_{i,t} + V(k_{i,t+1}) - V(k_{i,t})$, with $V = 0$ after the last
+  move, because every last move ends the game (`state_value_credit`). The credits of a game add
+  up to $R_{i,1} - V(k_{i,1})$. A question that leaves k unchanged gets exactly $r_{i,t}$. No
+  group mean is used. A visited k with no value stops the code; no state is merged.
+- **Arm I, two versions:**
+  - `sv_own` uses arm I's own values $V_I$, which include bonus still to come;
+  - `sv_task` uses arm B's values $V_B$ (the task value), so arm I's credit is arm B's plus the
+    bonus of that move.
+
+  Arm B's credit is the same in both.
+- **Method 3** (the greedy controller's values) is not built. The controller never gambles,
+  so with 2 left its values give a deciding question 0 and a wasted one −c, nothing beyond the
+  move cost (the findings, section 3).
+- **The bar for E11's fourth run is read in two halves:**
+  - *signal:* the paired ρ₈ gain over per-game credit has a 95% interval above 0, for arm B and
+    for arm I under `sv_task`;
+  - *separation:* the distinct share of arms I and B under `sv_task` is at least 0.01.
+
+  Each half answers its own question. Adopting M4 for the main runs needs both.
+
 ## 5. The reward arms T, B, I, U and S
 
 An *arm* is one reward design. All arms share everything else (section 5.3), so a
