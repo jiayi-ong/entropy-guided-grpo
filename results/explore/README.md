@@ -165,6 +165,7 @@ that changed the direction are listed in their place.
 | 12-16 | 3 | [Findings: per-move credit revisited](../../docs/findings-2026-12-16-step-level-credit.md) | — | M1 and M2 kept each game's outcome in every move's credit; M4 uses the policy's own state values instead | led to E10's fifth run |
 | 12-16 08:36 | 3 | [E10 `…083601Z-add056b`](iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/) | state-value credit (M4), saved data | With 2 left, M4 gives a deciding question +0.165 and a wasted one −0.010, with little spread; only arm I scored against arm B's values separates (0.083); a move budget does not; one gate failed on 21 moves in rare states | diagnostic; re-run with rare states pooled |
 | 12-16 09:16 | 3 | [E10 `…091658Z-40e48bb`](iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/) | state-value credit (M4), rare states pooled | Pooling 13 to 15 changed nothing the fifth run concluded: every gate passes, and the distinct shares move by less than 0.0004 (`sv_task` 0.083, `sv_own` 0.002) | diagnostic |
+| 12-16 18:03 | 3 | [E11 `…180348Z-f818244`](iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/) | state-value credit (M4), real gradients | M4 about doubles ρ₈ (0.063 to 0.127 for arm B), but the paired gain's interval contains 0 at 48 games; in real gradients it does not separate I and B (`sv_task` 0.0039, against 0.083 from advantages); by the committed rule, M4 is set aside | diagnostic |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -817,6 +818,51 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 - **Files:** [record](iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/decision.md); Drive zip
   `egrpo-shared/E10/20261216T091658Z-40e48bb-pilot.zip`, sha256 `df467a38…`.
 
+### State-value credit in real gradients: E11's fourth run
+
+- **Why:** a diagnostic, and a re-run of E11 after a named change (`f818244`). E10's fifth and
+  sixth runs found, at the advantage level, that M4 singles out the deciding question with 2
+  left, and that arm I scored against arm B's values (`sv_task`) separates the arms. This run
+  measures both in real gradients at learning rate 0: T = 1.0, 48 games, a new `play_seed`
+  (1217), and each game's values from E10's sixth run with that game left out. The bar is read
+  in two halves: the signal (the paired ρ₈ gain over per-game credit has a 95% interval above 0,
+  for arms I and B) and the separation (distinct share of arms I and B ≥ 0.01). Four
+  predictions and the reading rule were committed in `f818244`, before the run.
+- **Expected:** a positive ρ₈ gain for arm B and for arm I under `sv_task`; a distinct share
+  of at least 0.01 under `sv_task` (about 0.03, assuming real gradients keep a third of the
+  advantage-level share, as for per-game credit) and below 0.01 under `sv_own`.
+- **Saw:**
+  - all seven gates pass; 6 of 8 predictions pass. The ρ₈ values and distinct shares were
+    recomputed from the raw Gram matrix after the run, and match;
+  - **the signal half does not pass, for either version.** M4 about doubles ρ₈: from 0.063 to
+    0.127 for arm B, and from 0.065 to 0.132 (`sv_task`) and 0.136 (`sv_own`) for arm I. B_noise
+    halves, from about 117 groups to about 53. But the paired gains (+0.064 to +0.071, SE 0.052)
+    have 95% intervals from about −0.04 to +0.17. On the 15 groups with a win and a loss, ρ₈
+    rises from 0.38 to 0.64 (SE of the gain 0.15);
+  - **the separation half does not pass.** The distinct share under `sv_task` is 0.0039,
+    against 0.083 at the advantage level (and 0.082 at the advantage level on this run's own
+    samples), so that prediction failed. Under `sv_own` it is 0.0003;
+  - **why the separation shrinks** (found after the run): arm I's update under `sv_task` is arm
+    B's plus a bonus part. That part is 0.32 of arm B's in size at the advantage level, but
+    0.067 in real gradients. The shrink happens inside each sample. It is not that the early
+    questions, which carry most of the bonus, are sampled almost surely: their surprisal is
+    about 2 nats, as for questions with 2 left. The saved data cannot say more;
+  - M4's credit with 2 left holds on the new samples: +0.165 for a deciding question and
+    −0.010 for a move that leaves 2, as in E10.
+- **Concluded:**
+  - by the reading rule committed before the run, M4 is set aside, and H1 and H2 keep per-game
+    credit. Its signal gain is not shown at 48 games; its separation does not survive real
+    gradients;
+  - E10's advantage-level distinct shares for per-move credit overstate the real ones by a
+    varying factor (about 3 for per-game credit, 7 for `sv_own`, 21 for `sv_task`), so they are
+    upper bounds. E10's reward-form screens used real gradients and are not affected;
+  - whether to gather more precision on M4's signal (about three times the games would bring
+    the gain's standard error to about 0.03) is a team decision.
+- **Set:** no setting.
+- **Files:** [record](iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/decision.md),
+  [post-run check](iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/post_run_check.py); Drive zip
+  `egrpo-shared/E11/20261216T180348Z-f818244-pilot.zip`, sha256 `3f06de7a…`.
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
@@ -825,8 +871,9 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 - **The learning signal.** No measured lever reaches ρ₈ = 0.5.
   - Per-move credit by M1 or M2 adds nothing (E11's second run).
   - Per-move credit by M4, the policy's own state values, removes the outcome's noise from
-    the credit of moves made with 2 left (E10's fifth run, advantage level only). E11's
-    fourth run tests it in real gradients.
+    the credit of moves made with 2 left (E10's fifth and sixth runs). In real gradients it
+    about doubles ρ₈ (0.063 to 0.127 for arm B), but one draw of 48 games cannot tell the gain
+    from 0 (E11's fourth run). By the committed rule, it is set aside.
   - Filtering to groups with a win and a loss at temperature 1.0, pooled over E4 and E11's two
     runs, gives ρ₈ = 0.38 (0.13 to 0.62). That is three draws, but the interval is still wide,
     so it is weak evidence for the value.
@@ -844,8 +891,8 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
   - the average-information bonus (0.165 at w = 1), or a penalty on wasted questions (0.22),
     both in every fold (E10's fourth run);
   - a start where information and outcome come apart;
-  - M4 with arm I scored against arm B's values (0.083 at the advantage level, E10's fifth
-    run), which changes what arm I optimizes;
+  - no longer a candidate: M4 with arm I scored against arm B's values. It gave 0.083 at the
+    advantage level, but 0.0039 in real gradients (E11's fourth run);
   - PODS, which separates the arms only because they train on different games.
 
 **Next (decided 2026-12-16):** the GPU probe on arm B, c in {0.01, 0.05} × learning rate in
@@ -857,9 +904,10 @@ questions (`game_summary`: `questions_at_two_left`, `zero_eig_at_two_left`).
 **The team decision** chooses among:
 - a new learning-rate rule in E4;
 - more losses per game (a higher temperature or a harder start);
-- per-move credit by M4, the policy's own state values (M1 and M2 did not pass the bar in
-  E11's second run; method 3, the greedy controller's values, would give the deciding
-  question no credit: `docs/findings-2026-12-16-step-level-credit.md`);
+- more precision on per-move credit by M4, the policy's own state values. It about doubled ρ₈
+  in E11's fourth run, but did not pass the bar at 48 games, and it does not separate the arms
+  (M1 and M2 did not pass in E11's second run; method 3, the greedy controller's values, would
+  give the deciding question no credit: `docs/findings-2026-12-16-step-level-credit.md`);
 - a review of the design (λ, the scaling, the start) before more GPU time.
 
 Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
@@ -886,7 +934,8 @@ Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
 **Tested in iteration 3:** credit per move, as M1 or M2, does not raise the signal. It turns
 the update only 3% to 12% away from per-game credit (E11's second run). M4, the policy's own
 state values, removes the outcome's noise from the credit of moves made with 2 left, at the
-advantage level (E10's fifth run). Its effect on ρ₈ is untested (E11's fourth run).
+advantage level (E10's fifth run). In real gradients it about doubles ρ₈ (0.063 to 0.127 for
+arm B), but the paired gain (+0.064, SE 0.052) is not shown at 48 games (E11's fourth run).
 
 ### 8.2 GPU memory
 
@@ -910,7 +959,9 @@ advantage level (E10's fifth run). Its effect on ρ₈ is untested (E11's fourth
    the bound that keeps wins above losses does separate them. Over three draws, question
    quality and the waste penalty separate in every fold, and the information bonus does not.
    Per move, scoring arm I against arm B's state values gives a distinct share of 0.083 at
-   the advantage level; with arm I's own values the bonus cancels (0.002; E10's fifth run).
+   the advantage level; with arm I's own values the bonus cancels (0.002; E10's fifth run). In
+   real gradients the first falls to 0.0039 (E11's fourth run): the bonus's part of each
+   sample's gradient is much smaller than the advantages suggest.
 
 **The structural reason** (arm-separation report): at this start, winning means having resolved
 all uncertainty, so the bonus mostly repeats the outcome.
@@ -923,7 +974,8 @@ learn differently.
 | Question | Status | Evidence so far |
 |---|---|---|
 | Does any setting make the policy improve on held-out games? | Untested at the hint start beyond 2e-5 | Flat at 2e-5 (E4, E5, E6); 1e-4 moved questions before the hint (E5 it. 1) |
-| Does per-move credit raise ρ₈? | Tested for M1 and M2; M4 screened at the advantage level only | M1, M2: no; every gain's interval contains 0, with upper ends of at most about 0.05, at T = 1.0 and 1.3 (E11's second run). M4 removes the outcome's noise from the credit of moves made with 2 left (E10's fifth run); E11's fourth run measures ρ₈ |
+| Does per-move credit raise ρ₈? | M1 and M2: no. M4: not shown | M1, M2: every gain's interval contains 0, with upper ends of at most about 0.05, at T = 1.0 and 1.3 (E11's second run). M4: ρ₈ 0.063 to 0.127 for arm B, a paired gain of +0.064 (SE 0.052) at 48 games, so its interval contains 0 (E11's fourth run) |
+| Why does arm I's per-move bonus shrink in real gradients? | Open | Under `sv_task`, the bonus's part of each sample's gradient is 0.068 of arm B's, against 0.32 in the advantages; not because early questions are sampled almost surely (E11's fourth run). Needs per-move gradients |
 | Does T = 1.3 raise ρ₈ over T = 1.0? | Unclear | Yes in E11's first run (0.10 against 0.005); no in its second, on the same games (0.07 against 0.125). Only the doubling of groups with a win and a loss replicates |
 | Can the design separate arms I and B at the hint start? | Partly tested | Not at today's weights: cosine 0.9992. At the start, larger bonus weights within the win-over-loss bound do (0.028 to 0.58, E10's third run); over three draws, question quality and the waste penalty in every fold (fourth run); untested after training and for exploits |
 | Would the average-information bonus be safe and separating? | Separating at the start; safety untested | A distinct share of 0.20 at w = 1 in real gradients (E10's third run), 0.165 over three draws in every fold (fourth run); needs E2's exploit checks |
@@ -1066,6 +1118,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E10 | [`E10-20261216T052915Z-8e08f69-pilot`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | diagnostic | No setting. The trade-off holds on every draw; the trainability check was inconclusive (draw 3's extra games set the verdict), so the GPU probe compares c = 0.01 with 0.05. Question quality and the waste penalty separate in every fold (`8e08f69`) |
 | E10 | [`E10-20261216T083601Z-add056b-pilot`](iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/) | diagnostic | No setting. At the advantage level, M4 singles out the deciding question with 2 left; only `sv_task` separates (0.083); a move budget does not. A gate failed on rare states, so E10 re-runs with them pooled (`add056b`; predictions committed in `9089d05`) |
 | E10 | [`E10-20261216T091658Z-40e48bb-pilot`](iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/) | diagnostic | No setting. The fifth run with rare states pooled (13 to 15): every gate passes and its readings stand (`sv_task` 0.083, `sv_own` 0.002); its `state_value_sums.csv` feeds E11's fourth run (`40e48bb`) |
+| E11 | [`E11-20261216T180348Z-f818244-pilot`](iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/) | diagnostic | No setting. M4 does not pass the bar: ρ₈ about doubles, but the gain is not shown at 48 games, and the arms do not separate in real gradients (`sv_task` 0.0039), so M4 is set aside (`f818244`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.

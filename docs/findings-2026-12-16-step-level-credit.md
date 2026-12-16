@@ -340,3 +340,35 @@ measured M4 at the advantage level. One rule in section 3 was revisited after it
 The fifth run's other numbers, and the reading of them, are in its record. E10's sixth run
 repeats it with the rule.
 
+
+## Update (2026-12-16, after E11's fourth run)
+
+E11's fourth run (`results/explore/iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/`)
+measured M4 in real gradients at learning rate 0, on 48 games at T = 1.0, with new samples and
+each game's values from E10's sixth run. Its bar was read in two halves, as section 6 proposed.
+Neither half passed, so, by the rule committed before the run, M4 is set aside and every arm
+keeps per-game credit. What it found, against this report's three questions:
+
+- **The step-level reference works as predicted.** On the new samples, with 2 left, M4 gives a
+  deciding question +0.165 and a move that leaves 2 −0.010, with almost no spread. Section 2
+  estimated +0.13 and −0.01. Per-game credit gives the same moves +0.033 and −0.065, with
+  spreads of 0.12 and 0.24.
+- **The signal: M4 points the right way, but one draw cannot show it.** M4 about doubles ρ₈,
+  from 0.063 to 0.127 for arm B (0.065 to 0.13 for arm I). The paired gain is +0.064 with a
+  standard error of 0.052, so its 95% interval (about −0.04 to +0.17) contains 0. M1 and M2's
+  gains had upper ends of at most about 0.05; M4's point gain lies above them, on another draw
+  of the same games. About three times the games would be needed to show a gain of this size.
+- **The separation: neither version of arm I separates the arms in real gradients.** Scored
+  against arm B's values (`sv_task`), arm I's distinct share is 0.0039, against 0.083 from the
+  advantages; against its own values, 0.0003. Arm I's update under `sv_task` is arm B's plus a
+  bonus part, and that part is about five times smaller, relative to arm B's, in the gradients
+  than in the advantages. The saved data does not say why (it holds one gradient per sample,
+  not per move). So section 4's choice does not open a way to separate the arms at λ = 0.2.
+- **A lesson for the screens.** Separation measured from advantages treats every token as its
+  own direction. For per-move credit it overstated the real separation by a factor of 3 to 21
+  here. Such advantage-level numbers are upper bounds; only gradients decide.
+
+So, to the question this report began with: the verdict on M1 and M2 stands. Per-move credit
+from the policy's own state values is the first per-move method whose measured effect on the
+signal points upward, but it is not shown, and it does not separate arms I and B. Whether to
+measure its signal with more games is a team decision (the run's record).
