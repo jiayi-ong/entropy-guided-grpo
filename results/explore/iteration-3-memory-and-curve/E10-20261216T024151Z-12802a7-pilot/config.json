@@ -1,0 +1,466 @@
+{
+  "data": {
+    "dataset": "uci_zoo",
+    "games_path": "data/manifests/uci_zoo/games.jsonl",
+    "profile_audit_path": "data/processed/uci_zoo/profile_audit.json",
+    "manifests_sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b",
+    "variant": "named",
+    "candidate_count": 16,
+    "max_moves": 20
+  },
+  "environment": {
+    "show_remaining": true
+  },
+  "model": {
+    "name": "Qwen/Qwen2.5-1.5B-Instruct",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "fallback_name": "Qwen/Qwen2.5-0.5B-Instruct",
+    "fallback_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "dtype": "float16",
+    "max_action_tokens": 4,
+    "max_context_tokens": 2440,
+    "max_completion_length": 1360,
+    "gradient_checkpointing": true,
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.0,
+      "targets": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    }
+  },
+  "reward": {
+    "move_cost": 0.01,
+    "information_weight": 0.2,
+    "information_discount": 0.95,
+    "move_cost_grid": [
+      0.005,
+      0.01,
+      0.02,
+      0.04
+    ]
+  },
+  "grpo": {
+    "group_size": 4,
+    "learning_rate": 2e-05,
+    "beta": 0.04,
+    "epsilon": 0.2,
+    "scale_rewards": "none",
+    "loss_type": "dr_grpo",
+    "temperature": 1.0,
+    "micro_batch": 2,
+    "groups_per_update": 8,
+    "updates_per_run": 150
+  },
+  "cost": {
+    "seconds_per_update": 88
+  },
+  "sft": {
+    "learning_rate": 0.0001,
+    "start": "greedy"
+  },
+  "probe": {
+    "n_states": 128,
+    "max_depth": 4
+  },
+  "eval": {
+    "dev_games": 200,
+    "decoding": "greedy"
+  },
+  "seeds": {
+    "run": 0,
+    "controller": 0,
+    "sampling": [
+      0,
+      1,
+      2
+    ],
+    "shuffle": 0,
+    "bootstrap": 0,
+    "sft_split": 0
+  },
+  "shared_store": {
+    "folder": "egrpo-shared",
+    "colab_path": "/content/drive/MyDrive/egrpo-shared",
+    "artifacts": {
+      "sft_adapter": {
+        "file_name": "sft_adapter-20261209T060547Z-3440aa4-pilot.zip",
+        "drive_file_id": "1zt6xUhGi6kq1JCcOVRUIUZfqNe1199eU",
+        "sha256": "3a3125b3b2eb29b0f3af987a48d51979b88f0fde8aa95ce5516c88efc20fa438"
+      },
+      "probe_states": {
+        "file_name": "probe_states-20261209T060547Z-3440aa4-pilot.zip",
+        "drive_file_id": "1foGyFDjv9YdHz3NUrOlTD4EiCdbmYPNN",
+        "sha256": "1459d9b446cda68bd6a6b13b102f0bbde0eff6358f08d471aaaf72b792247c0a"
+      },
+      "heldout_demos": {
+        "file_name": "heldout_demos-20261209T060547Z-3440aa4-pilot.zip",
+        "drive_file_id": "14haZ5wONDd4LZF_LziIEUCjKOSNOFCAC",
+        "sha256": "55e9cea370c14c08cfb19de211ce2c9c4cd9f6db090586764f301b84edbfbf42"
+      },
+      "e4_siblings": {
+        "file_name": "e4_siblings-20261209T074737Z-163ad0f-pilot.zip",
+        "drive_file_id": "13CcAo8tTL7bSvuWpgP4e6nqiiP25P05T",
+        "sha256": "bc865a84dd9af34b684d9e4e42a9c35ce27cde4e949100a3c4aca11ac0d3a39f"
+      }
+    }
+  },
+  "pending": {
+    "grpo.updates_per_run": "E6"
+  },
+  "iteration": 3,
+  "provenance": {
+    "environment.show_remaining": {
+      "iteration": 2,
+      "source": "docs/decision-2026-12-08-candidate-hint.md"
+    },
+    "model.max_context_tokens": {
+      "iteration": 2,
+      "source": "docs/decision-2026-12-08-candidate-hint.md"
+    },
+    "model.max_completion_length": {
+      "iteration": 2,
+      "source": "docs/decision-2026-12-08-candidate-hint.md"
+    },
+    "model.name": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "model.revision": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "model.fallback_revision": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "model.gradient_checkpointing": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "grpo.micro_batch": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "grpo.groups_per_update": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "cost.seconds_per_update": {
+      "iteration": 3,
+      "source": "E1-20261213T235542Z-2f433a1-pilot"
+    },
+    "grpo.updates_per_run": {
+      "iteration": 1,
+      "source": "E1-20261207T031047Z-93f24be-pilot"
+    },
+    "reward.move_cost": {
+      "iteration": 2,
+      "source": "E5-20261209T110333Z-6bc671a-pilot"
+    },
+    "reward.information_weight": {
+      "iteration": 2,
+      "source": "E5-20261209T110333Z-6bc671a-pilot"
+    },
+    "reward.information_discount": {
+      "iteration": 2,
+      "source": "E5-20261209T110333Z-6bc671a-pilot"
+    },
+    "eval.dev_games": {
+      "iteration": 2,
+      "source": "E5-20261209T110333Z-6bc671a-pilot"
+    },
+    "eval.decoding": {
+      "iteration": 2,
+      "source": "E5-20261209T110333Z-6bc671a-pilot"
+    },
+    "sft.start": {
+      "iteration": 2,
+      "source": "E3-20261209T060547Z-3440aa4-pilot"
+    },
+    "shared_store.artifacts.sft_adapter": {
+      "iteration": 2,
+      "source": "E3-20261209T060547Z-3440aa4-pilot"
+    },
+    "shared_store.artifacts.probe_states": {
+      "iteration": 2,
+      "source": "E3-20261209T060547Z-3440aa4-pilot"
+    },
+    "shared_store.artifacts.heldout_demos": {
+      "iteration": 2,
+      "source": "E3-20261209T060547Z-3440aa4-pilot"
+    },
+    "shared_store.artifacts.e4_siblings": {
+      "iteration": 2,
+      "source": "E4-20261209T074737Z-163ad0f-pilot"
+    },
+    "grpo.group_size": {
+      "iteration": 2,
+      "source": "E4-20261209T074737Z-163ad0f-pilot"
+    },
+    "grpo.scale_rewards": {
+      "iteration": 2,
+      "source": "E4-20261209T074737Z-163ad0f-pilot"
+    },
+    "grpo.loss_type": {
+      "iteration": 2,
+      "source": "E4-20261209T074737Z-163ad0f-pilot"
+    },
+    "grpo.beta": {
+      "iteration": 3,
+      "source": "E4-20261214T025334Z-82bfe64-pilot"
+    },
+    "grpo.learning_rate": {
+      "iteration": 3,
+      "source": "E4-20261214T025334Z-82bfe64-pilot"
+    }
+  },
+  "e10": {
+    "siblings": 8,
+    "lambdas": [
+      0.2,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "update_sizes": [
+      8,
+      16,
+      32,
+      64
+    ],
+    "bootstrap_resamples": 2000,
+    "e4_siblings_run": "E4-20261209T074737Z-163ad0f-pilot",
+    "e4_gradient_run": "E4-20261214T025334Z-82bfe64-pilot",
+    "update_seconds": 82.5,
+    "rollout_share": 0.23,
+    "e11_run": "E11-20261215T051847Z-8ec6b5c-pilot",
+    "e11_zip": "20261215T051847Z-8ec6b5c-pilot.zip",
+    "e11_zip_sha256": "20158283c9f481dc7e8abc6c195cd50e5adc4f275ebf37283632cea473feeb24",
+    "e11_temperatures": [
+      1.0,
+      1.3
+    ],
+    "e11_games": 48,
+    "step_weight": 1.0,
+    "anchor_share_to_keep_m2": 0.2,
+    "e11_draws": [
+      {
+        "run": "E11-20261215T051847Z-8ec6b5c-pilot",
+        "zip": "20261215T051847Z-8ec6b5c-pilot.zip",
+        "sha256": "20158283c9f481dc7e8abc6c195cd50e5adc4f275ebf37283632cea473feeb24",
+        "games": 48,
+        "gram_format": "trajectory",
+        "screen": "results/explore/iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/screen.jsonl"
+      },
+      {
+        "run": "E11-20261215T203138Z-ac4acad-pilot",
+        "zip": "20261215T203138Z-ac4acad-pilot.zip",
+        "sha256": "616da220a9306e2538dfd81ea9029587592fbc7573531541c37e9cc9bce6af4c",
+        "games": 48,
+        "gram_format": "blocks",
+        "screen": "results/explore/iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/screen.jsonl"
+      }
+    ],
+    "linear_move_costs": [
+      0.005,
+      0.01,
+      0.02,
+      0.03,
+      0.05,
+      0.075,
+      0.1,
+      0.2,
+      0.5
+    ],
+    "success_discounts": [
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      0.97
+    ],
+    "information_weights": [
+      0.1,
+      0.2,
+      0.4,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "information_discounts": [
+      0.5,
+      0.7,
+      0.8,
+      0.9,
+      0.95,
+      1.0
+    ],
+    "question_weights": [
+      0.1,
+      0.2,
+      0.5,
+      1.0
+    ],
+    "waste_weights": [
+      0.1,
+      0.2,
+      0.5,
+      1.0
+    ],
+    "decoupled_weights": [
+      0.01,
+      0.03,
+      0.1,
+      0.3
+    ],
+    "summed_agreement_to_pass": 0.8,
+    "distinct_share_to_separate": 0.01,
+    "known": {
+      "rho8_all": [
+        0.130127,
+        0.0001,
+        "E4-20261214T025334Z-82bfe64-pilot decision record"
+      ],
+      "noise_scale_all": [
+        53.5,
+        0.05,
+        "E4-20261214T025334Z-82bfe64-pilot decision record"
+      ],
+      "rho8_mixed": [
+        0.503,
+        0.001,
+        "computed 2026-12-14 from the same Gram matrix"
+      ],
+      "cosine_I_B": [
+        0.9992,
+        0.0005,
+        "docs/findings-2026-12-13-arm-separation.md"
+      ],
+      "rho8_group_scaling": [
+        0.051,
+        0.001,
+        "docs/findings-2026-12-13-arm-separation.md"
+      ],
+      "luck_share_B_mixed": [
+        0.2478858315686801,
+        1e-06,
+        "E10-20261215T051411Z-8ec6b5c-pilot summary.json"
+      ],
+      "heldout_mixed_share_selected": [
+        0.475,
+        1e-06,
+        "E10-20261215T051411Z-8ec6b5c-pilot summary.json"
+      ],
+      "distinct_share_ratio_expected_over_sampled": [
+        0.7823125804447453,
+        1e-06,
+        "E10-20261215T051411Z-8ec6b5c-pilot summary.json"
+      ],
+      "anchor_share_two_left_T1": [
+        0.9775862068965517,
+        1e-06,
+        "E10-20261215T201144Z-906ab6b-pilot summary.json"
+      ],
+      "distinct_share_I_B_m1_T1": [
+        0.00596149624875475,
+        1e-06,
+        "E10-20261215T201144Z-906ab6b-pilot summary.json"
+      ],
+      "distinct_share_I_B_m2_T1": [
+        0.0014755393665504268,
+        1e-06,
+        "E10-20261215T201144Z-906ab6b-pilot summary.json"
+      ]
+    }
+  },
+  "mode": "pilot",
+  "time_budget_min": 15,
+  "predictions": {
+    "rho8_gain_B_c005_T1": [
+      "<",
+      0
+    ],
+    "summed_agreement_B_c005_T1": [
+      ">=",
+      0.8
+    ],
+    "waste_tilt_gain_B_c005_T1": [
+      ">",
+      0
+    ],
+    "distinct_share_gain_I_B_ratio20_c005_T1": [
+      ">",
+      0
+    ],
+    "distinct_share_I_B_ratio20_c005_T1": [
+      "<",
+      0.01
+    ],
+    "q_beats_i_at_every_c_T1": [
+      "==",
+      1
+    ],
+    "distinct_share_gain_delta05_vs_delta1_T1": [
+      ">",
+      0
+    ],
+    "crossfit_distinct_share_information_decoupled_c001_T1": [
+      ">=",
+      0.01
+    ],
+    "best_of_8_M_e4": [
+      "<=",
+      7.0
+    ]
+  },
+  "gates": {
+    "stored_returns_reproduced": [
+      "==",
+      1
+    ],
+    "remaining_counts_whole": [
+      "==",
+      1
+    ],
+    "known_values_reproduced": [
+      "==",
+      1
+    ],
+    "move_rewards_sum_to_returns": [
+      "==",
+      1
+    ],
+    "replay_matches_log": [
+      "==",
+      1
+    ],
+    "e11_returns_rebuilt": [
+      "==",
+      1
+    ],
+    "bonus_recomputed": [
+      "==",
+      1
+    ],
+    "gram_rows_match": [
+      "==",
+      1
+    ],
+    "draws_differ": [
+      "==",
+      1
+    ],
+    "e11_saved_values_reproduced": [
+      "==",
+      1
+    ]
+  }
+}

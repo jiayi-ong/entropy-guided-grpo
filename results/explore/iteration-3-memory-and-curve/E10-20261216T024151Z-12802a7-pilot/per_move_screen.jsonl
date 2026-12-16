@@ -1,0 +1,6 @@
+{"temperature": 1.0, "credit": "game", "cos_I_B": 0.9991473513223948, "distinct_share_I_B": 0.0017045703454429129, "two_left_share_B": 0.5119317581719381, "two_left_share_I": 0.5109303980037784}
+{"temperature": 1.0, "credit": "m1", "cos_I_B": 0.9970147961546234, "distinct_share_I_B": 0.00596149624875475, "two_left_share_B": 0.37203010156981847, "two_left_share_I": 0.3707835175612363}
+{"temperature": 1.0, "credit": "m2", "cos_I_B": 0.9992619579637011, "distinct_share_I_B": 0.0014755393665504268, "two_left_share_B": 0.5734626742047825, "two_left_share_I": 0.5725097129436183}
+{"temperature": 1.3, "credit": "game", "cos_I_B": 0.9992289394341316, "distinct_share_I_B": 0.0015415265973405257, "two_left_share_B": 0.4388874236498502, "two_left_share_I": 0.4277125681943099}
+{"temperature": 1.3, "credit": "m1", "cos_I_B": 0.9983829157361326, "distinct_share_I_B": 0.0032315535662184036, "two_left_share_B": 0.3537967329875746, "two_left_share_I": 0.3490725827414284}
+{"temperature": 1.3, "credit": "m2", "cos_I_B": 0.999387835550634, "distinct_share_I_B": 0.0012239541534188048, "two_left_share_B": 0.5058047700873, "two_left_share_I": 0.49706872084906295}
