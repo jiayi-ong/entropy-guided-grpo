@@ -128,6 +128,28 @@ def test_summary_places_the_guess_against_the_answers_and_the_target(
     assert summary["n_candidates"] == len(order)
 
 
+def test_summary_counts_new_questions_with_two_left_and_those_that_rule_nothing_out(
+    tokenizer: Any, tmp_path: Path
+) -> None:
+    # Columns a, b, c: "a" leaves A2 and A3; "c" is true only for A0, so with A2 and A3 left
+    # it rules nothing out; "b" then splits A2 from A3.
+    rows = {
+        "A0": {"a": False, "b": False, "c": True},
+        "A1": {"a": False, "b": True, "c": False},
+        "A2": {"a": True, "b": False, "c": False},
+        "A3": {"a": True, "b": True, "c": False},
+    }
+    game = GameSpec("two-left", rows, "A3", 8)
+    script = ["Q0", "Q2", "Q2", "Q1", "G3"]  # a, c, c again (a repeat), b, then guess A3
+    summary = game_summary(scripted(game, script, tokenizer, tmp_path), game, eos_token_id=0)
+    assert summary["success"]
+    assert [move["before"] for move in summary["moves"]] == [4, 2, 2, 2, 1]
+    # The repeat is not a new question, so it counts in neither number.
+    assert summary["questions_at_two_left"] == 2
+    assert summary["zero_eig_at_two_left"] == 1
+    assert summary["guess_survivors"] == 1
+
+
 def test_summary_has_no_guess_when_the_game_ends_without_one(
     game: GameSpec, tokenizer: Any, tmp_path: Path
 ) -> None:

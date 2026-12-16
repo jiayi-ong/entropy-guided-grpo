@@ -122,12 +122,16 @@ def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dic
         actions; NaN without a valid action), guess_row and target_row (G numbers, so
         table rows), guess_survivors (candidates still possible when the guess was made)
         and n_candidates. guess_row and guess_survivors are None if the game did not end
-        with a guess.
+        with a guess. Two endgame counts follow E11's definitions: questions_at_two_left,
+        the new questions (not repeats or other moves) asked with 2 candidates left, and
+        zero_eig_at_two_left, those of them whose expected information gain is 0, because
+        both candidates give the same answer.
     """
     turns = trace.turns
     statuses = [turn["parse"]["status"] for turn in turns]  # type: ignore[index]
     transitions = trace.transitions
     eigs = [t.expected_information_gain for t in transitions if t.information_eligible]
+    at_two_left = [t for t in transitions if t.information_eligible and t.surviving_before == 2]
     actual = len(transitions)
     valid_actions = [
         turn["parse"]["action"]  # type: ignore[index]
@@ -158,6 +162,8 @@ def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dic
             else math.nan
         ),
         "mean_question_eig": sum(eigs) / len(eigs) if eigs else math.nan,
+        "questions_at_two_left": len(at_two_left),
+        "zero_eig_at_two_left": sum(t.expected_information_gain <= 1e-9 for t in at_two_left),
         "question_share": questions / len(valid_actions) if valid_actions else math.nan,
         "guess_row": (
             order.index(turns[-1]["parse"]["action"]["guess_id"])  # type: ignore[index]

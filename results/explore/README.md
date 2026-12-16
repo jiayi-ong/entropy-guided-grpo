@@ -46,7 +46,7 @@ The large raw files stay in each run's zip on the shared Drive folder, at
 - *Crashed:* it stopped before writing its record, but its saved files informed a decision.
 - *Not kept:* it has no folder here, usually because no decision was written. It is listed so
   that the count of runs is complete. Its files are in its Drive zip.
-- *Diagnostic:* a run of E10 or E11. It decides no setting. Its record names the next step.
+- *Diagnostic:* a run of E10, E11 or E12. It decides no setting. Its record names the next step.
 
 **How to read a result.** Every exploratory run is a *pilot*: one seed, short, and designed to
 set the design. Its numbers set the next step. They are **not** effect estimates, and none of
@@ -119,6 +119,7 @@ raw data, and ends with a decision record. The design, and why each notebook exi
 | E7 | Is the cached rollout driver fast and exact? | the rollout driver (code) |
 | E8 | How much do seeds disagree, and how many does the main design need? | seeds per arm (not yet run) |
 | E10, E11 | Where is the learning signal, and what would raise it? | nothing (diagnostic) |
+| E12 | Does arm B learn in 60 real updates, at a higher learning rate or a re-priced move cost? | nothing (diagnostic) |
 
 ## 3. Timeline of every run
 
@@ -779,7 +780,10 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
   - PODS, which separates the arms only because they train on different games.
 
 **Next (decided 2026-12-16):** the GPU probe on arm B, c in {0.01, 0.05} × learning rate in
-{2e-5, 1e-4}, after E2's exploit checks on c = 0.05 (E10's fourth run).
+{2e-5, 1e-4} (E10's fourth run). It is a new notebook, E12: one setting per Colab session, about
+2 hours each. The exploit checks for c = 0.05 are written out in E12's card instead of an E2 run;
+E2 re-runs only if c = 0.05 is adopted. The dev evaluation now also counts the endgame's wasted
+questions (`game_summary`: `questions_at_two_left`, `zero_eig_at_two_left`).
 
 **The team decision** chooses among:
 - a new learning-rate rule in E4;
