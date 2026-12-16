@@ -116,9 +116,10 @@ export function renderQuestions(game, state, moves, onAsk) {
 }
 
 /**
- * Phones only (CSS hides it on wide screens): the last answer and a pointer to the Animals
- * tab, at the bottom of the Ask panel, until the next move. A guess ends the game, so in a
- * game still going the last move was a question.
+ * Phones only (CSS hides it on wide screens): the last answer and a link to the Animals tab,
+ * at the bottom of the Ask panel, until the next move. A guess ends the game, so in a game
+ * still going the last move was a question. Without greying there is no one to see as out,
+ * so the link is hidden.
  */
 export function renderNudge(state) {
   const nudge = document.getElementById("nudge");
@@ -128,8 +129,7 @@ export function renderNudge(state) {
   const n = state.tracker === null ? null : state.tracker.animals_left;
   const left = n === null ? "" : ` — ${n} ${n === 1 ? "animal" : "animals"} left`;
   document.getElementById("nudge-answer").textContent = `${answer[0].toUpperCase()}${answer.slice(1)}${left}`;
-  document.getElementById("nudge-hint").textContent =
-    state.remaining === null ? "" : "See who's out in the Animals tab ↑";
+  document.getElementById("nudge-hint").hidden = state.remaining === null;
   nudge.classList.toggle("warn", answer === "already asked");
 }
 
@@ -266,9 +266,13 @@ function logTable(section, title, side, time) {
   section.append(table);
 }
 
-/** The details page: the player's outcome, the opponent's log on the left and the player's on the right. */
+/**
+ * The details page: who did better (the result pop-up's verdict: finding the animal is not
+ * enough if the opponent found it in fewer moves), then the opponent's log on the left and
+ * the player's on the right.
+ */
 export function renderDetails(game, result, playerTime) {
-  document.getElementById("details-outcome").textContent = result.player.won ? "You've won!" : "You've lost.";
+  document.getElementById("details-outcome").textContent = result.verdict_text;
   logTable(document.getElementById("log-opponent"), `${game.opponent.label}'s game`, result.opponent, "");
   logTable(document.getElementById("log-player"), "Your game", result.player, playerTime);
 }
