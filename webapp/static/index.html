@@ -42,7 +42,9 @@
         <div id="move-bar" class="bar" aria-hidden="true"></div>
       </div>
       <div id="stats" class="stats">
-        <div><span id="bits-left" class="big"></span> left · <span id="animals-left"></span></div>
+        <div class="bits-line"><span id="bits-left" class="big"></span> left
+          <button id="info-button" class="info-btn" type="button" aria-label="What are bits?">i</button>
+          · <span id="animals-left"></span></div>
         <div class="unc-bar" aria-hidden="true"><div id="uncertainty-fill"></div></div>
         <div id="last-question" class="last"></div>
       </div>
@@ -51,7 +53,6 @@
           <div id="timer" class="timer"></div>
           <div id="vs" class="vs"></div>
         </div>
-        <button id="info-button" class="info-btn" type="button" aria-label="What are bits?">i</button>
       </div>
     </header>
     <nav class="tabs" aria-label="Panels">
@@ -79,7 +80,8 @@
     <header class="details-head">
       <h1>How the two games went</h1>
       <p class="muted">Expected: the bits a question wins on average, before its answer is known.
-        Actual: the bits it won. Best: the most any question could have won on average at that point.</p>
+        Actual: the bits it won. Best: the most any question could have won on average at that point.
+        <button id="details-info" class="info-btn" type="button" aria-label="What are bits?">i</button></p>
       <div class="row">
         <button id="details-again" class="btn btn-primary" type="button">Play again</button>
         <button id="details-home" class="btn btn-ghost" type="button">Home</button>

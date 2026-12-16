@@ -301,6 +301,7 @@ async function main() {
     pendingGuess = null;
   });
   onClick("info-button", () => document.getElementById("info").showModal());
+  onClick("details-info", () => document.getElementById("info").showModal());
   onClick("info-close", () => document.getElementById("info").close());
   // The finished board offers nothing to click, so the result stays until the player chooses.
   document.getElementById("result").addEventListener("cancel", (event) => event.preventDefault());
