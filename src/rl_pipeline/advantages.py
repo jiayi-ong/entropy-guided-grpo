@@ -7,7 +7,7 @@ E4 can study the signal outside the trainer, and the tests can check TRL against
 - Eq. E2.8: how strongly one update's advantages point toward a feature q;
 - Eq. E4.2 to E4.4: the clipped surrogate per token, three loss denominators, and the
   k3 KL estimate.
-The per-move credit functions at the end (reward-to-go, per-game, M1 and M2) are this
+The per-move credit functions at the end (reward-to-go, per-game, M1, M2 and M4) are this
 project's extension, not TRL's: notebooks/explore/README.md, section 4, "Per-move credit".
 Arrays are shaped (number of completions,) for returns and advantages, and
 (number of completions, completion length) for per-token values. Completions are stored
@@ -219,3 +219,88 @@ def anchor_state_credit(
         step = own - np.array([np.mean(pools[state]) for state in game_states])
         credit.append(per_game + step_weight * step)
     return credit
+
+
+# M4, state-value credit (notebooks/explore/README.md, section 4, "Per-move credit"). A move's
+# state is k, the number of candidates still possible before it. V(k) is the policy's own
+# mean reward-to-go over moves made with k left, pooled over many games. Unlike M1 and M2,
+# a move's credit then depends only on the state it starts from and the state it leaves,
+# not on how the rest of its game went.
+
+
+def state_value_sums(
+    rewards: np.ndarray, sizes_before: Sequence[int]
+) -> dict[int, tuple[float, int]]:
+    """One game's contribution to the value table: per k, (sum of R_t, number of moves).
+
+    Args:
+        rewards: The game's per-move rewards r_1..r_m.
+        sizes_before: k_t, the number of candidates still possible before move t, one per move.
+
+    Returns:
+        For each k the game visited, the sum of the reward-to-go R_t over its moves made with
+        k left, and how many such moves there were. Moves that repeat a state count each time.
+    """
+    _check_group([rewards])
+    assert len(sizes_before) == len(rewards), "One state size per move."
+    sums: dict[int, tuple[float, int]] = {}
+    for value, k in zip(reward_to_go(rewards), sizes_before, strict=True):
+        total, moves = sums.get(int(k), (0.0, 0))
+        sums[int(k)] = (total + float(value), moves + 1)
+    return sums
+
+
+def pooled_state_values(
+    games: Sequence[tuple[str, dict[int, tuple[float, int]]]], *, leave_out: str | None
+) -> dict[int, tuple[float, int]]:
+    """V(k) pooled over many played games, leaving one game out: per k, (V(k), moves).
+
+    Args:
+        games: (game_id, state_value_sums of one played sample), for every sample of every
+            draw. Samples of the same game share its game_id.
+        leave_out: A game_id whose samples are left out, so that a game's own moves never
+            enter the values used to score it; None keeps every game.
+
+    Returns:
+        For each k seen in the kept games, the mean reward-to-go of moves made with k left,
+        and the number of moves behind it.
+    """
+    totals: dict[int, tuple[float, int]] = {}
+    for game_id, sums in games:
+        if game_id == leave_out:
+            continue
+        for k, (value, moves) in sums.items():
+            total, count = totals.get(k, (0.0, 0))
+            totals[k] = (total + value, count + moves)
+    return {k: (total / count, count) for k, (total, count) in sorted(totals.items())}
+
+
+def state_value_credit(
+    rewards: np.ndarray, sizes_before: Sequence[int], values: dict[int, float]
+) -> np.ndarray:
+    """M4: A_t = r_t + V(k_{t+1}) - V(k_t), with V = 0 after the game's last move.
+
+    Every game's last move ends it (a guess, or the move or token limit), so nothing follows
+    it. The credits telescope: their sum is the game's return minus V(k_1). So each game's
+    total is that of a per-game rule with baseline V(k_1); only its split over the moves is
+    new. A move that leaves k unchanged (a question that rules nothing out) gets exactly r_t.
+
+    Args:
+        rewards: The game's per-move rewards r_1..r_m.
+        sizes_before: k_t before each move, one per move.
+        values: V(k). Arm I's own values give `sv_own`; arm B's values used for arm I's
+            rewards give `sv_task`, whose credit is arm B's plus the bonus of each move.
+
+    Returns:
+        The per-move advantages, one per move.
+
+    Raises:
+        AssertionError: If a visited k has no value; no state is merged or skipped silently.
+    """
+    _check_group([rewards])
+    assert len(sizes_before) == len(rewards), "One state size per move."
+    missing = sorted({int(k) for k in sizes_before} - set(values))
+    assert not missing, f"No value V(k) for k in {missing}."
+    before = np.array([values[int(k)] for k in sizes_before])
+    after = np.append(before[1:], 0.0)
+    return rewards + after - before

@@ -22,7 +22,10 @@ from rl_pipeline.advantages import (
     informative_fraction,
     leave_one_out_advantages,
     move_number_credit,
+    pooled_state_values,
     reward_to_go,
+    state_value_credit,
+    state_value_sums,
 )
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_training_policy
@@ -204,3 +207,54 @@ def test_anchor_state_credit_with_zero_step_weight_is_game_credit() -> None:
 def test_anchor_state_credit_needs_one_state_per_move() -> None:
     with pytest.raises(AssertionError):
         anchor_state_credit(GROUP, [["S0"], ["S0", "B", "B"]], step_weight=1.0)
+
+
+# M4, state-value credit. A game at 2 candidates left asks a question that rules nothing out,
+# then one that tells the two apart, then guesses right with 1 left (arm B, c = 0.01).
+WORKED = np.array([-0.01, -0.01, 0.99])
+WORKED_SIZES = [2, 2, 1]
+WORKED_VALUES = {1: 0.99, 2: 0.85}
+
+
+def test_state_value_credit_worked_example() -> None:
+    # The wasted question gets its move cost only; the deciding question gets V(1) - V(2).
+    credit = state_value_credit(WORKED, WORKED_SIZES, WORKED_VALUES)
+    assert np.allclose(credit, [-0.01, 0.13, 0.0])
+
+
+def test_state_value_credit_telescopes_to_return_minus_start_value() -> None:
+    rewards = np.array([-0.01, 0.05, -0.01, -0.12])
+    sizes = [16, 6, 2, 2]
+    values = {16: 0.8, 6: 0.85, 2: 0.6}
+    credit = state_value_credit(rewards, sizes, values)
+    assert credit.sum() == pytest.approx(rewards.sum() - values[16])
+    assert credit[-1] == pytest.approx(rewards[-1] - values[2])  # V after the last move is 0
+    assert credit[2] == pytest.approx(rewards[2])  # k unchanged: exactly r_t
+
+
+def test_state_value_credit_with_task_values_adds_the_bonus() -> None:
+    # sv_task: arm I's rewards scored with arm B's values give arm B's credit plus the bonus.
+    bonus = np.array([0.0, 0.03, 0.0])
+    task = state_value_credit(WORKED + bonus, WORKED_SIZES, WORKED_VALUES)
+    assert np.allclose(task - state_value_credit(WORKED, WORKED_SIZES, WORKED_VALUES), bonus)
+
+
+def test_state_value_credit_needs_every_visited_state() -> None:
+    with pytest.raises(AssertionError, match="No value"):
+        state_value_credit(WORKED, WORKED_SIZES, {2: 0.85})
+    with pytest.raises(AssertionError, match="One state size per move"):
+        state_value_credit(WORKED, [2, 1], WORKED_VALUES)
+
+
+def test_state_value_sums_and_leave_one_game_out() -> None:
+    sums = state_value_sums(WORKED, WORKED_SIZES)  # reward-to-go 0.97, 0.98, 0.99
+    assert sums.keys() == {1, 2}
+    assert sums[2][0] == pytest.approx(1.95) and sums[2][1] == 2
+    assert sums[1][0] == pytest.approx(0.99) and sums[1][1] == 1
+    other = state_value_sums(np.array([-0.01, -0.12]), [2, 2])  # a loss: -0.13, -0.12
+    games = [("g1", sums), ("g1", sums), ("g2", other)]
+    pooled = pooled_state_values(games, leave_out=None)
+    assert pooled[2][0] == pytest.approx((2 * 1.95 - 0.25) / 6) and pooled[2][1] == 6
+    kept = pooled_state_values(games, leave_out="g1")  # both samples of g1 are left out
+    assert kept.keys() == {2}
+    assert kept[2][0] == pytest.approx(-0.125) and kept[2][1] == 2
