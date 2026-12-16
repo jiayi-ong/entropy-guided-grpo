@@ -161,6 +161,7 @@ function drawGame() {
   render.renderTracker(game, state);
   render.renderQuestions(game, state, session.moves, ask);
   render.renderAnimals(game, state, openFacts, confirmGuess, toggleFacts);
+  render.renderNudge(state);
   tick();
 }
 
@@ -189,11 +190,11 @@ async function sendMove(move) {
     drawGame();
     if (state.done) {
       showResult();
-    } else if (move.ask !== undefined) {
-      const answer = state.answers[state.answers.length - 1];
+    } else if (state.answers[state.answers.length - 1] === "already asked") {
+      // Wide screens show answers on the question pills, which keep the first answer of a
+      // repeat, so a repeat gets a toast there. Phones show every answer in the nudge.
       const left = state.tracker ? ` — ${state.tracker.animals_left} animals left` : "";
-      // Wide screens show answers on the pills, which keep the first answer of a repeat.
-      render.showToast(`${answer[0].toUpperCase()}${answer.slice(1)}${left}`, answer === "already asked");
+      render.showToast(`Already asked${left}`);
     }
   } catch (error) {
     session.moves.pop();

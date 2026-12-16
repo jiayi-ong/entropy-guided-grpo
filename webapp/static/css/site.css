@@ -163,11 +163,11 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
 
 /* ---------- Phone ---------- */
 .tabs { display: none; }
-.toast { display: none; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40;
+/* Wide screens show answers on the question pills; a repeat, which a pill cannot show, gets a
+   toast. Phones show every answer in the nudge at the bottom of the Ask panel instead. */
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40;
   background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; }
-/* Wide screens show answers on the question pills; a repeat, which a pill cannot show, gets a toast. */
-.toast.warn { display: block; }
-.toast[hidden] { display: none; }
+.nudge { display: none; }
 @media (max-width: 767px) {
   .gamepage { grid-template-rows: auto auto minmax(0, 1fr); }
   .tracker { grid-template-columns: 1fr auto; grid-template-areas: "moves tools" "stats stats"; gap: 6px 12px;
@@ -188,7 +188,12 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
   .tab.active { color: var(--red); border-bottom-color: var(--coral); }
   .body { grid-template-columns: minmax(0, 1fr); }
   .gamepage.tab-ask .apanel, .gamepage.tab-animals .qpanel { display: none; }
-  .qpanel { border-right: 0; }
+  /* A column, so the nudge sits at the bottom of the panel, below the legs buttons. */
+  .qpanel { border-right: 0; display: flex; flex-direction: column; }
+  .nudge { display: block; margin-top: auto; padding: 14px 4px 4px; text-align: center; }
+  .nudge-answer { font-size: 18px; font-weight: 700; }
+  .nudge-hint { font-size: 15px; color: var(--muted); margin-top: 2px; }
+  .nudge.warn .nudge-answer { color: #c25e00; }
   .apanel { padding: 10px; }
   .apanel .panel-h span { display: none; }
   .grid { gap: 6px; }
@@ -197,8 +202,7 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
     border-radius: 16px 16px 0 0; padding: 12px 18px 18px; font-size: 14px; }
   .facts.left, .facts.right { left: 0; right: 0; }
   .facts.down, .facts.up { top: auto; bottom: 0; }
-  .toast { display: block; }
-  .toast[hidden] { display: none; }
+  .toast { display: none; }
   .details-view { padding: 10px; }
   .details { grid-template-columns: minmax(0, 1fr); }
   .log .col-best { display: none; }

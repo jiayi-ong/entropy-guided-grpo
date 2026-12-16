@@ -116,6 +116,24 @@ export function renderQuestions(game, state, moves, onAsk) {
 }
 
 /**
+ * Phones only (CSS hides it on wide screens): the last answer and a pointer to the Animals
+ * tab, at the bottom of the Ask panel, until the next move. A guess ends the game, so in a
+ * game still going the last move was a question.
+ */
+export function renderNudge(state) {
+  const nudge = document.getElementById("nudge");
+  nudge.hidden = state.done || state.answers.length === 0;
+  if (nudge.hidden) return;
+  const answer = state.answers[state.answers.length - 1];
+  const n = state.tracker === null ? null : state.tracker.animals_left;
+  const left = n === null ? "" : ` — ${n} ${n === 1 ? "animal" : "animals"} left`;
+  document.getElementById("nudge-answer").textContent = `${answer[0].toUpperCase()}${answer.slice(1)}${left}`;
+  document.getElementById("nudge-hint").textContent =
+    state.remaining === null ? "" : "See who's out in the Animals tab ↑";
+  nudge.classList.toggle("warn", answer === "already asked");
+}
+
+/**
  * The facts for the animal at grid position i, as a four-column table: the first half of the
  * facts on the left, the second half on the right, surprising facts highlighted. On wide
  * screens the box opens below the cards in the top half of the grid and above the others,
@@ -256,11 +274,10 @@ export function renderDetails(game, result, playerTime) {
 
 let toastTimer = null;
 
-/** A short message at the bottom of the screen: on phones always, on wide screens if warn. */
-export function showToast(text, warn) {
+/** A short message at the bottom of the screen, for two seconds (wide screens only, see CSS). */
+export function showToast(text) {
   const toast = document.getElementById("toast");
   toast.textContent = text;
-  toast.classList.toggle("warn", warn);
   toast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
