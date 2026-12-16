@@ -43,6 +43,10 @@ SECURITY_HEADERS = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
 }
+# Browsers must check for a newer version before reusing a saved copy, so a redeploy reaches
+# returning players at once, never as old page files talking to a new server. An unchanged
+# file costs only a 304 reply with no body (its ETag still matches).
+CACHE_HEADERS = {"cache-control": "no-cache"}
 ANSWER_WORDS = {
     "yes": "yes",
     "no": "no",
@@ -133,8 +137,8 @@ async def too_large(scope: Scope, receive: Receive, send: Send) -> None:
     await response(scope, receive, send)
 
 
-class SecurityHeaders:
-    """Add the security headers to every response, the API's and the static files'."""
+class ResponseHeaders:
+    """Add the security and cache headers to every response, the API's and the static files'."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -143,7 +147,8 @@ class SecurityHeaders:
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
-                headers += [(k.encode(), v.encode()) for k, v in SECURITY_HEADERS.items()]
+                added = SECURITY_HEADERS | CACHE_HEADERS
+                headers += [(k.encode(), v.encode()) for k, v in added.items()]
                 message["headers"] = headers
             await send(message)
 
@@ -406,7 +411,7 @@ def create_app(
     app.mount("/", StaticFiles(directory=root / config.static_dir, html=True), name="static")
     # The last middleware added runs first: the headers wrap every response, the 413s too.
     app.add_middleware(BodyLimit, limit=MAX_BODY_BYTES)
-    app.add_middleware(SecurityHeaders)
+    app.add_middleware(ResponseHeaders)
     return app
 
 

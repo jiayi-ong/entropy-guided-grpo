@@ -279,6 +279,22 @@ def test_security_headers_on_api_and_static(client: TestClient, path: str) -> No
     assert response.headers["referrer-policy"] == "no-referrer"
 
 
+@pytest.mark.parametrize(
+    "path", ["/", "/js/app.js", "/js/render.js", "/css/site.css", "/api/opponents"]
+)
+def test_responses_ask_browsers_to_check_for_a_newer_version(client: TestClient, path: str) -> None:
+    # Without this, browsers reused old page files for a while after a redeploy.
+    assert client.get(path).headers["cache-control"] == "no-cache"
+
+
+def test_an_unchanged_static_file_is_not_sent_again(client: TestClient) -> None:
+    # What keeps "no-cache" cheap: the browser's check returns 304 with no body.
+    first = client.get("/js/app.js")
+    again = client.get("/js/app.js", headers={"if-none-match": first.headers["etag"]})
+    assert again.status_code == 304
+    assert again.content == b""
+
+
 def test_api_docs_are_not_served(client: TestClient) -> None:
     # FastAPI's docs page loads scripts from a CDN, which the policy forbids.
     assert client.get("/docs").status_code == 404
