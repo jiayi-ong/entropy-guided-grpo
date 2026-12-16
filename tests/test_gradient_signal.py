@@ -13,6 +13,7 @@ from statistical_analysis.gradient_signal import (
     mean_cosine,
     mean_product,
     noise_scale,
+    pooled_agreement,
 )
 
 E4_RUN = (
@@ -130,3 +131,42 @@ def test_mean_cosine_recovers_the_angle_between_mean_gradients() -> None:
     a, b = mu_a + noise, mu_b + noise  # shared sampling noise, as for two arms on one batch
     cosine = mean_cosine(a @ b.T, a @ a.T, b @ b.T, np.arange(groups))
     assert abs(cosine - 0.6) < 0.05
+
+
+def test_pooled_agreement_of_one_draw_is_its_agreement() -> None:
+    rng = np.random.default_rng(5)
+    vectors = rng.normal(size=(12, 6)) + 0.5
+    gram = vectors @ vectors.T
+    units = np.repeat(np.arange(6), 2)
+    index = np.arange(12)
+    pooled = pooled_agreement([gram], [index], 8, units=[units])
+    assert math.isclose(pooled, agreement(gram, index, 8, units=units))
+
+
+def test_pooled_agreement_weights_draws_by_their_pairs_and_groups() -> None:
+    """Two draws with their own Gram matrices: no product across draws is used."""
+    rng = np.random.default_rng(6)
+    first = rng.normal(size=(6, 4)) + 1.0
+    second = rng.normal(size=(4, 4)) - 0.2
+    grams = [first @ first.T, second @ second.T]
+    indices = [np.arange(6), np.arange(4)]
+    # By hand: pairs of different rows (every row its own unit) and squared norms.
+    pairs = [g[~np.eye(len(g), dtype=bool)] for g in grams]
+    signal = (pairs[0].sum() + pairs[1].sum()) / (pairs[0].size + pairs[1].size)
+    diagonal = (np.trace(grams[0]) + np.trace(grams[1])) / 10
+    expected = signal / (signal + (diagonal - signal) / 8)
+    assert math.isclose(pooled_agreement(grams, indices, 8, units=[None, None]), expected)
+
+
+def test_pooled_agreement_recovers_the_model_from_two_draws() -> None:
+    rng = np.random.default_rng(7)
+    dim, groups = 200, 2000
+    mu = np.zeros(dim)
+    mu[0] = 1.0  # |mu|^2 = 1, tr(Sigma) = 50, so rho_8 = 1 / (1 + 50 / 8)
+    grams, indices = [], []
+    for _ in range(2):
+        vectors = mu + rng.normal(scale=0.5, size=(groups, dim))
+        grams.append(vectors @ vectors.T)
+        indices.append(np.arange(groups))
+    pooled = pooled_agreement(grams, indices, 8, units=[None, None])
+    assert abs(pooled - 1.0 / (1.0 + 50.0 / 8)) < 0.02

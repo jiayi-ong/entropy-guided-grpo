@@ -22,6 +22,9 @@ gradient is linear in its advantages: g_k = -(1 / (G L)) sum_{i in k} A_i h_i, w
 game i's summed score gradient. So the Gram matrix of any groups, under any advantages, follows
 from the games' Gram matrix H[i, j] = h_i . h_j (`group_gram`). The constant factor cancels
 in rho_B, in B_noise and in every cosine, so it is left out.
+
+Eq. E10.13. Several independent draws of groups of the same games, each with its own Gram
+matrix, pool into one rho_B (`pooled_agreement`).
 """
 
 import math
@@ -84,6 +87,50 @@ def agreement(
     noise = float(np.diag(gram)[np.asarray(index)].mean()) - signal
     denominator = signal + noise / per_update
     # All-zero gradients (equal returns everywhere, as in smoke runs) leave no direction.
+    return signal / denominator if denominator != 0 else math.nan
+
+
+def pooled_agreement(
+    grams: Sequence[np.ndarray],
+    indices: Sequence[np.ndarray],
+    per_update: int,
+    *,
+    units: Sequence[Sequence[object] | np.ndarray | None],
+) -> float:
+    """rho_B of Eq. E4.8 from several independent draws of groups (Eq. E10.13).
+
+    E11 played the same games twice, with independent samples, and saved one Gram matrix per
+    draw. The dot products between groups of different draws were never computed. Each draw
+    still estimates the same two quantities without bias: |mu|^2, as its mean product over
+    pairs of groups from different units, and |mu|^2 + tr(Sigma), as its mean squared norm.
+    The pooled estimate sums the products and the squared norms over the draws, and divides
+    by the total number of pairs and of groups. That is the estimate one larger draw would
+    give if its pairs across draws were left out.
+
+    Args:
+        grams: One Gram matrix per draw, over that draw's groups only.
+        indices: For each draw, the groups to use (rows of its Gram matrix).
+        per_update: B, the number of groups in one update.
+        units: For each draw, one unit label per row of its Gram matrix (for example the
+            game), or None to make every row its own unit, as in `mean_product`.
+
+    Returns:
+        The pooled rho_B, or NaN if no pair remains or the gradients are all zero.
+    """
+    pair_sum, pair_count, square_sum, group_count = 0.0, 0, 0.0, 0
+    for gram, index, draw_units in zip(grams, indices, units, strict=True):
+        labels = _labels(len(gram), draw_units)
+        index = np.asarray(index)
+        keep = labels[index][:, None] != labels[index][None, :]
+        pair_sum += float(gram[np.ix_(index, index)][keep].sum())
+        pair_count += int(keep.sum())
+        square_sum += float(np.diag(gram)[index].sum())
+        group_count += len(index)
+    if pair_count == 0:
+        return math.nan
+    signal = pair_sum / pair_count
+    noise = square_sum / group_count - signal
+    denominator = signal + noise / per_update
     return signal / denominator if denominator != 0 else math.nan
 
 

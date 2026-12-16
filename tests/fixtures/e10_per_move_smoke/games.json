@@ -4,6 +4,10 @@
   "zip_sha256": "20158283c9f481dc7e8abc6c195cd50e5adc4f275ebf37283632cea473feeb24",
   "selection": "first 2 games, T = 1.0 and 1.3, all 8 samples"
  },
+ "synthetic": {
+  "files": ["trajectory_gram_T1.0.npy", "trajectory_gram_T1.3.npy", "gram_T1.0.npy", "gram_T1.3.npy", "gram_layout_T1.0.json", "gram_layout_T1.3.json"],
+  "how": "Not from E11. For each temperature, seeded random gradients X (16 samples x 5 dimensions, T = 1.0 drawn first) give H = X X^T. trajectory_gram_T*.npy is H from numpy default_rng(1215), in the first run's format: E10's smoke draw 1. gram_T*.npy holds another H, from default_rng(1216), as block 'h' of 5 blocks with the others zero, in the second run's format: E10's smoke draw 2, so the two smoke draws differ. gram_layout_T*.json lists this fixture's rollout ids in sample order. E10's section 6 reads them in smoke mode; their numbers mean nothing."
+ },
  "games": [
   {
    "game_id": "train-c16-00000",
