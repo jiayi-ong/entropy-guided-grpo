@@ -164,6 +164,7 @@ that changed the direction are listed in their place.
 | 12-16 05:29 | 3 | [E10 `…052915Z-8e08f69`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | reward forms, three draws | A larger move cost aims updates more at wasted questions on every draw; whether they still add up was inconclusive (draw 3's extra games set the verdict); question quality and the waste penalty separate in every fold | diagnostic |
 | 12-16 | 3 | [Findings: per-move credit revisited](../../docs/findings-2026-12-16-step-level-credit.md) | — | M1 and M2 kept each game's outcome in every move's credit; M4 uses the policy's own state values instead | led to E10's fifth run |
 | 12-16 08:36 | 3 | [E10 `…083601Z-add056b`](iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/) | state-value credit (M4), saved data | With 2 left, M4 gives a deciding question +0.165 and a wasted one −0.010, with little spread; only arm I scored against arm B's values separates (0.083); a move budget does not; one gate failed on 21 moves in rare states | diagnostic; re-run with rare states pooled |
+| 12-16 09:16 | 3 | [E10 `…091658Z-40e48bb`](iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/) | state-value credit (M4), rare states pooled | Pooling 13 to 15 changed nothing the fifth run concluded: every gate passes, and the distinct shares move by less than 0.0004 (`sv_task` 0.083, `sv_own` 0.002) | diagnostic |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -793,6 +794,29 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 - **Files:** [record](iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/decision.md); Drive zip
   `egrpo-shared/E10/20261216T083601Z-add056b-pilot.zip`, sha256 `033f5184…`.
 
+### State-value credit with rare states pooled: E10's sixth run
+
+- **Why:** E10's fifth run failed one gate on 21 moves made with 14 or 15 candidates left. The
+  team decided (2026-12-16) to pool rare states by move counts (`pool_rare_states`) and re-run.
+  The rule and four predictions were committed in `40e48bb`, before the run.
+- **Expected:** the fifth run's distinct shares stay on the same side of 0.01, and move by less
+  than 0.005 (`sv_task`) and 0.001 (`sv_own`); the values the failed gate did not touch come out
+  exactly the same.
+- **Saw:**
+  - all 15 gates and all 4 predictions pass;
+  - the rule pooled 13, 14 and 15 (61 moves; V_B = 0.73 ± 0.045), and nothing else;
+  - the untouched values, and every output of sections 1-6, came out exactly the same;
+  - distinct share of arms I and B: `sv_task` 0.0832 (fifth run 0.0828), `sv_own` 0.00195
+    (0.00196).
+- **Concluded:** the fifth run's failed gate did not affect its readings; section 7 is read in
+  full, as in the fifth run's record. The Colab copy reported `git_dirty: true`; a post-run
+  check (`post_run_check.py`) shows the numbers come from the committed code.
+- **Set:** no setting.
+- **Next:** E11's fourth run: M4 (`sv_own`, `sv_task`) in real gradients, reading this run's
+  `state_value_sums.csv`, with its bar read in two halves (signal, separation).
+- **Files:** [record](iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/decision.md); Drive zip
+  `egrpo-shared/E10/20261216T091658Z-40e48bb-pilot.zip`, sha256 `df467a38…`.
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
@@ -1041,6 +1065,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E11 | [`E11-20261216T031700Z-a4b8da0-pilot`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | diagnostic | No setting. One more draw for E10 (T = 1.0, 96 games); arm B's ρ₈ 0.153, and 0.084 on the 48 shared games (`a4b8da0`) |
 | E10 | [`E10-20261216T052915Z-8e08f69-pilot`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | diagnostic | No setting. The trade-off holds on every draw; the trainability check was inconclusive (draw 3's extra games set the verdict), so the GPU probe compares c = 0.01 with 0.05. Question quality and the waste penalty separate in every fold (`8e08f69`) |
 | E10 | [`E10-20261216T083601Z-add056b-pilot`](iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/) | diagnostic | No setting. At the advantage level, M4 singles out the deciding question with 2 left; only `sv_task` separates (0.083); a move budget does not. A gate failed on rare states, so E10 re-runs with them pooled (`add056b`; predictions committed in `9089d05`) |
+| E10 | [`E10-20261216T091658Z-40e48bb-pilot`](iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/) | diagnostic | No setting. The fifth run with rare states pooled (13 to 15): every gate passes and its readings stand (`sv_task` 0.083, `sv_own` 0.002); its `state_value_sums.csv` feeds E11's fourth run (`40e48bb`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.
