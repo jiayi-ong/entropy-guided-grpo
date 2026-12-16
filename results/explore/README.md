@@ -163,6 +163,7 @@ that changed the direction are listed in their place.
 | 12-16 03:17 | 3 | [E11 `…031700Z-a4b8da0`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | one more draw for E10 | 96 games at T = 1.0: arm B's ρ₈ = 0.153; on the 48 shared games 0.084, between the first two draws | diagnostic |
 | 12-16 05:29 | 3 | [E10 `…052915Z-8e08f69`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | reward forms, three draws | A larger move cost aims updates more at wasted questions on every draw; whether they still add up was inconclusive (draw 3's extra games set the verdict); question quality and the waste penalty separate in every fold | diagnostic |
 | 12-16 06:55 | 3 | [E12 `…065529Z-16b1896`](iteration-3-memory-and-curve/E12-20261216T065529Z-16b1896-pilot/) | arm B in real training: the control (c = 0.01, 2e-5) | No learning by the rule (dev M −0.18, −0.55 to +0.18); the policy moved toward fewer early guesses (losses 9 to 3), not fewer wasted questions | diagnostic |
+| 12-16 09:08 | 3 | [E12 `…090854Z-16b1896`](iteration-3-memory-and-curve/E12-20261216T090854Z-16b1896-pilot/) | arm B in real training at 1e-4 (c = 0.01) | No learning by the rule (dev M +0.06, −0.40 to +0.51); fewer early guesses, but longer wins and more wasted questions; at updates 20 and 40 greedy play lost 10 to 11 games at the move limit; KL 0.012, below the predicted 0.02 | diagnostic |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -787,6 +788,47 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 - **Files:** [record](iteration-3-memory-and-curve/E12-20261216T065529Z-16b1896-pilot/decision.md); Drive zip
   `egrpo-shared/E12/20261216T065529Z-16b1896-pilot.zip`, sha256 `5e32cede…`.
 
+### Arm B in real training at 1e-4: E12's second run
+
+- **Why:** a diagnostic, and the second of E12's four settings: today's move cost (c = 0.01) at
+  5 times today's learning rate (1e-4). It tests the learning-rate lever on its own. No run had
+  trained from the hint start at 1e-4 before. Predictions and rule as committed in `16b1896`.
+- **Expected:** no learning by the rule (at c = 0.01, even halving the losses would lower dev M
+  by only about 0.3 moves), and a KL over the last 20 updates of at least 0.02. The control's
+  record, written before this run's data was available, expected the control's route, faster.
+- **Saw:**
+  - all five gates pass. The prediction of no learning passes; the KL prediction fails (0.012).
+    The windows of 20 updates gave KL 0.022, 0.010 and 0.012, the first raised by one update
+    (0.20 at update 9). That is about twice the control's KL, not more, though the policy moved
+    further: 52 of 200 greedy dev games were played as at update 0, against 91 in the control;
+  - greedy dev M changed by +0.06 after 60 updates (−0.40 to +0.51), and by +0.95 after 40
+    (+0.34 to +1.57): worse at update 40;
+  - **post-run checks** (`post_run_check.py`, not pre-registered):
+    - fewer early guesses, as in the control but further. Sampled losses fell from 18 to 3 (17
+      games lost then won, 2 won then lost; sign test p = 0.001), and greedy losses from 9 to 2;
+    - but won games got longer and wasted questions rose. In sampled play at update 60, games
+      won at both points took 0.81 more moves (+0.23 to +1.38), and wasted questions with 2 left
+      rose by 0.55 per game (+0.08 to +1.05). Greedy play moved the same way, within noise. The
+      two effects cancel in dev M;
+    - the policy overshot on the way. At updates 20 and 40, greedy play lost 11 and 10 games at
+      the move limit: with 2 candidates left it cycled through questions that rule nothing out
+      and never guessed. By update 60 these losses were gone;
+  - `git_dirty` was true, most likely because the run started in a clone that had already
+    rebuilt the data once (the control's runtime). Each rebuild rewrites one line of the
+    tracked `profile_audit.json`: its data hash, which the committed file records for Windows
+    line endings. The games' hash matched.
+- **Concluded:** a larger learning rate makes the control's route faster and less stable; it does
+  not change the route. The update pushes on "do not guess with 2 left", which arm B pays about
+  0.55 for, and not on "ask the question that separates the last two", which it prices at 0.01 a
+  wasted question. So the learning-rate lever alone does not reach the bar at c = 0.01 (an
+  interpretation; one seed). At 1e-4 one point can sit 0.9 moves from the next, more than the
+  bar, which matters for reading c0.05_lr1e-4.
+- **Set:** no setting.
+- **Next:** E12's third setting, c0.05_lr2e-5, at the same commit, in a fresh Colab runtime; then
+  c0.05_lr1e-4.
+- **Files:** [record](iteration-3-memory-and-curve/E12-20261216T090854Z-16b1896-pilot/decision.md); Drive zip
+  `egrpo-shared/E12/20261216T090854Z-16b1896-pilot.zip`, sha256 `65ae8658…`.
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
@@ -805,9 +847,11 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
   update more at wasted questions, but makes it less consistent, on every draw. Whether
   re-priced updates still add up over a run was inconclusive at learning rate 0, so the GPU
   probe tests c = 0.05 against c = 0.01 in real training.
-- **Real training at today's setting** (E12's control). Sixty updates did not lower dev M by
-  the bar. The policy moved toward fewer early guesses (greedy losses 9 to 3), not toward fewer
-  wasted questions. That is one seed, and weak evidence for the mechanism.
+- **Real training at c = 0.01** (E12's first two runs). Sixty updates did not lower dev M by
+  the bar, at 2e-5 or at 1e-4. At both learning rates the policy moved toward fewer early
+  guesses (greedy losses 9 to 3, and 9 to 2), not toward fewer wasted questions. At 1e-4 won
+  games got longer and wasted questions rose, and on the way greedy play lost 10 to 11 games
+  at the move limit. That is one seed per setting.
 - **The separation of arms I and B.** This now needs a design change. The candidates:
   - a larger λ (at the start, 0.028 at λ = 1; but over three draws its pick is eligible in only
     1 of 3 folds; E10's fourth run);
@@ -821,7 +865,8 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 2 hours each. The exploit checks for c = 0.05 are written out in E12's card instead of an E2 run;
 E2 re-runs only if c = 0.05 is adopted. The dev evaluation now also counts the endgame's wasted
 questions (`game_summary`: `questions_at_two_left`, `zero_eig_at_two_left`). The control
-(c0.01_lr2e-5) has run; c0.01_lr1e-4, c0.05_lr2e-5 and c0.05_lr1e-4 follow, in that order.
+(c0.01_lr2e-5) and c0.01_lr1e-4 have run; c0.05_lr2e-5 and c0.05_lr1e-4 follow, in that order,
+each in a fresh Colab runtime.
 
 **The team decision** chooses among:
 - a new learning-rate rule in E4;
@@ -851,7 +896,8 @@ Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
    consistent. Whether re-priced updates still add up was inconclusive at learning rate 0, so
    E12 tests it in real training. Its control, at today's setting, trained arm B for 60
    updates: the policy moved toward resolving before guessing, not toward fewer wasted
-   questions, and dev M did not fall by the bar.
+   questions, and dev M did not fall by the bar. At 5 times the learning rate (E12's second
+   run) it moved the same way, faster and less stably, and wasted more questions.
 
 **Tested in iteration 3:** credit per move, as M1 or M2, does not raise the signal. It turns
 the update only 3% to 12% away from per-game credit (E11's second run). Method 3, a state-value
@@ -866,7 +912,8 @@ baseline, is untested.
 3. **Iteration 3.** Micro-batch 2 fits at 73.5%, with the update unchanged under dr_grpo.
 
 **Still unmeasured:** the 2-row trainer over a full run. E6's next run will show it. E12's
-control trained 60 updates at micro-batch 2 without a memory error (peak 13.25 GiB reserved).
+first two runs each trained 60 updates at micro-batch 2 without a memory error (peak 13.25 and
+12.44 GiB reserved), the second at 1e-4.
 
 ### 8.3 Telling arms I and B apart
 
@@ -890,15 +937,15 @@ learn differently.
 
 | Question | Status | Evidence so far |
 |---|---|---|
-| Does any setting make the policy improve on held-out games? | Being tested in E12 (1 of 4 settings run) | Flat at 2e-5 (E4, E5, E6; E12's control for arm B: −0.18, −0.55 to +0.18, with fewer early guesses); 1e-4 moved questions before the hint (E5 it. 1) |
+| Does any setting make the policy improve on held-out games? | Being tested in E12 (2 of 4 settings run) | Flat at 2e-5 (E4, E5, E6; E12's control for arm B: −0.18, −0.55 to +0.18, with fewer early guesses); 1e-4 moved questions before the hint (E5 it. 1); at the hint start, 1e-4 with c = 0.01 did not improve dev M either (+0.06, −0.40 to +0.51) and swung on the way (E12's second run) |
 | Does per-move credit raise ρ₈? | Tested for M1 and M2; method 3 untested | No: every gain's interval contains 0, with upper ends of at most about 0.05, at T = 1.0 and 1.3 (E11's second run) |
 | Does T = 1.3 raise ρ₈ over T = 1.0? | Unclear | Yes in E11's first run (0.10 against 0.005); no in its second, on the same games (0.07 against 0.125). Only the doubling of groups with a win and a loss replicates |
 | Can the design separate arms I and B at the hint start? | Partly tested | Not at today's weights: cosine 0.9992. At the start, larger bonus weights within the win-over-loss bound do (0.028 to 0.58, E10's third run); over three draws, question quality and the waste penalty in every fold (fourth run); untested after training and for exploits |
 | Would the average-information bonus be safe and separating? | Separating at the start; safety untested | A distinct share of 0.20 at w = 1 in real gradients (E10's third run), 0.165 over three draws in every fold (fourth run); needs E2's exploit checks |
-| Does a larger move cost make training waste fewer questions? | Screened at learning rate 0; being tested in E12 | On every draw it lowers ρ₈ (−0.032 ± 0.011 at c = 0.05, three draws) and raises the waste tilt (0.14 to 0.29); whether its updates still add up was inconclusive (E10's fourth run). At today's c = 0.01, 60 updates did not lower waste (+0.14 per game, −0.12 to +0.38; E12's control) |
+| Does a larger move cost make training waste fewer questions? | Screened at learning rate 0; being tested in E12 | On every draw it lowers ρ₈ (−0.032 ± 0.011 at c = 0.05, three draws) and raises the waste tilt (0.14 to 0.29); whether its updates still add up was inconclusive (E10's fourth run). At today's c = 0.01, 60 updates did not lower waste (+0.14 per game, −0.12 to +0.38; E12's control), and at 1e-4 raised it (+0.55, +0.08 to +1.05, sampled play; E12's second run) |
 | Does a gain at temperature 1.3 carry over to evaluation at temperature 1? | Untested | E11's caveat |
 | How much do training seeds disagree? | Untested | E8 has not run; E5's arm differences are within one seed |
-| Does the 2-row trainer stay within memory over a full run? | Partly tested | E1's measurement is per update; 60 updates fit, at 13.25 GiB reserved at most (E12's control) |
+| Does the 2-row trainer stay within memory over a full run? | Partly tested | E1's measurement is per update; 60 updates fit, at 13.25 GiB reserved at most (E12's first two runs) |
 
 ## 10. Re-running a past run
 
@@ -1033,6 +1080,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E11 | [`E11-20261216T031700Z-a4b8da0-pilot`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | diagnostic | No setting. One more draw for E10 (T = 1.0, 96 games); arm B's ρ₈ 0.153, and 0.084 on the 48 shared games (`a4b8da0`) |
 | E10 | [`E10-20261216T052915Z-8e08f69-pilot`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | diagnostic | No setting. The trade-off holds on every draw; the trainability check was inconclusive (draw 3's extra games set the verdict), so the GPU probe compares c = 0.01 with 0.05. Question quality and the waste penalty separate in every fold (`8e08f69`) |
 | E12 | [`E12-20261216T065529Z-16b1896-pilot`](iteration-3-memory-and-curve/E12-20261216T065529Z-16b1896-pilot/) | diagnostic | No setting. The control (c = 0.01, 2e-5) does not learn by the rule; its policy moved toward fewer early guesses, not fewer wasted questions (`16b1896`) |
+| E12 | [`E12-20261216T090854Z-16b1896-pilot`](iteration-3-memory-and-curve/E12-20261216T090854Z-16b1896-pilot/) | diagnostic | No setting. c = 0.01 at 1e-4 does not learn by the rule; fewer early guesses, but longer wins and more wasted questions, with losses at the move limit on the way; the KL prediction failed (`16b1896`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.
