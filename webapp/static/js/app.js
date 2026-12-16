@@ -315,6 +315,14 @@ async function main() {
   });
   onClick("tab-ask", () => setTab("ask"));
   onClick("tab-animals", () => setTab("animals"));
+  // Open facts close on a click anywhere outside them. A "facts" button's own click opens,
+  // switches or closes them, so it is left alone here.
+  document.addEventListener("click", (event) => {
+    if (openFacts === null || current === null) return;
+    if (event.target.closest(".facts, .facts-toggle")) return;
+    openFacts = null;
+    drawGame();
+  });
   try {
     opponents = await api("/api/opponents");
   } catch (error) {

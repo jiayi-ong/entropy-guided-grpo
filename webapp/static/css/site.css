@@ -103,15 +103,20 @@ select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid
 .animal .name { font-size: 14px; font-weight: 600; line-height: 1.2; }
 .facts-toggle { font: inherit; font-size: 11px; color: var(--coral); font-weight: 600; background: none; border: 0;
   cursor: pointer; padding: 0 0 5px; }
-.facts { position: absolute; z-index: 5; top: 0; width: 230px; background: #fff; border: 1px solid var(--coral);
-  border-radius: 10px; box-shadow: 0 8px 24px rgba(59, 29, 42, .18); padding: 8px 12px; text-align: left; font-size: 12px; }
-.facts.to-left { right: calc(100% + 8px); }
-.facts.to-right { left: calc(100% + 8px); }
+/* As wide as its text, so each value sits next to its fact; below or above the card (see factsBox). */
+.facts { position: absolute; z-index: 5; width: max-content; background: #fff; border: 1px solid var(--coral);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(59, 29, 42, .18); padding: 8px 12px; text-align: left; font-size: 12.5px; }
+.facts.left { left: 0; }
+.facts.right { right: 0; }
+.facts.down { top: calc(100% + 4px); }
+.facts.up { bottom: calc(100% + 4px); }
 .facts .source { color: var(--muted); font-weight: 400; }
-.facts table { width: 100%; border-collapse: collapse; margin-top: 2px; }
-.facts td { padding: 1px 0; }
-.facts td:last-child { text-align: right; font-weight: 600; }
-.facts .odd { background: #fff3bf; }
+.facts table { border-collapse: collapse; margin-top: 4px; }
+.facts td { padding: 2px 0; border-bottom: 1px solid var(--line); }
+.facts tr:last-child td { border-bottom: 0; }
+.facts td.v { font-weight: 700; padding: 2px 14px 2px 8px; }
+.facts td.mid { border-left: 2px solid var(--coral); padding-left: 12px; }
+.facts td.odd { background: #fff3bf; }
 .facts-close { float: right; border: 0; background: none; font-size: 16px; line-height: 1; cursor: pointer; color: var(--muted); padding: 0 0 0 8px; }
 
 /* ---------- Pop-ups ---------- */
@@ -190,7 +195,8 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
   .animal .name { font-size: 12px; }
   .facts { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 30;
     border-radius: 16px 16px 0 0; padding: 12px 18px 18px; font-size: 14px; }
-  .facts.to-left, .facts.to-right { left: 0; right: 0; }
+  .facts.left, .facts.right { left: 0; right: 0; }
+  .facts.down, .facts.up { top: auto; bottom: 0; }
   .toast { display: block; }
   .toast[hidden] { display: none; }
   .details-view { padding: 10px; }

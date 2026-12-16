@@ -115,18 +115,29 @@ export function renderQuestions(game, state, moves, onAsk) {
   }
 }
 
-/** The facts list for one animal, with the surprising rows highlighted. */
-function factsBox(animal, column, onClose) {
-  const box = el("div", `facts ${column < 2 ? "to-right" : "to-left"}`);
+/**
+ * The facts for the animal at grid position i, as a four-column table: the first half of the
+ * facts on the left, the second half on the right, surprising facts highlighted. On wide
+ * screens the box opens below the cards in the top half of the grid and above the others,
+ * lined up with the card's outer edge, so it stays inside the grid.
+ */
+function factsBox(animal, i, count, onClose) {
+  const rows = Math.ceil(count / 4);
+  const box = el("div", `facts ${i % 4 < 2 ? "left" : "right"} ${Math.floor(i / 4) < rows / 2 ? "down" : "up"}`);
   const close = el("button", "facts-close", "×");
   close.type = "button";
   close.setAttribute("aria-label", "Close the facts");
   close.onclick = onClose;
   box.append(close, el("b", "", animal.name), " ", el("span", "source", "(UCI Zoo table)"));
   const table = el("table");
-  for (const fact of animal.facts) {
-    const row = el("tr", fact.surprising ? "odd" : "");
-    row.append(el("td", "", fact.label), el("td", "", String(fact.value)));
+  const half = Math.ceil(animal.facts.length / 2);
+  for (let k = 0; k < half; k += 1) {
+    const row = el("tr");
+    for (const [fact, mid] of [[animal.facts[k], false], [animal.facts[k + half], true]]) {
+      if (fact === undefined) continue;
+      const odd = fact.surprising ? " odd" : "";
+      row.append(el("td", `k${mid ? " mid" : ""}${odd}`, fact.label), el("td", `v${odd}`, String(fact.value)));
+    }
     table.append(row);
   }
   box.append(table);
@@ -158,7 +169,9 @@ export function renderAnimals(game, state, openFacts, onGuess, onFacts) {
     toggle.setAttribute("aria-expanded", String(openFacts === animal.index));
     toggle.onclick = () => onFacts(animal.index);
     card.append(pick, toggle);
-    if (openFacts === animal.index) card.append(factsBox(animal, i % 4, () => onFacts(animal.index)));
+    if (openFacts === animal.index) {
+      card.append(factsBox(animal, i, game.animals.length, () => onFacts(animal.index)));
+    }
     grid.append(card);
   });
 }
