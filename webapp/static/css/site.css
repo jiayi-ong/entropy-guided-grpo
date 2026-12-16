@@ -147,6 +147,8 @@ dialog.info-card { width: 620px; font-size: 14.5px; line-height: 1.55; }
 /* ---------- Details ---------- */
 .details-view { min-height: 100%; padding: 16px; }
 .details-head { max-width: 1248px; margin: 0 auto 12px; }
+.details-head .outcome { margin: 0 0 2px; font-size: 30px; font-weight: 800; background: var(--grad);
+  -webkit-background-clip: text; background-clip: text; color: transparent; width: max-content; max-width: 100%; }
 .details-head h1 { margin: 0 0 4px; font-size: 22px; }
 .details-head .row { display: flex; gap: 10px; margin-top: 10px; }
 .details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1248px; margin: 0 auto; align-items: start; }

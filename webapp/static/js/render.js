@@ -266,8 +266,9 @@ function logTable(section, title, side, time) {
   section.append(table);
 }
 
-/** The details page: the opponent's log on the left, the player's on the right. */
+/** The details page: the player's outcome, the opponent's log on the left and the player's on the right. */
 export function renderDetails(game, result, playerTime) {
+  document.getElementById("details-outcome").textContent = result.player.won ? "You've won!" : "You've lost.";
   logTable(document.getElementById("log-opponent"), `${game.opponent.label}'s game`, result.opponent, "");
   logTable(document.getElementById("log-player"), "Your game", result.player, playerTime);
 }
