@@ -316,6 +316,7 @@ async function main() {
   });
   onClick("tab-ask", () => setTab("ask"));
   onClick("tab-animals", () => setTab("animals"));
+  onClick("nudge-hint", () => setTab("animals"));
   // Open facts close on a click anywhere outside them. A "facts" button's own click opens,
   // switches or closes them, so it is left alone here.
   document.addEventListener("click", (event) => {
