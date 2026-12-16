@@ -19,6 +19,7 @@ from rl_pipeline.advantages import (
     clipped_surrogate_loss,
     game_credit,
     group_advantages,
+    group_state_sums,
     informative_fraction,
     leave_one_out_advantages,
     move_number_credit,
@@ -290,3 +291,11 @@ def test_pool_rare_states_fails_when_the_smallest_group_stays_rare() -> None:
     games = [("g1", _counts({16: 5, 1: 1})), ("g2", _counts({16: 5}))]
     with pytest.raises(AssertionError):
         pool_rare_states(games, min_moves=2, leave_one_out=False)
+
+
+def test_group_state_sums_merges_the_states_of_a_group() -> None:
+    sums = {16: (0.8, 1), 15: (0.5, 1), 14: (0.25, 2), 2: (1.9, 2)}
+    groups = {16: 16, 15: 13, 14: 13, 13: 13, 2: 2}
+    assert group_state_sums(sums, groups) == {16: (0.8, 1), 13: (0.75, 3), 2: (1.9, 2)}
+    with pytest.raises(KeyError):
+        group_state_sums({7: (0.5, 1)}, groups)  # a state with no group is not dropped silently

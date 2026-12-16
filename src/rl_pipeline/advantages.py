@@ -325,6 +325,28 @@ def pool_rare_states(
     return groups
 
 
+def group_state_sums(
+    sums: dict[int, tuple[float, int]], groups: dict[int, int]
+) -> dict[int, tuple[float, int]]:
+    """One sample's sums per k (`state_value_sums`), merged into the groups of rare states.
+
+    Args:
+        sums: For each k, (sum of reward-to-go, moves).
+        groups: Each k's group label, from `pool_rare_states`.
+
+    Returns:
+        For each group the sample visited, the summed reward-to-go and moves of its states.
+
+    Raises:
+        KeyError: If a k has no group.
+    """
+    merged: dict[int, tuple[float, int]] = {}
+    for k, (total, moves) in sums.items():
+        old_total, old_moves = merged.get(groups[k], (0.0, 0))
+        merged[groups[k]] = (old_total + total, old_moves + moves)
+    return merged
+
+
 def state_value_credit(
     rewards: np.ndarray, sizes_before: Sequence[int], values: dict[int, float]
 ) -> np.ndarray:
