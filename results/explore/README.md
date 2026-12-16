@@ -160,6 +160,7 @@ that changed the direction are listed in their place.
 | 12-15 20:31 | 3 | [E11 `…203138Z-ac4acad`](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/) | per-move credit, real gradients | Neither method raises ρ₈ or separates I and B; on the same games, T = 1.0's ρ₈ came out 0.125, not the first run's 0.005 | diagnostic |
 | 12-16 02:41 | 3 | [E10 `…024151Z-12802a7`](iteration-3-memory-and-curve/E10-20261216T024151Z-12802a7-pilot/) | reward forms, saved gradients | A larger move cost aims updates more at wasted questions but makes them less consistent; two draws were too few to decide; every bonus form separates at its largest safe weight | diagnostic |
 | 12-16 03:17 | 3 | [E11 `…031700Z-a4b8da0`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | one more draw for E10 | 96 games at T = 1.0: arm B's ρ₈ = 0.153; on the 48 shared games 0.084, between the first two draws | diagnostic |
+| 12-16 05:29 | 3 | [E10 `…052915Z-8e08f69`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | reward forms, three draws | A larger move cost aims updates more at wasted questions on every draw; whether they still add up was inconclusive (draw 3's extra games set the verdict); question quality and the waste penalty separate in every fold | diagnostic |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -716,6 +717,41 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
 - **Files:** [record](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/decision.md); Drive zip
   `egrpo-shared/E11/20261216T031700Z-a4b8da0-pilot.zip`, sha256 `2b03665a…`.
 
+### Reward forms over three draws: E10's fourth run
+
+- **Why:** a diagnostic. E10's third run could not decide whether a larger move cost c still adds
+  up over a run, on two draws. This run adds E11's third run as draw 3 (96 games: the shared 48,
+  and 48 more), and pools the held-out folds' sums in the trainability check. Both changes and
+  seven predictions were committed in `a4b8da0`, before draw 3 was played.
+- **Expected:** the linear family passes, with a pick of c at most 0.05; re-pricing lowers ρ₈
+  and raises the waste tilt; the information bonus separates at δ of at least 0.9.
+- **Saw:**
+  - all ten gates pass, and 4 of 7 predictions;
+  - **the trade-off holds on every draw:** from c = 0.01 to 0.05, ρ₈ falls from 0.147 to 0.115
+    (−0.032 ± 0.011) and the waste tilt rises from 0.14 to 0.29, over the three draws pooled;
+  - **the check as run:** at T = 1.0, the linear family fails (fold picks c = 0.5, 0.5 and 0.03;
+    held-out summed agreement 0.59) and the discounted family passes;
+  - **post-run checks** (`post_run_check.py`): both verdicts come from how the check combines
+    the draws. On draw 3's 48 new games, ρ₈ stays high as c rises (0.21 at c = 0.01, 0.14 at
+    c = 0.5); on the shared games it falls. And when the folds pick different settings, the
+    pooled sums are dominated by the pick with the largest gradients. With draw 3 cut to the
+    shared games, both families pass, with stable picks (linear: c = 0.03 to 0.1);
+  - **separation at today's base, in every fold:** question quality (0.165 at w = 1; 0.47 with
+    its own normalized advantage) and the waste penalty (0.22; 0.48). The information bonus's
+    pick, δ = 0.8, is eligible in only 1 of 3 folds.
+- **Concluded:** re-pricing trades consistency for aim on every draw. Whether many re-priced
+  updates still add up cannot be settled by this screen. The pooled check assumes that every
+  draw covers the same games, and that the folds' picks have gradients of similar size.
+- **Set:** no setting.
+- **Changed after the data:** the reading of the trainability check. The team decided
+  (2026-12-16) to record it as inconclusive instead of setting re-pricing aside, and to compare
+  c = 0.01 with c = 0.05 (the third run's prediction, made before any data) in the GPU probe.
+- **Next:** E2's exploit checks on c = 0.05, endgame measures in E6's dev evaluation, then the
+  GPU probe: arm B, c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}, short real training
+  (owner: E4's learning-rate rule and E6).
+- **Files:** [record](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/decision.md); Drive zip
+  `egrpo-shared/E10/20261216T052915Z-8e08f69-pilot.zip`, sha256 `6dbae6f5…`.
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
@@ -730,14 +766,20 @@ E4 gained a gradient check that tells these apart, with a reading rule fixed bef
     temperature 1.0 did not replicate.
   - Screens of 48 games per temperature cannot rank levers whose ρ₈ differs by less than about
     0.2 at temperature 1.0.
-- **The reward's exchange rate** (E10's third run). A larger move cost aims the update more at
-  wasted questions, but makes it less consistent. A third draw is in (E11's third run), and
-  E10's fourth run decides whether a re-priced c joins the learning-rate probe.
+- **The reward's exchange rate** (E10's third and fourth runs). A larger move cost aims the
+  update more at wasted questions, but makes it less consistent, on every draw. Whether
+  re-priced updates still add up over a run was inconclusive at learning rate 0, so the GPU
+  probe tests c = 0.05 against c = 0.01 in real training.
 - **The separation of arms I and B.** This now needs a design change. The candidates:
-  - a larger λ (at the start, λ = 1 with δ = 0.9 separates by 0.028; E10's third run);
-  - the average-information bonus (0.20 at w = 1), or a penalty on wasted questions (0.28);
+  - a larger λ (at the start, 0.028 at λ = 1; but over three draws its pick is eligible in only
+    1 of 3 folds; E10's fourth run);
+  - the average-information bonus (0.165 at w = 1), or a penalty on wasted questions (0.22),
+    both in every fold (E10's fourth run);
   - a start where information and outcome come apart;
   - PODS, which separates the arms only because they train on different games.
+
+**Next (decided 2026-12-16):** the GPU probe on arm B, c in {0.01, 0.05} × learning rate in
+{2e-5, 1e-4}, after E2's exploit checks on c = 0.05 (E10's fourth run).
 
 **The team decision** chooses among:
 - a new learning-rate rule in E4;
@@ -762,9 +804,10 @@ Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
    help, but not enough (best ρ₈ = 0.23 against a bar of 0.5). E11's second run then found
    that the hotter sampler's gain does not replicate, and that ρ₈ at temperature 1 varies
    widely between draws of samples (0.005 and 0.125 on the same games). A third draw gave 0.094
-   on those games (E11's third run), which fits sampling noise. E10's third run found
-   that a larger move cost aims the update more at wasted questions, but makes it less
-   consistent.
+   on those games (E11's third run), which fits sampling noise. E10's third and fourth runs
+   found that a larger move cost aims the update more at wasted questions, but makes it less
+   consistent. Whether re-priced updates still add up was inconclusive at learning rate 0, so
+   the next GPU probe tests it in real training.
 
 **Tested in iteration 3:** credit per move, as M1 or M2, does not raise the signal. It turns
 the update only 3% to 12% away from per-game credit (E11's second run). Method 3, a state-value
@@ -787,8 +830,10 @@ baseline, is untested.
 2. **Iteration 2.** At the hint start, the bonus correlates 0.76 with fewer moves (E4). On dev
    games, I equals S (E5).
 3. **Iteration 3.** The two arms' advantages have a cosine of 0.9992 (E4). No cheap lever and no
-   per-move method separates them (E10, E11); PODS separates them only through different data. E10's third run found that, at the start, a larger
-   bonus weight within the bound that keeps wins above losses does separate them.
+   per-move method separates them (E10, E11); PODS separates them only through different
+   data. E10's third and fourth runs found that, at the start, a larger bonus weight within
+   the bound that keeps wins above losses does separate them. Over three draws, question
+   quality and the waste penalty separate in every fold, and the information bonus does not.
 
 **The structural reason** (arm-separation report): at this start, winning means having resolved
 all uncertainty, so the bonus mostly repeats the outcome.
@@ -803,9 +848,9 @@ learn differently.
 | Does any setting make the policy improve on held-out games? | Untested at the hint start beyond 2e-5 | Flat at 2e-5 (E4, E5, E6); 1e-4 moved questions before the hint (E5 it. 1) |
 | Does per-move credit raise ρ₈? | Tested for M1 and M2; method 3 untested | No: every gain's interval contains 0, with upper ends of at most about 0.05, at T = 1.0 and 1.3 (E11's second run) |
 | Does T = 1.3 raise ρ₈ over T = 1.0? | Unclear | Yes in E11's first run (0.10 against 0.005); no in its second, on the same games (0.07 against 0.125). Only the doubling of groups with a win and a loss replicates |
-| Can the design separate arms I and B at the hint start? | Partly tested | Not at today's weights: cosine 0.9992. At the start, larger bonus weights within the win-over-loss bound do (0.028 to 0.58, E10's third run); untested after training and for exploits |
-| Would the average-information bonus be safe and separating? | Separating at the start; safety untested | A distinct share of 0.20 at w = 1 in real gradients (E10's third run); needs E2's exploit checks |
-| Does a larger move cost make training waste fewer questions? | Screened at learning rate 0 only | It lowers ρ₈ (−0.022 ± 0.010 at c = 0.03) and raises the waste tilt (0.18 to 0.28), E10's third run; a third draw comes first |
+| Can the design separate arms I and B at the hint start? | Partly tested | Not at today's weights: cosine 0.9992. At the start, larger bonus weights within the win-over-loss bound do (0.028 to 0.58, E10's third run); over three draws, question quality and the waste penalty in every fold (fourth run); untested after training and for exploits |
+| Would the average-information bonus be safe and separating? | Separating at the start; safety untested | A distinct share of 0.20 at w = 1 in real gradients (E10's third run), 0.165 over three draws in every fold (fourth run); needs E2's exploit checks |
+| Does a larger move cost make training waste fewer questions? | Screened at learning rate 0; GPU probe next | On every draw it lowers ρ₈ (−0.032 ± 0.011 at c = 0.05, three draws) and raises the waste tilt (0.14 to 0.29); whether its updates still add up was inconclusive (E10's fourth run) |
 | Does a gain at temperature 1.3 carry over to evaluation at temperature 1? | Untested | E11's caveat |
 | How much do training seeds disagree? | Untested | E8 has not run; E5's arm differences are within one seed |
 | Does the 2-row trainer stay within memory over a full run? | Untested | E1's measurement is per update |
@@ -941,6 +986,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E11 | [`E11-20261215T203138Z-ac4acad-pilot`](iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/) | diagnostic | No setting. Neither M1 nor M2 passes the bar at T = 1.0 or 1.3, so per-move credit is not adopted. On the same games, T = 1.0's ρ₈ differs from the first run's (`ac4acad`) |
 | E10 | [`E10-20261216T024151Z-12802a7-pilot`](iteration-3-memory-and-curve/E10-20261216T024151Z-12802a7-pilot/) | diagnostic | No setting. A larger c trades ρ₈ for aim at wasted questions; the cross-fitted check could not decide on two draws, so a third E11 draw follows. Every bonus form separates at its largest safe weight (`12802a7`) |
 | E11 | [`E11-20261216T031700Z-a4b8da0-pilot`](iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/) | diagnostic | No setting. One more draw for E10 (T = 1.0, 96 games); arm B's ρ₈ 0.153, and 0.084 on the 48 shared games (`a4b8da0`) |
+| E10 | [`E10-20261216T052915Z-8e08f69-pilot`](iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/) | diagnostic | No setting. The trade-off holds on every draw; the trainability check was inconclusive (draw 3's extra games set the verdict), so the GPU probe compares c = 0.01 with 0.05. Question quality and the waste penalty separate in every fold (`8e08f69`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.
