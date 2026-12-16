@@ -22,6 +22,7 @@ from rl_pipeline.advantages import (
     informative_fraction,
     leave_one_out_advantages,
     move_number_credit,
+    pool_rare_states,
     pooled_state_values,
     reward_to_go,
     state_value_credit,
@@ -258,3 +259,34 @@ def test_state_value_sums_and_leave_one_game_out() -> None:
     kept = pooled_state_values(games, leave_out="g1")  # both samples of g1 are left out
     assert kept.keys() == {2}
     assert kept[2][0] == pytest.approx(-0.125) and kept[2][1] == 2
+
+
+def _counts(moves: dict[int, int]) -> dict[int, tuple[float, int]]:
+    # A game's sums with only the move counts filled in: pooling never reads the values.
+    return {k: (0.0, count) for k, count in moves.items()}
+
+
+def test_pool_rare_states_keeps_well_supported_states_apart() -> None:
+    games = [("g1", _counts({16: 5, 2: 5, 1: 5})), ("g2", _counts({16: 5, 2: 5, 1: 5}))]
+    assert pool_rare_states(games, min_moves=5, leave_one_out=True) == {16: 16, 2: 2, 1: 1}
+
+
+def test_pool_rare_states_joins_rare_states_to_the_next_smaller_k() -> None:
+    # Left out, k = 15 and 14 each rest on 1 move; pooled with 13 they rest on 4 or more.
+    games = [
+        ("g1", _counts({16: 5, 15: 1, 13: 2, 2: 5, 1: 5})),
+        ("g2", _counts({16: 5, 14: 1, 13: 2, 2: 5, 1: 5})),
+        ("g3", _counts({16: 5, 15: 1, 14: 1, 13: 2, 2: 5, 1: 5})),
+    ]
+    groups = pool_rare_states(games, min_moves=4, leave_one_out=True)
+    assert groups == {16: 16, 15: 13, 14: 13, 13: 13, 2: 2, 1: 1}
+    # Without leaving a game out, k = 15 and 14 have 2 moves each, enough at min_moves = 2.
+    assert pool_rare_states(games, min_moves=2, leave_one_out=False) == {
+        16: 16, 15: 15, 14: 14, 13: 13, 2: 2, 1: 1
+    }  # fmt: skip
+
+
+def test_pool_rare_states_fails_when_the_smallest_group_stays_rare() -> None:
+    games = [("g1", _counts({16: 5, 1: 1})), ("g2", _counts({16: 5}))]
+    with pytest.raises(AssertionError):
+        pool_rare_states(games, min_moves=2, leave_one_out=False)

@@ -271,7 +271,10 @@ state. Why, with the numbers behind it:
 - **Credit:** $A_{i,t} = r_{i,t} + V(k_{i,t+1}) - V(k_{i,t})$, with $V = 0$ after the last
   move, because every last move ends the game (`state_value_credit`). The credits of a game add
   up to $R_{i,1} - V(k_{i,1})$. A question that leaves k unchanged gets exactly $r_{i,t}$. No
-  group mean is used. A visited k with no value stops the code; no state is merged.
+  group mean is used. A visited k with no value stops the code. Since E10's sixth run, a rare
+  state is pooled first: going down from the largest k, a state whose left-out value rests on
+  fewer than 30 moves for some game joins the next smaller k (`pool_rare_states`, by move counts
+  only). E10's fifth run had 21 such moves, made with 14 or 15 left.
 - **Arm I, two versions:**
   - `sv_own` uses arm I's own values $V_I$, which include bonus still to come;
   - `sv_task` uses arm B's values $V_B$ (the task value), so arm I's credit is arm B's plus the
@@ -420,7 +423,7 @@ needed it.
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
 | `E8_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
-| `E10_signal_screen_cpu` | CPU | ~5 min; the third to fifth runs ~10 min | E4 (it reads E4's saved samples and gradients); its second run also reads E11's first run, and its third to fifth runs every E11 run listed in its `e11_draws` | no key: a diagnostic screen of the learning signal (which games carry it, the guess's luck, filtering, PODS, the expected-outcome return, c and λ); second run: per-move credit at the advantage level, and how often states recur; third run: reward forms in real gradients (bases: the move cost c, a discounted success reward; bonuses: realized information over λ and δ, question quality, a waste penalty, each in the return or decoupled), picked by cross-fitting across E11's runs, and the start's headroom; fourth run: the same over three draws, with a pooled held-out check; fifth run: M4, state-value credit (the policy's own values V(k), left one game out), credit by kind of move with 2 left, and a move-budget counterfactual, on the three draws at T = 1.0 |
+| `E10_signal_screen_cpu` | CPU | ~5 min; the third to sixth runs ~10 min | E4 (it reads E4's saved samples and gradients); its second run also reads E11's first run, and its third to sixth runs every E11 run listed in its `e11_draws` | no key: a diagnostic screen of the learning signal (which games carry it, the guess's luck, filtering, PODS, the expected-outcome return, c and λ); second run: per-move credit at the advantage level, and how often states recur; third run: reward forms in real gradients (bases: the move cost c, a discounted success reward; bonuses: realized information over λ and δ, question quality, a waste penalty, each in the return or decoupled), picked by cross-fitting across E11's runs, and the start's headroom; fourth run: the same over three draws, with a pooled held-out check; fifth run: M4, state-value credit (the policy's own values V(k), left one game out), credit by kind of move with 2 left, and a move-budget counterfactual, on the three draws at T = 1.0; sixth run: the same, with rare states pooled |
 | `E11_signal_screen_gpu` | GPU (Colab) | ~80 min; the second run ~3 h; the third run ~1 h | E10 (the first run read nothing from it; the second takes its methods and predictions from E10's second run; the third reads nothing from it) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0; second run: per-move credit against the bar; third run: one more draw for E10 (T = 1.0, 96 games, per-game gradients only) |
 | `E12_arm_b_learning_probe` | GPU (Colab) | ~2 h 10 min per setting; four settings, one per session | E10's fourth run (it names c = 0.05); E3's artifacts and E4's update settings | no key: a diagnostic probe; arm B trained for 60 updates at c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}, with greedy dev M, sampled endgame waste, probe EIG and KL measured at updates 0, 20, 40 and 60 |
 
@@ -435,8 +438,8 @@ reward-form screen, comes after both E11 runs, whose saved gradients it reads; a
 joins it as one more draw (E11's card says how). E11's third run is such a draw: it runs
 after E10's third run, and E10's fourth run reads it. E12 runs after E10's fourth run, each
 of its four settings in its own session, the control (c0.01_lr2e-5) first. The state-value
-screen goes E10's fifth run, then E11's fourth run, which reads the fifth run's
-`state_value_sums.csv`. They change no setting;
+screen goes E10's fifth run, its sixth run (rare states pooled), then E11's fourth run, which
+reads the sixth run's `state_value_sums.csv`. They change no setting;
 each record names the next step and the notebook that owns it. One later read is optional: E7's coverage section uses E4's
 sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
 undecided value stops in its "required values" cell and names the notebook to run first

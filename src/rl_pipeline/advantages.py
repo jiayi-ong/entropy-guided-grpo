@@ -275,6 +275,56 @@ def pooled_state_values(
     return {k: (total / count, count) for k, (total, count) in sorted(totals.items())}
 
 
+def pool_rare_states(
+    games: Sequence[tuple[str, dict[int, tuple[float, int]]]],
+    *,
+    min_moves: int,
+    leave_one_out: bool,
+) -> dict[int, int]:
+    """Group each rare state with the next smaller k, judged by move counts only.
+
+    Going down from the largest k, each k joins the open group. The group closes once every
+    game that visits it would have at least `min_moves` moves behind its value: moves of other
+    games when `leave_one_out` is True, all moves otherwise. A group is labelled by its
+    smallest k. Only the move counts are read, never the values or the outcomes, so the
+    grouping cannot be tuned to the results. A group joins states the policy reaches the same
+    way (for example 13 to 15 left, after questions that ruled out few candidates).
+
+    Args:
+        games: (game_id, state_value_sums of one played sample), as for `pooled_state_values`.
+        min_moves: The moves a value must rest on.
+        leave_one_out: Whether each game's own moves are left out of the values that score it.
+
+    Returns:
+        For every k seen, the label of its group. Map each move's k through it before
+        `state_value_sums` and `state_value_credit`.
+
+    Raises:
+        AssertionError: If the group that holds the smallest k never has enough moves.
+    """
+    counts: dict[str, dict[int, int]] = {}
+    for game_id, sums in games:
+        own = counts.setdefault(game_id, {})
+        for k, (_, moves) in sums.items():
+            own[k] = own.get(k, 0) + moves
+    totals: dict[int, int] = {}
+    for own in counts.values():
+        for k, moves in own.items():
+            totals[k] = totals.get(k, 0) + moves
+    groups: dict[int, int] = {}
+    open_group: list[int] = []
+    for k in sorted(totals, reverse=True):
+        open_group.append(k)
+        total = sum(totals[j] for j in open_group)
+        visits = [sum(own.get(j, 0) for j in open_group) for own in counts.values()]
+        largest_own = max(visits) if leave_one_out else 0
+        if total - largest_own >= min_moves:
+            groups |= {j: min(open_group) for j in open_group}
+            open_group = []
+    assert not open_group, f"States {open_group} have too few moves even when pooled."
+    return groups
+
+
 def state_value_credit(
     rewards: np.ndarray, sizes_before: Sequence[int], values: dict[int, float]
 ) -> np.ndarray:
@@ -295,7 +345,8 @@ def state_value_credit(
         The per-move advantages, one per move.
 
     Raises:
-        AssertionError: If a visited k has no value; no state is merged or skipped silently.
+        AssertionError: If a visited k has no value. Nothing is merged or skipped here: rare
+            states are grouped beforehand, explicitly, by `pool_rare_states`.
     """
     _check_group([rewards])
     assert len(sizes_before) == len(rewards), "One state size per move."

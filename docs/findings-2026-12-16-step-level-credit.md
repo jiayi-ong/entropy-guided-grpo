@@ -322,3 +322,21 @@ differ in information gathered.
   (The literature review's [15].)
 - `docs/decision-2026-12-15-per-move-credit.md`; `docs/findings-2026-12-13-arm-separation.md`;
   `results/explore/README.md`, iteration 3.
+
+## Update (2026-12-16, after E10's fifth run)
+
+E10's fifth run (`results/explore/iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/`)
+measured M4 at the advantage level. One rule in section 3 was revisited after its data:
+- **Then:** "Fail, don't merge." Every k has its own value, and a k with too few moves fails
+  the run's gate.
+- **Now:** a rare state joins the next smaller k. Going down from the largest k, a state whose
+  left-out value rests on fewer than 30 moves for some game is pooled with the next smaller k,
+  until every game passes (`pool_rare_states`). Only move counts are read, never values or
+  outcomes. A visited k with no value at all still stops the code.
+- **Why:** the fifth run's gate failed on 21 of 13,439 moves, made with 14 or 15 candidates
+  left, states that are rare by chance. On its counts the rule pools 13, 14 and 15. The states
+  with 1 and 2 left, where M4's signal lies, keep their own values.
+
+The fifth run's other numbers, and the reading of them, are in its record. E10's sixth run
+repeats it with the rule.
+
