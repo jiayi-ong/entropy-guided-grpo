@@ -1,6 +1,7 @@
 """E14's Drive folder: several Colab sessions share it without ever writing the same file."""
 
 import json
+import shutil
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -231,7 +232,13 @@ def test_other_stores_are_named(tmp_path: Path) -> None:
     assert other_stores(tmp_path / "missing", "x") == []
 
 
-def write_e13(shared: Path, entries: dict[str, float], *, corrupt: str | None = None) -> None:
+def write_e13(
+    shared: Path,
+    entries: dict[str, float],
+    *,
+    corrupt: str | None = None,
+    failed_gates: str | None = None,
+) -> None:
     root = shared / "E13" / "17ab8db-12345678-pilot"
     runs: dict[str, Any] = {}
     for key, dev_M in entries.items():
@@ -240,7 +247,12 @@ def write_e13(shared: Path, entries: dict[str, float], *, corrupt: str | None = 
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("summary.json", json.dumps({"endpoints": {"M": dev_M}}))
         digest = "0" * 64 if key == corrupt else file_hash(path)
-        runs[key] = {"status": "done", "zip": path.name, "sha256": digest}
+        runs[key] = {
+            "status": "done",
+            "zip": path.name,
+            "sha256": digest,
+            "gates_passed": key != failed_gates,
+        }
     write_json(root / "progress.json", {"runs": runs})
 
 
@@ -251,6 +263,48 @@ def test_e13_results_when_present_missing_or_corrupt(tmp_path: Path) -> None:
     assert row.config == OTHER and row.seed == 1 and row.score == pytest.approx(-0.5)
     write_e13(tmp_path, {"B_game-s1": 8.34, "B_game-s2": 8.84}, corrupt="B_game-s2")
     assert [row.seed for row in e13_observations(tmp_path, SETTINGS)] == [1]
+    # E13's card: a run that fails a gate is not used until its cause is understood.
+    write_e13(tmp_path, {"B_game-s1": 8.34, "B_game-s2": 8.84}, failed_gates="B_game-s1")
+    assert [row.seed for row in e13_observations(tmp_path, SETTINGS)] == [2]
+
+
+def test_an_unreadable_e13_run_is_left_out_and_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # E13's runs help the search but are optional, so they must not stop a session.
+    write_e13(tmp_path, {"B_game-s1": 8.34})
+
+    def broken(path: Path) -> str:
+        raise OSError("Input/output error")
+
+    monkeypatch.setattr("integration.search_store.file_hash", broken)
+    assert e13_observations(tmp_path, SETTINGS) == []
+    assert "B_game-s1" in capsys.readouterr().out
+
+
+def test_an_unreachable_store_is_an_error_and_not_an_empty_store(
+    tmp_path: Path, clock: Clock
+) -> None:
+    # A session that took a lost Drive for an empty one would start the search again from run 1.
+    each = store(tmp_path / "s", "aaa", clock)
+    assert each.view().claims == []  # a new search is empty
+    shutil.rmtree(tmp_path / "s")
+    with pytest.raises(OSError):
+        each.view()
+
+
+def test_an_unreadable_file_is_an_error_and_not_a_missing_run(
+    tmp_path: Path, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    each = store(tmp_path / "s", "aaa", clock)
+    each.claim(search_spec(1), wait_seconds=0)
+
+    def broken(path: Path) -> Any:
+        raise OSError("Input/output error")
+
+    monkeypatch.setattr("integration.search_store.load_json", broken)
+    with pytest.raises(OSError, match="Input/output"):
+        each.view()
 
 
 def test_e13_dev_M_by_cell_for_the_analysis(tmp_path: Path) -> None:

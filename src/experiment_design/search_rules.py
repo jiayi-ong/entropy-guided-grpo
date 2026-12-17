@@ -166,7 +166,7 @@ def stop_reason(
 
     Args:
         step: The update just measured.
-        point: dev_M, dev_valid_rate (the share of valid actions) and loss (the last one).
+        point: dev_M and dev_valid_rate (the share of valid actions).
         model: The model fitted to every result so far.
         observations: Those results.
         settings: configs/explore/search.json.
@@ -176,8 +176,6 @@ def stop_reason(
         return None
     if point["dev_valid_rate"] < stopping["minimum_valid_rate"]:
         return f"play broke: only {point['dev_valid_rate']:.1%} of actions were valid"
-    if not math.isfinite(point["loss"]):
-        return "play broke: the training loss is not finite"
     if step == stopping["chance_check_update"]:
         change = point["dev_M"] - settings["training"]["start_dev_M"]
         chance = finish_chance(change, best_predicted_score(model, observations), stopping)

@@ -1,6 +1,5 @@
 """How E14 picks its next config, when it stops a run early, and what it finally chooses."""
 
-import math
 from pathlib import Path
 from typing import Any
 
@@ -107,7 +106,7 @@ def test_finish_chance_on_e12() -> None:
 def test_e12_runs_at_update_40() -> None:
     model = fit_model(SPACE, E12, seed=0)
     stops = [
-        stop_reason(40, {"dev_M": 8.84 + change, "dev_valid_rate": 1.0, "loss": 0.01}, model, E12,
+        stop_reason(40, {"dev_M": 8.84 + change, "dev_valid_rate": 1.0}, model, E12,
                     SETTINGS)
         for change in (-0.28, 0.95, -0.74, -0.05)
     ]  # fmt: skip
@@ -118,11 +117,10 @@ def test_stops_at_20_only_when_play_breaks() -> None:
     model = fit_model(SPACE, E12, seed=0)
 
     def at_20(**point: float) -> str | None:
-        return stop_reason(20, {"loss": 0.01, **point}, model, E12, SETTINGS)
+        return stop_reason(20, point, model, E12, SETTINGS)
 
     assert at_20(dev_M=8.84, dev_valid_rate=0.94) is not None
     assert at_20(dev_M=10.84, dev_valid_rate=1.0) is None
-    assert at_20(dev_M=8.84, dev_valid_rate=1.0, loss=math.nan) is not None
 
 
 def test_a_stopped_run_is_a_noisier_observation() -> None:

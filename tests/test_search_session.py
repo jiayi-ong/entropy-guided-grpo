@@ -46,12 +46,17 @@ class World:
         self.root = tmp_path / "store"
         self.work = tmp_path / "work"
         self.jobs: list[tuple[str, Job]] = []
+        self.stores: dict[str, SearchStore] = {}
 
     def sleep(self, seconds: float) -> None:
         self.time += timedelta(seconds=seconds)
 
     def store(self, session: str) -> SearchStore:
-        return SearchStore(self.root, session, clock=lambda: self.time, sleep=self.sleep)
+        if session not in self.stores:
+            self.stores[session] = SearchStore(
+                self.root, session, clock=lambda: self.time, sleep=self.sleep
+            )
+        return self.stores[session]
 
     def run(
         self,
@@ -249,6 +254,64 @@ def test_a_failed_test_run_is_tried_twice_in_all(world: World) -> None:
     assert world.ids()[4:] == ["test-B-p01", "test-B-p01", "test-B-p02", "test-I-p02"]
 
 
+def test_an_adopted_run_that_fails_is_not_adopted_again(world: World) -> None:
+    dead = world.store("dead")
+    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time).spec
+    assert spec is not None and dead.claim(spec, wait_seconds=0)
+    world.sleep(46 * 60)
+
+    def cannot_continue(job: Job) -> None:
+        if job.resume:
+            raise RuntimeError("broken save")
+
+    world.run("bbb", 3, during=cannot_continue)
+    world.run("ccc", 1, during=cannot_continue)
+    assert world.ids() == ["search-01", "search-02", "search-03", "search-04"]
+    assert not world.store("x").view().open_claims()
+
+
+def test_an_adopted_test_run_that_fails_is_tried_twice_in_all(world: World) -> None:
+    world.run("aaa", 4, settings=SHORT)  # the search and the start
+    dead = world.store("dead")
+    spec = next_job(dead.view(), [], SPACE, SHORT, now=world.time).spec
+    assert spec is not None and dead.claim(spec, wait_seconds=0)
+    world.sleep(46 * 60)
+
+    def fail_b1(job: Job) -> None:
+        if spec_of(job).slot == "test-B-p01":
+            raise RuntimeError("broken")
+
+    world.run("bbb", 4, settings=SHORT, during=fail_b1)
+    assert world.ids()[4:] == ["test-B-p01", "test-B-p01", "test-B-p02", "test-I-p02"]
+
+
+def test_two_configs_in_one_slot_do_not_block_a_free_session(world: World) -> None:
+    # Drive was so slow that two sessions took the same slot; then one of them died.
+    for name, config, minutes in (("dead", DEFAULT, 60), ("live", Config(0.1, 5e-5, 0.02, 1.2), 5)):
+        row = world.store(name)
+        assert row.claim(RunSpec.search(1, config, seed=101), wait_seconds=0)
+        world.sleep((60 - 5) * 60 if minutes == 60 else 0)
+    world.run("ccc", 1)
+    assert world.ids() == ["search-02"]
+
+
+def test_a_drive_error_between_runs_is_waited_out(
+    world: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world.run("aaa", 1)
+    view, errors = SearchStore.view, iter([True, True])
+
+    def unreachable_twice(self: SearchStore) -> StoreView:
+        if next(errors, False):
+            raise OSError("Transport endpoint is not connected")
+        return view(self)
+
+    monkeypatch.setattr(SearchStore, "view", unreachable_twice)
+    world.run("aaa", 1)
+    assert world.ids() == ["search-01", "search-02"]
+    assert "Transport endpoint is not connected" in capsys.readouterr().out
+
+
 def test_interrupt_releases_the_run(world: World) -> None:
     def stop(job: Job) -> None:
         raise KeyboardInterrupt
@@ -281,6 +344,10 @@ def test_drive_error_at_a_checkpoint_does_not_stop_training(
     assert store.latest_checkpoint(spec, tmp_path / "back") == 20
     on_progress(25)
     assert store.view().claims[0]["step"] == 25
+    (claim,) = (world.root / "claims").iterdir()
+    claim.write_text("{", encoding="utf-8")  # damaged on Drive; the session has its own copy
+    on_progress(30)
+    assert store.view().claims[0]["step"] == 30
 
 
 def test_export_is_retried_and_then_kept_locally(

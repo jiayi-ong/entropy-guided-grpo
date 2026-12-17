@@ -1132,8 +1132,10 @@ up a direction it had left open: let an algorithm choose the next setting from a
   measured on the 500 test games. The number of pairs is not fixed. So the run notebook hides the
   results of these runs, and one person opens them, once, after every session has stopped. The
   verdict rule is in the card of `E14_analysis.ipynb`.
-- **What to expect.** In a simulation with a seed-to-seed spread of 0.3 moves, the search gained
-  0.45 moves over the default setting on average, and settings picked at random 0.36. At λ = 1 the
+- **What to expect.** In a simulation on 300 made-up score surfaces, with a seed-to-seed spread of
+  0.3 moves, the search gained 0.46 moves over the default setting on average, and settings picked
+  at random 0.40. So the algorithm helps a little, and most of the gain comes from trying many
+  settings and repeating the best ones. At λ = 1 the
   two arms' updates barely differ at the start (E11), so "no gain as large as 10%" is the likeliest
   verdict.
 - **Beside E13.** E13 asks about the credit rule at one fixed setting, and E14 about the settings

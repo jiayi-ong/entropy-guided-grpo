@@ -26,6 +26,8 @@ from experiment_design.search_space import Config
 from integration.artifacts import file_hash, load_json, write_json
 from integration.shared_store import extract_verified_zip, package_run
 
+FOLDERS = ("claims", "checkpoints", "results", "choice", "recovery", "sessions")
+DRIVE_TRIES, DRIVE_WAIT_SECONDS = 10, 60.0
 KEPT_CHECKPOINTS = 2  # the newest, and one to fall back to if the newest is damaged
 DONE = ("finished", "stopped")
 
@@ -110,14 +112,20 @@ class StoreView:
         return list(counted.values())
 
     def open_claims(self) -> list[dict[str, Any]]:
-        # A claim ends when its session exports the run, or when any session finishes it.
+        # A claim ends when its session exports the run, or when any session finishes it. It also
+        # ends when another session took the run over and failed: the run then counts as failed,
+        # or every session would take it over and fail in turn.
         done = {row["run_id"] for row in self.results if row["status"] in DONE}
         closed = {(row["run_id"], row["session"], row["claimed_utc"]) for row in self.results}
+        last_failure = {
+            row["run_id"]: row["ended_utc"] for row in self.results if row["status"] == "failed"
+        }
         return [
             claim
             for claim in self.claims
             if claim["run_id"] not in done
             and (claim["run_id"], claim["session"], claim["claimed_utc"]) not in closed
+            and claim["claimed_utc"] > last_failure.get(claim["run_id"], "")
         ]
 
 
@@ -150,9 +158,27 @@ class SearchStore:
         self.clock = clock
         self.sleep = sleep
         self.stale_minutes = stale_minutes
+        self._claims: dict[str, dict[str, Any]] = {}  # this session's own, by slot
+        # Made now, so that a folder missing later can only mean that Drive is gone.
+        for name in FOLDERS:
+            (root / name).mkdir(parents=True, exist_ok=True)
+
+    def wait_out[**P, T](self, action: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+        """Do something on Drive; if Drive does not answer, try again every minute for a while."""
+        for _ in range(DRIVE_TRIES - 1):
+            try:
+                return action(*args, **kwargs)
+            except OSError as error:
+                print(f"WARNING: Drive did not answer ({error}); trying again in a minute")
+                self.sleep(DRIVE_WAIT_SECONDS)
+        return action(*args, **kwargs)
 
     def view(self) -> StoreView:
-        """Read the whole store. Files that are still arriving are skipped until they are whole."""
+        """Read the whole store. Files that are still arriving are skipped until they are whole.
+
+        Raises:
+            OSError: If Drive does not answer. An unreadable store must not look like an empty one.
+        """
         results = sorted(
             read_all(self.root / "results"), key=lambda row: (row["ended_utc"], row["session"])
         )
@@ -195,6 +221,7 @@ class SearchStore:
         if self._earlier_claim(spec.slot, before=(now, self.session)):
             self._claim_path(spec).unlink()
             return False
+        self._claims[spec.slot] = claim
         return True
 
     def heartbeat(self, spec: RunSpec, *, step: int) -> None:
@@ -203,7 +230,7 @@ class SearchStore:
 
     def last_step(self, spec: RunSpec) -> int | None:
         """The last update this session reported for a run."""
-        claim = self._own_claim(spec)
+        claim = self._claims.get(spec.slot)
         return claim["step"] if claim else None
 
     def release(self, spec: RunSpec) -> None:
@@ -244,7 +271,7 @@ class SearchStore:
             summary: Its status ("finished", "stopped" or "failed") and results.
             folder: The run's files, the trained adapter included.
         """
-        claim = self._own_claim(spec)
+        claim = self._claims.get(spec.slot)
         stem, copy = f"{spec.run_id}.{self.session}", 1
         while (self.root / "results" / f"{stem}.json").exists():
             copy += 1
@@ -280,14 +307,12 @@ class SearchStore:
     def _claim_path(self, spec: RunSpec) -> Path:
         return self.root / "claims" / f"{spec.slot}.{self.session}.json"
 
-    def _own_claim(self, spec: RunSpec) -> dict[str, Any] | None:
-        path = self._claim_path(spec)
-        return load_json(path) if path.exists() else None
-
     def _update_claim(self, spec: RunSpec, **changes: Any) -> None:
-        claim = self._own_claim(spec)
+        # Only this session writes its claim, so its own copy is right even when Drive is not.
+        claim = self._claims.get(spec.slot)
         if claim is not None:
-            write_json(self._claim_path(spec), {**claim, **changes})
+            claim.update(changes)
+            write_json(self._claim_path(spec), claim)
 
     def _earlier_claim(self, slot: str, *, before: tuple[str, str] | None) -> bool:
         """Whether another session holds the slot (with a claim older than `before`, if given)."""
@@ -302,12 +327,19 @@ class SearchStore:
 
 
 def read_all(folder: Path) -> list[dict[str, Any]]:
-    """Read every whole JSON file of a folder; skip files another account is still sending."""
+    """Read every whole JSON file of a folder; skip files another account is still sending.
+
+    Raises:
+        OSError: If Drive does not answer: a run that only looks missing would be trained again.
+            (`Path.glob` would hide such an error, so the folder is listed with `iterdir`.)
+    """
     rows = []
-    for path in sorted(folder.glob("*.json")):
+    for path in sorted(folder.iterdir()):
+        if path.suffix != ".json":
+            continue
         try:
             rows.append(load_json(path))
-        except (ValueError, OSError):
+        except (ValueError, FileNotFoundError):  # still arriving, or just given up by its session
             continue
     return rows
 
@@ -338,7 +370,8 @@ def e13_dev_M(
 ) -> dict[int, float]:
     """Greedy dev M after update 60 of E13's runs of one cell, by seed.
 
-    Runs that are missing, unfinished or damaged are left out.
+    Runs that are missing, unfinished or damaged are left out, and so are runs that failed one of
+    E13's checks: its card says not to use those until the cause is understood.
 
     Args:
         shared: The egrpo-shared folder.
@@ -354,13 +387,18 @@ def e13_dev_M(
             continue
         for seed in seeds:
             entry = runs.get(f"{cell}-s{seed}", {})
-            if entry.get("status") != "done":
+            if entry.get("status") != "done" or not entry.get("gates_passed"):
                 continue
             path = root / "runs" / entry["zip"]
-            if not path.exists() or file_hash(path) != entry["sha256"]:
-                continue
-            with zipfile.ZipFile(path) as archive:
-                found[seed] = json.loads(archive.read("summary.json"))["endpoints"]["M"]
+            try:
+                if not path.exists() or file_hash(path) != entry["sha256"]:
+                    continue
+                with zipfile.ZipFile(path) as archive:
+                    found[seed] = json.loads(archive.read("summary.json"))["endpoints"]["M"]
+            except OSError as error:
+                print(
+                    f"WARNING: E13's {cell}-s{seed} could not be read ({error}); going on without"
+                )
     return found
 
 

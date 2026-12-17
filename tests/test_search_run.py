@@ -192,7 +192,7 @@ def test_stop_rule_ends_the_run(context: RunContext, tmp_path: Path) -> None:
     assert (summary["status"], summary["last_update"]) == ("stopped", 3)
     assert summary["stop_reason"] == "too far behind"
     assert [step for step, _ in seen] == [2, 3]
-    assert {"dev_M", "dev_valid_rate", "loss"} <= set(seen[0][1])
+    assert {"dev_M", "dev_valid_rate"} <= set(seen[0][1])
     assert (tmp_path / "run/adapter/adapter_model.safetensors").exists()
 
 
@@ -389,6 +389,29 @@ def test_an_adopted_run_equals_an_uninterrupted_one(
         scores.append([p["dev_M"] for p in load_json(folder / "summary.json")["points"]])
     assert scores[0] == scores[1] and len(scores[0]) == 3
     assert all(torch.equal(adapters[0][key], adapters[1][key]) for key in adapters[0])
+
+
+def test_a_drive_error_at_the_stop_check_does_not_fail_the_run(
+    context: RunContext,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    store = SearchStore(
+        tmp_path / "s", "aaa", clock=lambda: datetime.now(UTC), sleep=lambda seconds: None
+    )
+    space = SearchSpace.from_settings(context.settings)
+
+    def unreachable(self: SearchStore) -> Any:
+        raise OSError("Transport endpoint is not connected")
+
+    monkeypatch.setattr(SearchStore, "view", unreachable)
+    job = Job("run", SPEC, False, "start")
+    summary = execute_job(
+        job, tmp_path / "run", context=context, store=store, space=space, extra=lambda: []
+    )
+    assert summary["status"] == "finished"
+    assert "Transport endpoint is not connected" in capsys.readouterr().out
 
 
 def test_the_start_on_the_test_games_is_a_job_of_its_own(

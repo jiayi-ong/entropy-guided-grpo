@@ -27,7 +27,6 @@ REASONS = {
     "improve": "it has the highest expected improvement",
     "repeat": "it leads so far, and a new seed shows whether that was luck",
 }
-EXPORT_TRIES, EXPORT_WAIT_SECONDS = 3, 60.0
 
 
 @dataclass(frozen=True)
@@ -115,7 +114,12 @@ def _next_search_job(
     stale = settings["store"]["stale_minutes"]
     if view.end_search:
         return Job("choose", None, False, "the search was ended by hand")
-    waiting = [spec for spec in view.abandoned(now, stale) if spec.phase == "search"]
+    busy = {spec.slot for spec in view.active(now, stale)}
+    waiting = [
+        spec
+        for spec in view.abandoned(now, stale)
+        if spec.phase == "search" and spec.slot not in busy
+    ]
     if waiting:
         return Job("run", waiting[0], True, "its session stopped, so it continues here")
     started = [row for row in [*view.claims, *view.results] if row["phase"] == "search"]
@@ -254,24 +258,27 @@ def run_session(
     Raises:
         RuntimeError: After three failed runs in a row, or if a run cannot be saved to Drive. The
             run's files are then kept, and the message says where.
+        OSError: If Drive does not answer for about 10 minutes between two runs.
     """
     rules = settings["store"]
     exported: list[str] = []
     failures_in_a_row = 0
     show_progress(store, settings)
     while max_jobs is None or len(exported) < max_jobs:
-        view, found = store.view(), extra()
+        view, found = store.wait_out(store.view), store.wait_out(extra)
         job = next_job(view, found, space, settings, now=store.clock())
         if job.spec is None:
             choice = choose_final(space, search_observations(view, found, settings), settings)
-            counted = store.write_choice(asdict(choice), wait_seconds=rules["claim_wait_seconds"])
+            counted = store.wait_out(
+                store.write_choice, asdict(choice), wait_seconds=rules["claim_wait_seconds"]
+            )
             print(
                 f"The search ends: {job.reason}.\nChosen for the H1 test: "
                 f"{describe_config(Config(**counted['config']))}\n  why: {counted['reason']}",
                 flush=True,
             )
             continue
-        if not store.claim(job.spec, wait_seconds=rules["claim_wait_seconds"]):
+        if not store.wait_out(store.claim, job.spec, wait_seconds=rules["claim_wait_seconds"]):
             print(f"{job.spec.slot} was taken by another session; choosing again", flush=True)
             continue
         print(describe_job(job, view, found, space, settings), flush=True)
@@ -314,24 +321,20 @@ def run_session(
 def export_or_keep(
     store: SearchStore, spec: RunSpec, summary: dict[str, Any], folder: Path
 ) -> None:
-    """Save a run to Drive, trying a few times; on failure keep its local files and stop."""
-    for attempt in range(1, EXPORT_TRIES + 1):
-        try:
-            store.export(spec, summary, folder)
-            shutil.rmtree(folder)
-            return
-        except OSError as error:
-            print(f"WARNING: saving {spec.run_id} to Drive failed ({error}), try {attempt}")
-            store.sleep(EXPORT_WAIT_SECONDS)
-    raise RuntimeError(
-        f"{spec.run_id} could not be saved to Drive. Its files are in {folder}: copy them before "
-        "this runtime ends."
-    )
+    """Save a run to Drive; if Drive stays away, keep the run's local files and stop."""
+    try:
+        store.wait_out(store.export, spec, summary, folder)
+    except OSError as error:
+        raise RuntimeError(
+            f"{spec.run_id} could not be saved to Drive. Its files are in {folder}: copy them "
+            "before this runtime ends."
+        ) from error
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def show_progress(store: SearchStore, settings: dict[str, Any]) -> None:
     """Print where the search and the H1 test stand, and every run's state."""
-    view, now = store.view(), store.clock()
+    view, now = store.wait_out(store.view), store.clock()
     table = progress_table(view, now=now, stale_minutes=settings["store"]["stale_minutes"])
     print(f"\n--- {now:%Y-%m-%d %H:%M} UTC ---\n{progress_summary(view, settings, now=now)}")
     if not table.empty:

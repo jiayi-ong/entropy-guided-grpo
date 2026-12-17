@@ -631,9 +631,7 @@ def train_one(
     def decide(step: int, point: dict[str, Any]) -> str | None:
         reason = None
         if searching and step < last:
-            # An update's loss is logged after this callback, so this is the one before it.
-            loss = metric_means(metrics_file, step - 2, step - 1)["loss"]
-            reason = stop_rule(step, {**point, "loss": loss})
+            reason = stop_rule(step, point)
         line = measure_line(
             step,
             point,
@@ -833,13 +831,17 @@ def execute_job(
             "cost": run_cost(seconds / 3600, context.settings["prices"]),
             **{name: context.environment.get(name) for name in ENVIRONMENT_FIELDS},
         }
-    step = store.latest_checkpoint(spec, folder)
+    step = store.wait_out(store.latest_checkpoint, spec, folder)
     if step is not None:
         print(f"continuing from the save after update {step}", flush=True)
 
     def stop_rule(update: int, point: dict[str, float]) -> str | None:
         # Every result on Drive counts, also those that arrived since this run started.
-        observations = search_observations(store.view(), extra(), context.settings)
+        try:
+            observations = search_observations(store.view(), extra(), context.settings)
+        except OSError as error:
+            print(f"WARNING: no early-stop check, Drive did not answer ({error}); training goes on")
+            return None
         model = fit_model(space, observations, seed=0)
         return stop_reason(update, point, model, observations, context.settings)
 
