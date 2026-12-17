@@ -146,14 +146,18 @@ spread could be anywhere from about 0.6 to 2.9 times it:
 
 ### The health stop
 
-After the first run (B40), the queue stops if any of these holds:
+After the first run of each arm (B40, I40 and U40), the queue stops if any of these holds for
+that run:
 - a gate of the run fails, M4's own gates included (the credits add up to each game's return
   minus V at its start, and every value rests on at least 30 moves);
 - fewer than 95% of the actions in greedy dev play at update 60 are valid;
 - greedy dev M at update 60 is more than 1 move above the start's.
 
-A stop would mean that M4 does not train at this setting. Whether to rerun with per-game credit is
-then a new team decision. No automatic fallback is built.
+The runs of arms I and U are checked too, because under M4 their bonus is credited per move and
+not centred (see "What the design cannot rule out"), which no run has trained with before. A
+stop after B40 would mean that M4 does not train at this setting; a stop after I40 or U40, that
+the bonus credited per move does not. No verdict is then read. What to run instead, such as
+per-game credit, is a new team decision. No automatic fallback is built.
 
 ## Why these choices
 
