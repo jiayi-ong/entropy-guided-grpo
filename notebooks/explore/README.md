@@ -309,9 +309,10 @@ state. Why, with the numbers behind it:
   - **Per token:** every token of a move's action carries that move's credit; the other tokens
     (the environment's replies) are masked out of the loss, as before. There is no group mean
     and no scaling.
-  - **Arm I is `sv_task`:** arm B's values, with the bonus paid on the move that earned it.
-    So under M4 the bonus is a per-move nudge that is not centred, which changes what arm I
-    optimizes.
+  - **Arm I is `sv_task`:** its values are those of arm B's task reward (the bonus left out),
+    computed from arm I's own training samples, not from an arm B run. The bonus is paid on the
+    move that earned it. So under M4 the bonus is a per-move nudge that is not centred, which
+    changes what arm I optimizes.
   - **Guards:** one process; one generation per update (`steps_per_generation` equals the
     accumulation steps); and no masking of truncated completions, which would erase moves.
   - **Logged:** every move's credit, with the values it used, in `trainer/credit-<rank>.jsonl`,

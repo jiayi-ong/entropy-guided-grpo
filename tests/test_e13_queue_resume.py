@@ -21,10 +21,22 @@ NOTEBOOK = (
 )
 
 
-def execute() -> None:
+# A session's own settings, changed between the two sessions: they must not start a new queue.
+SESSION_EDITS = {
+    "SESSION_BUDGET_MIN = 720": "SESSION_BUDGET_MIN = 700",
+    "FIRST_RUN_MINUTES = 150": "FIRST_RUN_MINUTES = 140",
+    "MEMORY_LEFT_GIB = 1.0": "MEMORY_LEFT_GIB = 2.0",
+}
+
+
+def execute(edits: dict[str, str] | None = None) -> None:
     from nbclient import NotebookClient
 
     notebook = nbformat.read(NOTEBOOK, as_version=4)
+    for old, new in (edits or {}).items():
+        cells = [cell for cell in notebook.cells if old in cell.source]
+        assert len(cells) == 1, f"{old!r} must be in exactly one cell."
+        cells[0].source = cells[0].source.replace(old, new)
     client = NotebookClient(
         notebook,
         timeout=900,
@@ -50,7 +62,7 @@ def test_e13_resumes_from_its_exports(tmp_path: Path, monkeypatch: pytest.Monkey
     (store / "progress.json").write_text(json.dumps(progress), encoding="utf-8")
     (store / "final.json").unlink()
 
-    execute()
+    execute(SESSION_EDITS)
     sessions = sorted(p for p in (tmp_path / "E13").iterdir() if p.is_dir())
     assert len(sessions) == 2, sessions
     second = json.loads((sessions[1] / "summary.json").read_text(encoding="utf-8"))
@@ -58,6 +70,8 @@ def test_e13_resumes_from_its_exports(tmp_path: Path, monkeypatch: pytest.Monkey
     progress = json.loads((store / "progress.json").read_text(encoding="utf-8"))
     assert set(progress["runs"]) == set(keys)
     assert all(entry["status"] == "done" for entry in progress["runs"].values())
+    # Each run records the device it trained on, so a change between stages shows.
+    assert {entry["gpu"] for entry in progress["runs"].values()} == {"cpu"}
     second_final = json.loads((store / "final.json").read_text(encoding="utf-8"))
     assert second_final["check"]["tests"] == first_final["check"]["tests"]
     assert [row["seed"] for row in second_final["contrasts"]] == [
