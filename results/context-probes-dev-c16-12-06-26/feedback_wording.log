@@ -1,0 +1,5 @@
+start 2026-12-06 13:32:37
+check: {'check_action': 'G1', 'check_full_forward': 0.1355676797784966, 'check_tree': 0.13556754621485903}
+named | 1394s
+anonymous | 1554s
+DONE

@@ -32,22 +32,24 @@ def mixed_game() -> GameSpec:
 MIXED_CATALOG = [Predicate("hair", True), Predicate("legs", 0), Predicate("legs", 4)]
 
 
-def _question_line(prompt: str) -> str:
-    return next(line for line in prompt.splitlines() if line.startswith("Questions: "))
+def _question_lines(prompt: str) -> list[str]:
+    """The lines under the prompt's "## Questions" header, up to the next blank line."""
+    section = prompt.split("## Questions\n", 1)[1]
+    return section.split("\n\n", 1)[0].splitlines()
 
 
 def test_fixture_prompt_is_unchanged(game: GameSpec) -> None:
-    """On the all-Boolean CI table the question list is exactly the old column list."""
+    """On the all-Boolean CI table the questions are exactly the column list, in order."""
     columns = list(next(iter(game.candidates.values())))
-    old = "Questions: " + "; ".join(f"Q{i}=is {c} true?" for i, c in enumerate(columns))
-    assert _question_line(public_prompt(game)) == old
+    expected = [f"Q{i}: is {c} true?" for i, c in enumerate(columns)]
+    assert _question_lines(public_prompt(game)) == expected
     catalog = catalog_from_candidates(game.candidates)
     assert public_prompt(game, catalog=catalog) == public_prompt(game)
 
 
 def test_catalog_questions_are_listed_in_catalog_order(mixed_game: GameSpec) -> None:
     prompt = public_prompt(mixed_game, catalog=MIXED_CATALOG)
-    assert _question_line(prompt) == "Questions: Q0=is hair true?; Q1=is legs 0?; Q2=is legs 4?"
+    assert _question_lines(prompt) == ["Q0: is hair true?", "Q1: is legs 0?", "Q2: is legs 4?"]
 
 
 def test_table_with_numbers_needs_a_catalog(mixed_game: GameSpec) -> None:
@@ -59,11 +61,11 @@ def test_table_with_numbers_needs_a_catalog(mixed_game: GameSpec) -> None:
 def test_prompt_and_parser_mean_the_same_question(mixed_game: GameSpec) -> None:
     """Every Qi in the prompt parses to the catalog entry the prompt describes."""
     prompt = public_prompt(mixed_game, catalog=MIXED_CATALOG)
-    listed = _question_line(prompt).removeprefix("Questions: ").split("; ")
+    listed = _question_lines(prompt)
     parser = QuestionIDParser(MIXED_CATALOG)
     observation = TableGameEnvironment().reset(mixed_game)
     for index, entry in enumerate(listed):
-        q_id, text = entry.split("=", 1)
+        q_id, text = entry.split(": ", 1)
         parsed = parser.parse_batch([q_id], [observation])[0]
         assert q_id == f"Q{index}"
         assert parsed.action is not None and parsed.action.predicate == MIXED_CATALOG[index]
@@ -131,7 +133,7 @@ def test_zoo_training_games_carry_the_catalog(built_zoo: Path) -> None:
     assert all(g.game_id.startswith("train-c16-") and g.max_moves == 20 for g in games)
     assert all(len(g.candidates) == 16 for g in games)
     # The prompt now lists the catalog, including the legs questions.
-    assert "Q12=is legs 0?" in public_prompt(games[0], catalog=catalog)
+    assert "\nQ12: is legs 0?\n" in public_prompt(games[0], catalog=catalog)
 
 
 def test_zoo_training_games_respect_split_and_size(built_zoo: Path) -> None:

@@ -15,7 +15,7 @@ from integration.artifacts import append_json
 from parser.base import QuestionParser
 from reward_design.rewards import EIGReward, TaskReward
 from rl_pipeline.models import PolicyBackend
-from rl_pipeline.rollout import play_games
+from rl_pipeline.rollout import check_token_limits, play_games
 
 # Environment feedback strings that mean "the question was executed and answered".
 ANSWERED = {"yes", "no"}
@@ -92,10 +92,18 @@ def run_rollouts(
         One trajectory per game, in the order of games.
 
     Raises:
-        ValueError: If a game's initial prompt does not fit in max_context_tokens, or if
-            catalog is None and a game has a non-Boolean attribute.
+        ValueError: If a token limit is below the worst-case game (check_token_limits),
+            or if catalog is None and a game has a non-Boolean attribute.
         RuntimeError: If the parser itself fails.
     """
+    check_token_limits(
+        games,
+        tokenizer,
+        max_action_tokens=max_action_tokens,
+        max_context_tokens=max_context_tokens,
+        max_completion_tokens=max_completion_tokens,
+        catalog=catalog,
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     games_log = out_dir / f"{label}-games.jsonl"
     traces: list[Trajectory] = []

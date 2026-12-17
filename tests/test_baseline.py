@@ -81,3 +81,27 @@ def test_run_rollouts_saves_raw_games(tmp_path: Path, assets: Path, tokenizer: A
     assert "expected_information_gain" in saved[0]["transitions"][0]
     summary = summarize(traces, games, move_cost=0.02, information_weight=0.1)
     assert summary["games"] == 3
+
+
+def test_run_rollouts_rejects_a_completion_limit_below_the_worst_case(
+    tmp_path: Path, assets: Path, tokenizer: Any
+) -> None:
+    rows = json.loads((Path(__file__).parent / "fixtures" / "animals.json").read_text())
+    games = [GameSpec(f"g{i}", rows, f"animal-{i:02d}", 3) for i in range(3)]
+    policy = TransformersPolicy(
+        AutoModelForCausalLM.from_pretrained(assets), tokenizer, greedy=True
+    )
+    with pytest.raises(ValueError, match="completion limit 8"):
+        run_rollouts(
+            games,
+            policy,
+            QuestionIDParser(),
+            tokenizer,
+            label="named",
+            out_dir=tmp_path,
+            batch_size=2,
+            max_action_tokens=1,
+            max_context_tokens=2048,
+            max_completion_tokens=8,
+        )
+    assert not (tmp_path / "named-games.jsonl").exists()
