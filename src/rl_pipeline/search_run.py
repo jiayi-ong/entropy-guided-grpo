@@ -672,7 +672,7 @@ def train_one(
     if measuring.reason is None and step < last:
         raise RuntimeError(f"Training ended at update {step} of {last} without a reason.")
     drop_tensors(folder)
-    return summarize(context, folder, step, measuring.reason, saving.elapsed())
+    return summarize(context, folder, step, measuring.reason, saving.elapsed(), gpu=spec.gpu)
 
 
 def drop_tensors(folder: Path) -> None:
@@ -684,7 +684,7 @@ def drop_tensors(folder: Path) -> None:
 
 
 def summarize(
-    context: RunContext, folder: Path, step: int, stopped: str | None, seconds: float
+    context: RunContext, folder: Path, step: int, stopped: str | None, seconds: float, *, gpu: str
 ) -> dict[str, Any]:
     """Build a run's summary from the files it keeps.
 
@@ -694,6 +694,7 @@ def summarize(
         step: The last update.
         stopped: Why the run stopped early, or None if it finished.
         seconds: How long the run took, earlier sessions included.
+        gpu: The GPU type, for the cost.
     """
     settings, training = context.settings, context.settings["training"]
     points = read_rows(folder / "points.jsonl")
@@ -723,8 +724,8 @@ def summarize(
         "eval_seconds": sum(point["eval_seconds"] for point in points),
         "speed": speed,
         "minutes": seconds / 60,
-        "cost": run_cost(seconds / 3600, settings["prices"]),
-        "serving_cost": serving_cost(speed, settings["prices"]),
+        "cost": run_cost(seconds / 3600, settings["prices"], gpu=gpu),
+        "serving_cost": serving_cost(speed, settings["prices"], gpu=gpu),
         "adapter_bytes": sum(
             path.stat().st_size for path in (folder / "adapter").rglob("*") if path.is_file()
         ),
@@ -828,7 +829,7 @@ def execute_job(
             "test_M": point["test_M"],
             "test_success": point["test_success"],
             "minutes": seconds / 60,
-            "cost": run_cost(seconds / 3600, context.settings["prices"]),
+            "cost": run_cost(seconds / 3600, context.settings["prices"], gpu=spec.gpu),
             **{name: context.environment.get(name) for name in ENVIRONMENT_FIELDS},
         }
     step = store.wait_out(store.latest_checkpoint, spec, folder)
@@ -872,7 +873,7 @@ def recovery_check(context: RunContext, folder: Path, store: SearchStore) -> dic
     short = replace(context, settings={**context.settings, "training": training})
     default = Config(**context.settings["default"])
     run_id = f"recovery-check-{store.session}"
-    spec = RunSpec(run_id, "recovery-check", "check", "B", default, 0)
+    spec = RunSpec(run_id, "recovery-check", "check", "B", default, 0, str(context.device))
 
     def save_after_2(step: int, copy: Path) -> None:
         if step == 2:

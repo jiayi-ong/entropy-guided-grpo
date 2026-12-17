@@ -1122,7 +1122,7 @@ commit that sets `GIT_REF` (to `17ab8db`, E13's reviewed code):
 
 **Pre-registered (2026-12-17): E14,** an automatic search, then a paired test of H1. Until now each
 setting was tested by hand, one idea at a time. That showed what limits the learning signal and
-found one setting that learned once (E12's third run). With four Colab Pro T4s the team now takes
+found one setting that learned once (E12's third run). With several Colab GPUs the team now takes
 up a direction it had left open: let an algorithm choose the next setting from all results so far.
 - **The search.** 18 runs of arm B, 60 updates each, over the move cost (0.02 to 0.20), the learning
   rate (1e-5 to 1e-4), β (0.01 to 0.10) and the sampling temperature (1.0 to 1.3). The score is
@@ -1138,6 +1138,17 @@ up a direction it had left open: let an algorithm choose the next setting from a
   settings and repeating the best ones. At λ = 1 the
   two arms' updates barely differ at the start (E11), so "no gain as large as 10%" is the likeliest
   verdict.
+- **Two GPU types (decided on 2026-12-17, before the first run).** One member has an L4 hours before
+  the others have T4s, so the search uses both. Earlier runs all used T4s. The two types round
+  numbers differently, and a common difference could be mistaken for a better or worse setting. The
+  search's model therefore has one unknown offset for all L4 runs (expected within about 0.4
+  moves). In 150 simulated searches, mixing the types cost nothing measurable: the gain over
+  the default was 0.47 moves with T4s only, and 0.45 to 0.49 with an L4 that scored 0.3 moves lower,
+  the same, or 0.3 higher. The offset term made no clear difference either (at most 0.02 moves, se
+  0.01); it is kept as a safeguard. The team accepts the worst case, a slightly worse setting,
+  because H1 does not depend on it: both runs of a pair use the same GPU type, T4 pairs (from 1) and L4 pairs
+  (from 51) have their own seeds, and a run is only continued on the type it started on. The
+  verdict uses all pairs; the analysis also shows each type on its own.
 - **Beside E13.** E13 asks about the credit rule at one fixed setting, and E14 about the settings
   with per-game credit. E14 reads E13's arm B runs at seeds 1 and 2 if they are finished, and never
   E13's arm I. It changes nothing in E13's queue.

@@ -38,8 +38,8 @@ from rl_pipeline.trainer import RunCallback
 
 PROJECT = Path(__file__).resolve().parents[1]
 CONFIG = Config(move_cost=0.1, learning_rate=3e-5, beta=0.03, temperature=1.15)
-SPEC = RunSpec.search(1, CONFIG, seed=101)
-TEST_SPEC = RunSpec.test("I", 1, CONFIG, seed=11)
+SPEC = RunSpec.search(1, CONFIG, seed=101, gpu="T4")
+TEST_SPEC = RunSpec.test("I", 1, CONFIG, seed=11, gpu="L4")
 
 
 @pytest.fixture(scope="module")
@@ -362,6 +362,7 @@ def test_an_adopted_run_equals_an_uninterrupted_one(
             ),
             space,
             context.settings,
+            gpu="T4",
             extra=lambda: [],
             work=tmp_path / root / "work" / name,
             max_jobs=1,
@@ -420,7 +421,7 @@ def test_the_start_on_the_test_games_is_a_job_of_its_own(
     store = SearchStore(
         tmp_path / "s", "aaa", clock=lambda: datetime.now(UTC), sleep=lambda seconds: None
     )
-    job = Job("start_on_test_games", RunSpec.start(CONFIG), False, "measured once")
+    job = Job("start_on_test_games", RunSpec.start(CONFIG, gpu="T4"), False, "measured once")
     space = SearchSpace.from_settings(context.settings)
     summary = execute_job(
         job, tmp_path / "run", context=context, store=store, space=space, extra=lambda: []

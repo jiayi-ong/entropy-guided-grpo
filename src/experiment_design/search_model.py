@@ -24,6 +24,10 @@ PRIOR_MEAN, PRIOR_MEAN_SD = -0.3, 0.5
 AMPLITUDE_PRIOR = (0.5, 0.5)
 LENGTH_PRIOR = (0.5, 0.5)
 NOISE_PRIOR = (0.3, 0.4)
+# E12 and E13 ran on T4s, so every prediction is for a T4. How far an L4's scores may lie from a T4's
+# at the same setting (moves): only rounding differs, so little is expected.
+REFERENCE_GPU = "T4"
+GPU_OFFSET_SD = 0.2
 JITTER = 1e-8  # keeps the covariance matrix invertible when configs repeat
 
 
@@ -33,7 +37,7 @@ class ScoreObservation:
 
     extra_sd is 0 for a finished run. A run stopped early has only a guess of its final score, so
     its extra_sd says how uncertain that guess is. source names the run; dev_wins is the number
-    of dev games won at the end, when known.
+    of dev games won at the end, when known. gpu is the GPU type the run used.
     """
 
     config: Config
@@ -42,6 +46,7 @@ class ScoreObservation:
     seed: int
     source: str
     dev_wins: int | None = None
+    gpu: str = REFERENCE_GPU
 
 
 @dataclass(frozen=True)
@@ -52,12 +57,13 @@ class ScoreModel:
     points: np.ndarray  # (runs, settings), scaled 0-1
     scores: np.ndarray  # (runs,)
     extra_variance: np.ndarray  # (runs,)
+    other_gpu: np.ndarray  # (runs,), 1 for a run on an L4 and 0 for one on a T4
     amplitude: float
     lengths: np.ndarray  # (settings,)
     noise_sd: float
 
     def predict(self, configs: Sequence[Config]) -> tuple[np.ndarray, np.ndarray]:
-        """The mean and covariance of the configs' true scores, without seed-to-seed noise."""
+        """The mean and covariance of the configs' true scores on a T4, without seed noise."""
         new = np.array([self.space.scale(config) for config in configs])
         mean, cross, solved = self._condition(new)
         return mean, self._kernel(new, new) - cross.T @ solved
@@ -84,7 +90,17 @@ class ScoreModel:
             points=np.vstack([self.points, new]),
             scores=np.concatenate([self.scores, mean]),
             extra_variance=np.concatenate([self.extra_variance, np.zeros(len(configs))]),
+            other_gpu=np.concatenate([self.other_gpu, np.zeros(len(configs))]),
         )
+
+    def gpu_offset(self) -> tuple[float, float]:
+        """How much higher an L4 scores than a T4 at the same setting: the mean and its sd."""
+        if not self.other_gpu.any():
+            return 0.0, GPU_OFFSET_SD
+        cross = GPU_OFFSET_SD**2 * self.other_gpu
+        solved = cho_solve(self._factor(), np.column_stack([self.scores - PRIOR_MEAN, cross]))
+        mean, explained = cross @ solved
+        return float(mean), float(np.sqrt(GPU_OFFSET_SD**2 - explained))
 
     def _kernel(self, a: np.ndarray, b: np.ndarray) -> np.ndarray:
         # The uncertain overall mean is a constant added to every covariance.
@@ -94,14 +110,21 @@ class ScoreModel:
         cross = self._kernel(self.points, new)
         if not len(self.points):
             return np.full(len(new), PRIOR_MEAN), cross, cross
-        factor = cho_factor(
-            covariance(
-                self.points, self.extra_variance, self.amplitude, self.lengths, self.noise_sd
-            ),
-            lower=True,
-        )
+        factor = self._factor()
         mean = PRIOR_MEAN + cross.T @ cho_solve(factor, self.scores - PRIOR_MEAN)
         return mean, cross, cho_solve(factor, cross)
+
+    def _factor(self) -> tuple[np.ndarray, bool]:
+        matrix = covariance(
+            self.points,
+            self.extra_variance,
+            self.other_gpu,
+            self.amplitude,
+            self.lengths,
+            self.noise_sd,
+        )
+        factor: tuple[np.ndarray, bool] = cho_factor(matrix, lower=True)
+        return factor
 
 
 def matern52(a: np.ndarray, b: np.ndarray, amplitude: float, lengths: np.ndarray) -> np.ndarray:
@@ -118,6 +141,7 @@ def matern52(a: np.ndarray, b: np.ndarray, amplitude: float, lengths: np.ndarray
 def covariance(
     points: np.ndarray,
     extra_variance: np.ndarray,
+    other_gpu: np.ndarray,
     amplitude: float,
     lengths: np.ndarray,
     noise_sd: float,
@@ -125,9 +149,12 @@ def covariance(
     """The covariance of the observed scores.
 
     Eq. E14.4: each score's own variance is noise_sd^2 + extra_sd^2, on top of the kernel.
+    Eq. E14.6: all runs on an L4 share one unknown offset, which adds GPU_OFFSET_SD^2 between any
+    two of them. A difference common to the L4 runs is then not credited to their settings.
     """
     own = noise_sd**2 + extra_variance + JITTER
-    return matern52(points, points, amplitude, lengths) + PRIOR_MEAN_SD**2 + np.diag(own)
+    shared = PRIOR_MEAN_SD**2 + GPU_OFFSET_SD**2 * np.outer(other_gpu, other_gpu)
+    return matern52(points, points, amplitude, lengths) + shared + np.diag(own)
 
 
 def fit_model(
@@ -146,6 +173,7 @@ def fit_model(
     points = np.array([space.scale(o.config) for o in observations]).reshape(-1, dims)
     scores = np.array([o.score for o in observations], dtype=float)
     extra_variance = np.array([o.extra_sd**2 for o in observations], dtype=float)
+    other_gpu = np.array([o.gpu != REFERENCE_GPU for o in observations], dtype=float)
     priors = [AMPLITUDE_PRIOR, *[LENGTH_PRIOR] * dims, NOISE_PRIOR]
     centre = np.log([median for median, _ in priors])
     spread = np.array([sd for _, sd in priors])
@@ -153,12 +181,19 @@ def fit_model(
     def build(log_values: np.ndarray) -> ScoreModel:
         values = np.exp(log_values)
         return ScoreModel(
-            space, points, scores, extra_variance, values[0], values[1:-1], float(values[-1])
+            space,
+            points,
+            scores,
+            extra_variance,
+            other_gpu,
+            values[0],
+            values[1:-1],
+            float(values[-1]),
         )
 
     def negative_log_posterior(log_values: np.ndarray) -> float:
         values = np.exp(log_values)
-        matrix = covariance(points, extra_variance, values[0], values[1:-1], values[-1])
+        matrix = covariance(points, extra_variance, other_gpu, values[0], values[1:-1], values[-1])
         factor = cho_factor(matrix, lower=True)
         residual = scores - PRIOR_MEAN
         fit = 0.5 * residual @ cho_solve(factor, residual) + np.log(np.diag(factor[0])).sum()

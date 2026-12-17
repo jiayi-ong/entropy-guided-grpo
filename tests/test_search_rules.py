@@ -124,7 +124,7 @@ def test_stops_at_20_only_when_play_breaks() -> None:
 
 
 def test_a_stopped_run_is_a_noisier_observation() -> None:
-    row = stopped_observation(GOOD, 9.84, 5, "search-05", SETTINGS)
+    row = stopped_observation(GOOD, 9.84, 5, "search-05", SETTINGS, gpu="L4")
     assert row.score == pytest.approx(9.84 - 8.84 - 0.31) and row.extra_sd == 0.45
 
 

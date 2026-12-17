@@ -40,10 +40,11 @@ def _short(config: Config) -> str:
 
 @dataclass(frozen=True)
 class RunSpec:
-    """What one run trains.
+    """What one run trains, and on which GPU type ("T4" or "L4").
 
     slot is the run's place in the plan ("search-07", "test-B-p03"), which only one session at a
-    time may hold. run_id adds the settings and the seed, so every name says exactly what ran.
+    time may hold. run_id adds the settings, the seed and the GPU type, so every name says exactly
+    what ran, and a run's saves can only be continued on the GPU type that made them.
     """
 
     run_id: str
@@ -52,23 +53,26 @@ class RunSpec:
     arm: str  # "B" or "I"; "start" for measuring the start on the test games
     config: Config
     seed: int
+    gpu: str
 
     @staticmethod
-    def search(number: int, config: Config, *, seed: int) -> "RunSpec":
+    def search(number: int, config: Config, *, seed: int, gpu: str) -> "RunSpec":
         """Search run `number`: arm B at a config the search picked."""
         slot = f"search-{number:02d}"
-        return RunSpec(f"{slot}-{_short(config)}-s{seed}", slot, "search", "B", config, seed)
+        run_id = f"{slot}-{_short(config)}-s{seed}-{gpu}"
+        return RunSpec(run_id, slot, "search", "B", config, seed, gpu)
 
     @staticmethod
-    def test(arm: str, pair: int, config: Config, *, seed: int) -> "RunSpec":
+    def test(arm: str, pair: int, config: Config, *, seed: int, gpu: str) -> "RunSpec":
         """One half of an I-vs-B pair at the chosen config."""
         slot = f"test-{arm}-p{pair:02d}"
-        return RunSpec(f"{slot}-{_short(config)}-s{seed}", slot, "test", arm, config, seed)
+        run_id = f"{slot}-{_short(config)}-s{seed}-{gpu}"
+        return RunSpec(run_id, slot, "test", arm, config, seed, gpu)
 
     @staticmethod
-    def start(config: Config) -> "RunSpec":
-        """Measuring the untrained start on the test games, done once."""
-        return RunSpec("test-start", "test-start", "test", "start", config, 0)
+    def start(config: Config, *, gpu: str) -> "RunSpec":
+        """Measuring the untrained start on the test games, done once, on either GPU type."""
+        return RunSpec("test-start", "test-start", "test", "start", config, 0, gpu)
 
     @staticmethod
     def from_row(row: dict[str, Any]) -> "RunSpec":
@@ -80,6 +84,7 @@ class RunSpec:
             row["arm"],
             Config(**row["config"]),
             row["seed"],
+            row["gpu"],
         )
 
 

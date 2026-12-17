@@ -185,12 +185,12 @@ def stop_reason(
 
 
 def stopped_observation(
-    config: Config, dev_M: float, seed: int, source: str, settings: dict[str, Any]
+    config: Config, dev_M: float, seed: int, source: str, settings: dict[str, Any], *, gpu: str
 ) -> ScoreObservation:
     """What a run stopped early tells the model: a guess of its final score, with its spread."""
     stopping = settings["stopping"]
     score = dev_M - settings["training"]["start_dev_M"] + stopping["late_change_mean"]
-    return ScoreObservation(config, score, stopping["late_change_sd"], seed, source)
+    return ScoreObservation(config, score, stopping["late_change_sd"], seed, source, gpu=gpu)
 
 
 def choose_final(

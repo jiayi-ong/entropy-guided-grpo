@@ -13,7 +13,7 @@ E13, trains arms B and I with M4, a per-move credit, against per-game credit, ov
 training seeds per cell, in a queue of 12 runs that resumes across sessions.
 
 E14 takes a different road. Instead of testing one hand-picked idea, it searches automatically for
-training settings that make arm B learn, on up to four T4s at once, and then trains arms I and B
+training settings that make arm B learn, on several Colab GPUs at once (T4s and an L4), and then trains arms I and B
 in pairs at the best setting to test H1. It has two notebooks: one that everybody runs, and one
 for the analysis, which one person runs once at the end.
 
@@ -462,7 +462,7 @@ needed it.
 | `E11_signal_screen_gpu` | GPU (Colab) | ~80 min; the second run ~3 h; the third run ~1 h; the fourth run ~1 h | E10 (the first run read nothing from it; the second takes its methods and predictions from E10's second run; the third reads nothing from it; the fourth reads the state values of E10's sixth run) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0; second run: per-move credit against the bar; third run: one more draw for E10 (T = 1.0, 96 games, per-game gradients only); fourth run: M4, state-value credit (`sv_own`, `sv_task`), against the bar read in two halves (T = 1.0, 48 games) |
 | `E12_arm_b_learning_probe` | GPU (Colab) | ~1 h 45 min to 2 h 5 min per setting (all four runs); four settings, one per fresh runtime | E10's fourth run (it names c = 0.05); E3's artifacts and E4's update settings | no key: a diagnostic probe; arm B trained for 60 updates at c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}, with greedy dev M, sampled endgame waste, probe EIG and KL measured at updates 0, 20, 40 and 60 |
 | `E13_per_move_credit_in_training` | GPU (Colab) | ~2 h per run; a queue of 12 runs, about 24 T4-hours over several sessions (6 runs, about 12 hours, if its partway check stops it) | E12 (its third run: c = 0.05 at 2e-5, and the reference run its first run must reproduce); E3's artifacts and E4's update settings; E11's fourth run (M4) | no key: a diagnostic; arms B and I × per-game credit and M4, 3 training seeds each, 60 updates at c = 0.05 and 2e-5; verdicts on learning (moves saved) and separation (early question EIG) from t intervals over seeds; its outcome goes to a team decision on the trainer's credit rule |
-| `E14_automatic_search` | GPU (Colab, T4 only), up to four sessions at once | ~2 h per run; 18 search runs (about 29 T4-hours), then I-vs-B pairs of about 4 T4-hours each until people stop | E12 (its four runs are the search's first data); E3's SFT adapter and E4's update settings; E13's arm B runs at seeds 1 and 2, if they are on Drive | no key: it picks the setting of its own H1 test by a rule fixed before the runs. A team decision turns its findings into settings |
+| `E14_automatic_search` | GPU (Colab, T4 or L4), several sessions at once | ~2 h per run on a T4; 18 search runs (about 29 T4-hours), then I-vs-B pairs of about 4 T4-hours each until people stop | E12 (its four runs are the search's first data); E3's SFT adapter and E4's update settings; E13's arm B runs at seeds 1 and 2, if they are on Drive | no key: it picks the setting of its own H1 test by a rule fixed before the runs. A team decision turns its findings into settings |
 | `E14_analysis` | CPU | ~10 min | every E14 session has stopped | no key: the comparison of all runs, the verdict on H1, and the costs |
 
 **Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
@@ -537,8 +537,8 @@ are fixed.
 
 E14 resumes inside a run. Every 10 updates a run saves its adapter, optimizer, learning-rate
 scheduler, loss scaler, random state and logs to the shared Drive folder, as one zip whose name
-holds its hash. If a session ends, any session continues the run from its last undamaged save, so
-at most about 15 minutes of training are lost. Before the first search run, a check on the T4
+holds its hash. If a session ends, any session on the same GPU type continues the run from its last undamaged save, so
+at most about 15 minutes of training are lost. Before the first search run, a check on each GPU type
 proves that a continued run plays exactly the same next games as an uninterrupted one. The
 sessions share no file that two of them write, so they need no coordination.
 

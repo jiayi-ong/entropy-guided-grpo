@@ -65,6 +65,7 @@ class World:
         *,
         settings: dict[str, Any] = SETTINGS,
         during: Callable[[Job], None] = lambda job: None,
+        gpu: str = "T4",
     ) -> list[str]:
         def execute(job: Job, folder: Path) -> dict[str, Any]:
             self.jobs.append((session, job))
@@ -82,6 +83,7 @@ class World:
             execute,
             SPACE,
             settings,
+            gpu=gpu,
             extra=lambda: [],
             work=self.work / session,
             max_jobs=max_jobs,
@@ -139,7 +141,7 @@ def test_sessions_take_different_jobs(world: World) -> None:
 
 def test_dead_session_is_taken_over(world: World) -> None:
     dead = world.store("dead")
-    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time).spec
+    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time, gpu="T4").spec
     assert spec is not None and dead.claim(spec, wait_seconds=0)
     world.run("bbb", 1)
     assert world.ids() == ["search-02"]
@@ -147,6 +149,29 @@ def test_dead_session_is_taken_over(world: World) -> None:
     world.run("bbb", 1)
     session, job = world.jobs[-1]
     assert job.spec == spec and job.resume
+
+
+def test_a_run_is_continued_only_on_its_own_gpu_type(world: World) -> None:
+    dead = world.store("dead")
+    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time, gpu="L4").spec
+    assert spec is not None and spec.gpu == "L4" and dead.claim(spec, wait_seconds=0)
+    world.sleep(46 * 60)
+    world.run("bbb", 1, gpu="T4")
+    assert world.ids() == ["search-02"]
+    world.run("ccc", 1, gpu="L4")
+    session, job = world.jobs[-1]
+    assert job.spec == spec and job.resume
+
+
+def test_each_gpu_type_trains_its_own_whole_pairs(world: World) -> None:
+    world.run("aaa", 5, settings=SHORT, gpu="T4")  # 3 search runs, the start, B of pair 1
+    world.run("bbb", 3, settings=SHORT, gpu="L4")
+    world.run("aaa", 1, settings=SHORT, gpu="T4")
+    assert world.ids()[4:] == ["test-B-p01", "test-B-p51", "test-I-p51", "test-B-p52", "test-I-p01"]
+    by_slot = {spec_of(job).slot: spec_of(job) for _, job in world.jobs}
+    assert by_slot["test-B-p51"].seed == by_slot["test-I-p51"].seed == 61
+    assert {spec.gpu for slot, spec in by_slot.items() if "-p5" in slot} == {"L4"}
+    assert by_slot["test-I-p01"].gpu == "T4"
 
 
 def test_open_pair_is_finished_first(world: World) -> None:
@@ -166,7 +191,7 @@ def test_end_search_file_starts_the_test_phase(world: World) -> None:
 def test_an_unfinished_search_run_is_dropped_once_the_config_is_chosen(world: World) -> None:
     world.run("aaa", 1)
     dead = world.store("dead")
-    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time).spec
+    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time, gpu="T4").spec
     assert spec is not None and dead.claim(spec, wait_seconds=0)
     dead.release(spec)
     (world.root / "end_search").touch()
@@ -177,7 +202,7 @@ def test_an_unfinished_search_run_is_dropped_once_the_config_is_chosen(world: Wo
 def test_arm_i_never_reaches_the_search(world: World) -> None:
     world.run("aaa", 5, settings=SHORT)
     before = world.store("x").view()
-    spec = RunSpec.test("I", 1, DEFAULT, seed=11)
+    spec = RunSpec.test("I", 1, DEFAULT, seed=11, gpu="T4")
     row = {
         **before.results[-1], "run_id": spec.run_id, "slot": spec.slot, "arm": "I",
         "score": -5.0, "config": {"move_cost": 0.2, "learning_rate": 1e-4, "beta": 0.1,
@@ -186,8 +211,8 @@ def test_arm_i_never_reaches_the_search(world: World) -> None:
     after = StoreView(before.claims, [*before.results, row], None, False)
     without = StoreView(before.claims, before.results, None, False)
     assert search_observations(after, [], SETTINGS) == search_observations(without, [], SETTINGS)
-    assert next_job(after, [], SPACE, SETTINGS, now=world.time) == next_job(
-        without, [], SPACE, SETTINGS, now=world.time
+    assert next_job(after, [], SPACE, SETTINGS, now=world.time, gpu="T4") == next_job(
+        without, [], SPACE, SETTINGS, now=world.time, gpu="T4"
     )
 
 
@@ -195,12 +220,13 @@ def test_early_stopped_runs_inform_the_search_as_noisier_scores(world: World) ->
     row = {
         "run_id": "search-01-x", "slot": "search-01", "phase": "search", "arm": "B", "seed": 101,
         "config": vars(DEFAULT), "status": "stopped", "dev_M": 9.84, "score": 1.0,
-        "dev_wins": 180, "session": "aaa", "claimed_utc": "t",
+        "dev_wins": 180, "session": "aaa", "claimed_utc": "t", "gpu": "L4",
     }  # fmt: skip
     found = search_observations(StoreView([], [row], None, False), [], SETTINGS)
     prior = len(SETTINGS["prior_runs"])
     assert len(found) == prior + 1
     assert found[-1].extra_sd == 0.45 and found[-1].score == pytest.approx(0.69)
+    assert found[-1].gpu == "L4" and found[0].gpu == "T4"  # E12 ran on a T4
 
 
 def test_earlier_results_are_used_when_they_exist() -> None:
@@ -256,7 +282,7 @@ def test_a_failed_test_run_is_tried_twice_in_all(world: World) -> None:
 
 def test_an_adopted_run_that_fails_is_not_adopted_again(world: World) -> None:
     dead = world.store("dead")
-    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time).spec
+    spec = next_job(dead.view(), [], SPACE, SETTINGS, now=world.time, gpu="T4").spec
     assert spec is not None and dead.claim(spec, wait_seconds=0)
     world.sleep(46 * 60)
 
@@ -273,7 +299,7 @@ def test_an_adopted_run_that_fails_is_not_adopted_again(world: World) -> None:
 def test_an_adopted_test_run_that_fails_is_tried_twice_in_all(world: World) -> None:
     world.run("aaa", 4, settings=SHORT)  # the search and the start
     dead = world.store("dead")
-    spec = next_job(dead.view(), [], SPACE, SHORT, now=world.time).spec
+    spec = next_job(dead.view(), [], SPACE, SHORT, now=world.time, gpu="T4").spec
     assert spec is not None and dead.claim(spec, wait_seconds=0)
     world.sleep(46 * 60)
 
@@ -289,7 +315,7 @@ def test_two_configs_in_one_slot_do_not_block_a_free_session(world: World) -> No
     # Drive was so slow that two sessions took the same slot; then one of them died.
     for name, config, minutes in (("dead", DEFAULT, 60), ("live", Config(0.1, 5e-5, 0.02, 1.2), 5)):
         row = world.store(name)
-        assert row.claim(RunSpec.search(1, config, seed=101), wait_seconds=0)
+        assert row.claim(RunSpec.search(1, config, seed=101, gpu="T4"), wait_seconds=0)
         world.sleep((60 - 5) * 60 if minutes == 60 else 0)
     world.run("ccc", 1)
     assert world.ids() == ["search-02"]
@@ -325,7 +351,7 @@ def test_interrupt_releases_the_run(world: World) -> None:
 def test_drive_error_at_a_checkpoint_does_not_stop_training(
     world: World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    store, spec = world.store("aaa"), RunSpec.search(1, DEFAULT, seed=101)
+    store, spec = world.store("aaa"), RunSpec.search(1, DEFAULT, seed=101, gpu="T4")
     store.claim(spec, wait_seconds=0)
     on_checkpoint, on_progress = safe_callbacks(store, spec)
     folder = tmp_path / "save"

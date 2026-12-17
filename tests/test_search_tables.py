@@ -24,7 +24,7 @@ def claim(spec: RunSpec, *, minutes_ago: float, step: int | None, session: str =
     then = (NOW - timedelta(minutes=minutes_ago)).isoformat()
     return {
         "run_id": spec.run_id, "slot": spec.slot, "phase": spec.phase, "arm": spec.arm,
-        "config": vars(spec.config), "seed": spec.seed, "session": session, "claimed_utc": then,
+        "config": vars(spec.config), "seed": spec.seed, "gpu": spec.gpu, "session": session, "claimed_utc": then,
         "heartbeat_utc": then, "step": step, "released": False,
     }  # fmt: skip
 
@@ -45,8 +45,10 @@ def result(spec: RunSpec, status: str, **values: Any) -> Any:
             **(measured if done else {"error": "OutOfMemoryError"}), **values}  # fmt: skip
 
 
-SEARCH = [RunSpec.search(n, GOOD if n < 3 else OTHER, seed=100 + n) for n in range(1, 7)]
-B1, I1, B2 = (RunSpec.test(arm, n, GOOD, seed=10 + n) for arm, n in (("B", 1), ("I", 1), ("B", 2)))
+SEARCH = [RunSpec.search(n, GOOD if n < 3 else OTHER, seed=100 + n, gpu="T4") for n in range(1, 7)]
+B1, I1, B2 = (
+    RunSpec.test(arm, n, GOOD, seed=10 + n, gpu="L4") for arm, n in (("B", 1), ("I", 1), ("B", 2))
+)
 VIEW = StoreView(
     claims=[
         claim(SEARCH[4], minutes_ago=7, step=25, session="bbb"),
@@ -76,6 +78,7 @@ def test_table_shows_every_status() -> None:
     failed = table[table["status"] == "failed"].iloc[0]
     assert failed["last_update"] == 12 and failed["reason"] == "OutOfMemoryError"
     assert failed["minutes"] == 30.0, "Time spent on a failed run is still spent."
+    assert failed["gpu"] == "T4" and set(table["gpu"]) == {"T4", "L4"}
     stopped = table[table["status"] == "stopped"].iloc[0]
     assert stopped["reason"] == "too far behind"
     first = table[table["run"] == I1.run_id].iloc[0]
@@ -120,7 +123,9 @@ def test_progress_counts_pairs_and_runs() -> None:
 
 def test_runs_at_another_config_are_never_paired() -> None:
     # Two sessions could choose different configs if Drive is very slow; only one choice counts.
-    stray = result(RunSpec.test("I", 2, OTHER, seed=12), "finished", test_M=1.0, test_success=1.0)
+    stray = result(
+        RunSpec.test("I", 2, OTHER, seed=12, gpu="L4"), "finished", test_M=1.0, test_success=1.0
+    )
     partner = result(B2, "finished", test_M=8.3, test_success=0.9)
     table, unpaired = pair_table(StoreView([], [*VIEW.results, partner, stray], VIEW.choice, False))
     assert list(table["pair"]) == [1] and unpaired == [B2.run_id]
@@ -131,5 +136,12 @@ def test_pairs_need_both_arms() -> None:
         StoreView([], [*VIEW.results, result(B2, "finished", test_M=8.3, test_success=0.9)], VIEW.choice, False)
     )  # fmt: skip
     assert unpaired == [B2.run_id]
-    expected = {"pair": 1, "M_B": 8.1, "M_I": 7.4, "success_B": 0.95, "success_I": 0.96}
+    expected = {
+        "pair": 1,
+        "gpu": "L4",
+        "M_B": 8.1,
+        "M_I": 7.4,
+        "success_B": 0.95,
+        "success_I": 0.96,
+    }
     pd.testing.assert_frame_equal(table, pd.DataFrame([expected]))

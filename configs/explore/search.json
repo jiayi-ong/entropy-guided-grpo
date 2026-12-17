@@ -46,6 +46,7 @@
     "information_weight": 1.0,
     "information_discount": 0.95,
     "seed_offset": 10,
+    "first_pair": {"T4": 1, "L4": 51},
     "relative_gain": 0.10,
     "success_margin": 0.02,
     "level": 0.95
@@ -56,7 +57,7 @@
     "failures_to_stop": 3,
     "test_attempts": 2
   },
-  "prices": {"colab_units_per_hour": 1.19, "dollars_per_unit": 0.0999},
+  "prices": {"colab_units_per_hour": {"T4": 1.19, "L4": 1.71}, "dollars_per_unit": 0.0999},
   "prior_runs": [
     {
       "run": "E12-20261216T065529Z-16b1896-pilot",

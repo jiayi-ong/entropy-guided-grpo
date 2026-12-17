@@ -33,7 +33,7 @@ class Clock:
 
 
 def search_spec(number: int, config: Config = CONFIG) -> RunSpec:
-    return RunSpec.search(number, config, seed=100 + number)
+    return RunSpec.search(number, config, seed=100 + number, gpu="T4")
 
 
 @pytest.fixture
@@ -60,11 +60,11 @@ def export(to: SearchStore, spec: RunSpec, folder: Path, status: str = "finished
 def test_names() -> None:
     spec = search_spec(7)
     assert spec.slot == "search-07"
-    assert spec.run_id == "search-07-c0.1-lr3e-05-b0.03-T1.15-s107"
-    pair = RunSpec.test("I", 3, CONFIG, seed=13)
+    assert spec.run_id == "search-07-c0.1-lr3e-05-b0.03-T1.15-s107-T4"
+    pair = RunSpec.test("I", 3, CONFIG, seed=13, gpu="L4")
     assert (pair.slot, pair.run_id, pair.phase, pair.arm) == (
         "test-I-p03",
-        "test-I-p03-c0.1-lr3e-05-b0.03-T1.15-s13",
+        "test-I-p03-c0.1-lr3e-05-b0.03-T1.15-s13-L4",
         "test",
         "I",
     )
@@ -318,7 +318,10 @@ def test_sessions_never_share_a_file(tmp_path: Path, clock: Clock) -> None:
     written: list[set[Path]] = []
     for index, each in enumerate(sessions, start=1):
         before = {p: p.stat().st_mtime_ns for p in root.rglob("*") if p.is_file()}
-        for spec in (search_spec(index), RunSpec.test("B", index, CONFIG, seed=10 + index)):
+        for spec in (
+            search_spec(index),
+            RunSpec.test("B", index, CONFIG, seed=10 + index, gpu="T4"),
+        ):
             each.claim(spec, wait_seconds=0)
             each.save_checkpoint(spec, 10, make_checkpoint(tmp_path / each.session, "x"))
             each.heartbeat(spec, step=10)

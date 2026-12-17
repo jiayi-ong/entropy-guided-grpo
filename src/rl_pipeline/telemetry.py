@@ -8,6 +8,7 @@ import subprocess
 import threading
 from collections.abc import Callable, Sequence
 from types import TracebackType
+from typing import Any
 
 from contracts import Trajectory
 
@@ -101,19 +102,19 @@ def play_speed(traces: Sequence[Trajectory], seconds: float, batch_size: int) ->
     }
 
 
-def run_cost(hours: float, prices: dict[str, float]) -> dict[str, float]:
-    """Colab units and dollars for some hours on a T4."""
-    units = hours * prices["colab_units_per_hour"]
+def run_cost(hours: float, prices: dict[str, Any], *, gpu: str) -> dict[str, float]:
+    """Colab units and dollars for some hours on a GPU type ("T4" or "L4")."""
+    units = hours * prices["colab_units_per_hour"][gpu]
     return {"colab_units": units, "dollars": units * prices["dollars_per_unit"]}
 
 
-def serving_cost(speed: dict[str, float], prices: dict[str, float]) -> dict[str, float]:
+def serving_cost(speed: dict[str, float], prices: dict[str, Any], *, gpu: str) -> dict[str, float]:
     """The estimated cost of serving the trained model.
 
-    It assumes one T4 at Colab's price, always busy, playing as many games together as the
+    It assumes one GPU of this type at Colab's price, always busy, playing as many games together as the
     measurement did.
     """
-    per_second = run_cost(1 / 3600, prices)["dollars"]
+    per_second = run_cost(1 / 3600, prices, gpu=gpu)["dollars"]
     return {
         "dollars_per_1000_games": 1000 / speed["games_per_second"] * per_second,
         "dollars_per_million_action_tokens": 1e6 / speed["action_tokens_per_second"] * per_second,

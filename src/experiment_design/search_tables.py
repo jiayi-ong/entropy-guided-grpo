@@ -149,7 +149,6 @@ def comparison_table(view: StoreView) -> pd.DataFrame:
                 "colab_units": cost.get("colab_units"),
                 "dollars": cost.get("dollars"),
                 "adapter_mb": None if adapter is None else round(adapter / 1e6, 1),
-                "gpu": row.get("gpu_name"),
             }
         )
     for claim in view.open_claims():
@@ -171,6 +170,7 @@ def _identity(row: dict[str, Any]) -> dict[str, Any]:
         "arm": row["arm"],
         **{name: row["config"][name] for name in SETTING_NAMES},
         "seed": row["seed"],
+        "gpu": row["gpu"],
         "session": row["session"],
     }
 
@@ -179,7 +179,7 @@ def pair_table(view: StoreView) -> tuple[pd.DataFrame, list[str]]:
     """The complete I-vs-B pairs, and the names of finished runs without a partner.
 
     Returns:
-        A table with columns pair, M_B, M_I, success_B and success_I (all on the test games), and
+        A table with columns pair, gpu, M_B, M_I, success_B and success_I (all on the test games), and
         the run names.
     """
     halves: dict[int, dict[str, dict[str, Any]]] = {}
@@ -194,6 +194,7 @@ def pair_table(view: StoreView) -> tuple[pd.DataFrame, list[str]]:
     rows = [
         {
             "pair": pair,
+            "gpu": arms["B"]["gpu"],  # a pair's number belongs to one GPU type
             "M_B": arms["B"]["test_M"],
             "M_I": arms["I"]["test_M"],
             "success_B": arms["B"]["test_success"],
@@ -205,4 +206,5 @@ def pair_table(view: StoreView) -> tuple[pd.DataFrame, list[str]]:
     unpaired = [
         row["run_id"] for arms in halves.values() if len(arms) == 1 for row in arms.values()
     ]
-    return pd.DataFrame(rows, columns=["pair", "M_B", "M_I", "success_B", "success_I"]), unpaired
+    columns = ["pair", "gpu", "M_B", "M_I", "success_B", "success_I"]
+    return pd.DataFrame(rows, columns=columns), unpaired

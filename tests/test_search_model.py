@@ -18,8 +18,10 @@ CENTRE = SPACE.unscale(np.full(4, 0.5))
 CORNER = SPACE.unscale(np.array([1.0, 1.0, 1.0, 1.0]))
 
 
-def seen(config: Config, score: float, *, extra_sd: float = 0.0, seed: int = 0) -> ScoreObservation:
-    return ScoreObservation(config, score, extra_sd, seed, "test")
+def seen(
+    config: Config, score: float, *, extra_sd: float = 0.0, seed: int = 0, gpu: str = "T4"
+) -> ScoreObservation:
+    return ScoreObservation(config, score, extra_sd, seed, "test", gpu=gpu)
 
 
 def test_recovers_a_smooth_function() -> None:
@@ -46,6 +48,25 @@ def test_extra_sd_weakens_an_observation() -> None:
         [CENTRE]
     )
     assert strong[0] < weak[0] < 0
+
+
+def test_a_shift_of_the_other_gpu_is_not_credited_to_the_settings() -> None:
+    # Every setting is equally good; runs on an L4 just score 0.4 lower. The settings tried on the
+    # L4 must look less good when the model knows which GPU they ran on.
+    configs = SPACE.sobol(16, 5)
+    shift = [0.0, -0.4] * 8
+    blind = [seen(c, -0.3 + s) for c, s in zip(configs, shift, strict=True)]
+    told = [seen(c, -0.3 + s, gpu="L4" if s else "T4") for c, s in zip(configs, shift, strict=True)]
+    on_l4 = configs[1::2]
+    unaware = fit_model(SPACE, blind, seed=0).predict(on_l4)[0].mean()
+    model = fit_model(SPACE, told, seed=0)
+    assert model.predict(on_l4)[0].mean() > unaware + 0.1
+    mean, sd = model.gpu_offset()
+    assert -0.45 < mean < -0.15 and 0 < sd < 0.2
+
+
+def test_the_gpu_offset_is_unknown_without_runs_on_the_other_gpu() -> None:
+    assert fit_model(SPACE, [seen(CENTRE, -0.5)], seed=0).gpu_offset() == (0.0, 0.2)
 
 
 def test_repeats_inform_the_noise() -> None:

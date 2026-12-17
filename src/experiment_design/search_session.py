@@ -66,12 +66,20 @@ def search_observations(
         config = Config(**row["config"])
         if row["status"] == "stopped":
             found.append(
-                stopped_observation(config, row["dev_M"], row["seed"], row["run_id"], settings)
+                stopped_observation(
+                    config, row["dev_M"], row["seed"], row["run_id"], settings, gpu=row["gpu"]
+                )
             )
         else:
             found.append(
                 ScoreObservation(
-                    config, row["score"], 0.0, row["seed"], row["run_id"], row["dev_wins"]
+                    config,
+                    row["score"],
+                    0.0,
+                    row["seed"],
+                    row["run_id"],
+                    row["dev_wins"],
+                    row["gpu"],
                 )
             )
     return found
@@ -84,13 +92,18 @@ def next_job(
     settings: dict[str, Any],
     *,
     now: datetime,
+    gpu: str,
 ) -> Job:
-    """Decide what is most useful now.
+    """Decide what is most useful now for a session on this GPU type.
 
     Before the config is chosen: continue an abandoned search run, or start a new one; when every
     search run has been started (or someone ended the search by hand), choose. After that: continue
     an abandoned I-vs-B run, measure the start on the test games, finish an open pair, or open a
     new pair.
+
+    A run is only continued on the GPU type it started on, and each type trains whole I-vs-B pairs
+    of its own, with their own pair numbers and seeds. So a GPU's effect can never be mistaken for
+    the information bonus's.
 
     Args:
         view: The store, as just read.
@@ -98,10 +111,11 @@ def next_job(
         space: The search space.
         settings: configs/explore/search.json.
         now: The time of reading.
+        gpu: This session's GPU type, "T4" or "L4".
     """
     if view.choice is None:
-        return _next_search_job(view, extra, space, settings, now)
-    return _next_test_job(view, Config(**view.choice["config"]), settings, now)
+        return _next_search_job(view, extra, space, settings, now, gpu)
+    return _next_test_job(view, Config(**view.choice["config"]), settings, now, gpu)
 
 
 def _next_search_job(
@@ -110,6 +124,7 @@ def _next_search_job(
     space: SearchSpace,
     settings: dict[str, Any],
     now: datetime,
+    gpu: str,
 ) -> Job:
     stale = settings["store"]["stale_minutes"]
     if view.end_search:
@@ -118,7 +133,7 @@ def _next_search_job(
     waiting = [
         spec
         for spec in view.abandoned(now, stale)
-        if spec.phase == "search" and spec.slot not in busy
+        if spec.phase == "search" and spec.gpu == gpu and spec.slot not in busy
     ]
     if waiting:
         return Job("run", waiting[0], True, "its session stopped, so it continues here")
@@ -136,10 +151,13 @@ def _next_search_job(
         settings=settings,
     )
     seed = settings["search"]["seed_offset"] + number
-    return Job("run", RunSpec.search(number, proposal.config, seed=seed), False, proposal.reason)
+    spec = RunSpec.search(number, proposal.config, seed=seed, gpu=gpu)
+    return Job("run", spec, False, proposal.reason)
 
 
-def _next_test_job(view: StoreView, config: Config, settings: dict[str, Any], now: datetime) -> Job:
+def _next_test_job(
+    view: StoreView, config: Config, settings: dict[str, Any], now: datetime, gpu: str
+) -> Job:
     stale, attempts = settings["store"]["stale_minutes"], settings["store"]["test_attempts"]
     busy = {spec.slot for spec in view.active(now, stale)}
     finished = {row["run_id"] for row in view.results if row["status"] in DONE}
@@ -147,7 +165,10 @@ def _next_test_job(view: StoreView, config: Config, settings: dict[str, Any], no
     waiting = [
         spec
         for spec in view.abandoned(now, stale)
-        if spec.phase == "test" and spec.config == config and spec.slot not in busy
+        if spec.phase == "test"
+        and spec.config == config
+        and spec.gpu == gpu
+        and spec.slot not in busy
     ]
     if waiting:
         return _test_job(waiting[0], True, "its session stopped, so it continues here")
@@ -155,14 +176,14 @@ def _next_test_job(view: StoreView, config: Config, settings: dict[str, Any], no
     def free(spec: RunSpec) -> bool:
         return spec.slot not in busy and spec.run_id not in finished
 
-    start = RunSpec.start(config)
+    start = RunSpec.start(config, gpu=gpu)
     if free(start) and failures.count(start.run_id) < attempts:
         return _test_job(start, False, "the test games' starting point, measured once")
-    pair = 0
+    pair = settings["test"]["first_pair"][gpu] - 1
     while True:
         pair += 1
         seed = settings["test"]["seed_offset"] + pair
-        halves = [RunSpec.test(arm, pair, config, seed=seed) for arm in ("B", "I")]
+        halves = [RunSpec.test(arm, pair, config, seed=seed, gpu=gpu) for arm in ("B", "I")]
         if any(failures.count(spec.run_id) >= attempts for spec in halves):
             continue  # this pair can no longer be completed
         open_halves = [spec for spec in halves if free(spec)]
@@ -237,6 +258,7 @@ def run_session(
     space: SearchSpace,
     settings: dict[str, Any],
     *,
+    gpu: str,
     extra: Callable[[], Sequence[ScoreObservation]],
     work: Path,
     max_jobs: int | None = None,
@@ -248,6 +270,7 @@ def run_session(
         execute: Trains or measures a job in the given empty folder and returns its summary.
         space: The search space.
         settings: configs/explore/search.json.
+        gpu: This session's GPU type, "T4" or "L4".
         extra: Reads E13's results, again before every decision.
         work: A local folder for the runs; each run's folder is deleted once it is on Drive.
         max_jobs: Stop after this many runs (smoke mode); None goes on.
@@ -266,7 +289,7 @@ def run_session(
     show_progress(store, settings)
     while max_jobs is None or len(exported) < max_jobs:
         view, found = store.wait_out(store.view), store.wait_out(extra)
-        job = next_job(view, found, space, settings, now=store.clock())
+        job = next_job(view, found, space, settings, now=store.clock(), gpu=gpu)
         if job.spec is None:
             choice = choose_final(space, search_observations(view, found, settings), settings)
             counted = store.wait_out(
@@ -304,7 +327,7 @@ def run_session(
                 "error": repr(error),
                 "last_update": store.last_step(job.spec),
                 "minutes": hours * 60,
-                "cost": run_cost(hours, settings["prices"]),
+                "cost": run_cost(hours, settings["prices"], gpu=gpu),
             }
             print(f"{job.spec.run_id} FAILED: {error!r}", flush=True)
         export_or_keep(store, job.spec, summary, folder)

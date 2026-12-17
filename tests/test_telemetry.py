@@ -7,7 +7,7 @@ import pytest
 
 from rl_pipeline.telemetry import GpuMonitor, play_speed, run_cost, serving_cost
 
-PRICES = {"colab_units_per_hour": 1.19, "dollars_per_unit": 0.0999}
+PRICES = {"colab_units_per_hour": {"T4": 1.19, "L4": 1.71}, "dollars_per_unit": 0.0999}
 
 
 def trace(moves: int, tokens_per_move: int = 3) -> Any:
@@ -17,10 +17,13 @@ def trace(moves: int, tokens_per_move: int = 3) -> Any:
 
 
 def test_costs_by_hand() -> None:
-    cost = run_cost(2.0, PRICES)
+    cost = run_cost(2.0, PRICES, gpu="T4")
     assert cost["colab_units"] == pytest.approx(2.38)
     assert cost["dollars"] == pytest.approx(0.2378, abs=1e-4)
-    serving = serving_cost({"games_per_second": 1.45, "action_tokens_per_second": 43.5}, PRICES)
+    assert run_cost(2.0, PRICES, gpu="L4")["colab_units"] == pytest.approx(3.42)
+    serving = serving_cost(
+        {"games_per_second": 1.45, "action_tokens_per_second": 43.5}, PRICES, gpu="T4"
+    )
     # 1,000 games take 689.7 s, at 1.19 x 0.0999 dollars an hour.
     assert serving["dollars_per_1000_games"] == pytest.approx(0.0228, abs=1e-4)
     assert serving["dollars_per_million_action_tokens"] == pytest.approx(0.759, abs=1e-3)

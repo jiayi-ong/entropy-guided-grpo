@@ -50,6 +50,7 @@ def finished_search(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str
         patch.setenv("EXPLORE_MAX_JOBS", "2")
         first = run_notebook("E14_automatic_search.ipynb", root, patch)
         patch.delenv("EXPLORE_MAX_JOBS")
+        patch.setenv("EXPLORE_GPU", "L4")  # the second session stands in for one on an L4
         return root, first, run_notebook("E14_automatic_search.ipynb", root, patch)
 
 
@@ -67,7 +68,8 @@ def test_two_sessions_share_one_search(finished_search: tuple[Path, str, str]) -
         "search-03",
     ]
     tested = {row["slot"] for row in results if row["phase"] == "test"}
-    assert {"test-start", "test-B-p01", "test-I-p01"} <= tested
+    assert {"test-start", "test-B-p51", "test-I-p51"} <= tested
+    assert [row["gpu"] for row in results if row["phase"] == "search"] == ["T4", "T4", "L4"]
     assert len(list((store / "choice").glob("*.json"))) == 1
     for row in results:
         path = store / "results" / row["zip"]
@@ -110,6 +112,7 @@ def test_analysis_reads_the_finished_search_and_changes_nothing(
         slot[-2:] for slot in halves if slot.replace("-I-", "-B-") in halves
     }
     assert summary["h1"]["pairs"] == len(complete) >= 2
+    assert {row["gpu"] for row in summary["pairs_by_gpu"]} == {"L4"}
     assert summary["h1"]["verdict"] in ("H1 supported", "no gain as large as 10%", "inconclusive")
     counts = {
         status: sum(row["status"] == status for row in results)
