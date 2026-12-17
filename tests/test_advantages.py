@@ -28,6 +28,8 @@ from rl_pipeline.advantages import (
     reward_to_go,
     state_value_credit,
     state_value_sums,
+    token_credit,
+    window_values,
 )
 from rl_pipeline.config import RunConfig
 from rl_pipeline.models import load_training_policy
@@ -293,9 +295,70 @@ def test_pool_rare_states_fails_when_the_smallest_group_stays_rare() -> None:
         pool_rare_states(games, min_moves=2, leave_one_out=False)
 
 
+def test_pool_rare_states_can_merge_a_short_last_group_upward() -> None:
+    # Training must not crash on a window whose smallest states are rare: the last group joins
+    # the group above it, which keeps every value's support at min_moves or more.
+    games = [("g1", _counts({16: 5, 1: 1})), ("g2", _counts({16: 5}))]
+    groups = pool_rare_states(games, min_moves=2, leave_one_out=False, merge_short_last=True)
+    assert groups == {16: 1, 1: 1}
+
+
+def test_pool_rare_states_still_fails_when_no_group_has_enough_moves() -> None:
+    games = [("g1", _counts({16: 1, 1: 1}))]
+    with pytest.raises(AssertionError):
+        pool_rare_states(games, min_moves=5, leave_one_out=False, merge_short_last=True)
+
+
 def test_group_state_sums_merges_the_states_of_a_group() -> None:
     sums = {16: (0.8, 1), 15: (0.5, 1), 14: (0.25, 2), 2: (1.9, 2)}
     groups = {16: 16, 15: 13, 14: 13, 13: 13, 2: 2}
     assert group_state_sums(sums, groups) == {16: (0.8, 1), 13: (0.75, 3), 2: (1.9, 2)}
     with pytest.raises(KeyError):
         group_state_sums({7: (0.5, 1)}, groups)  # a state with no group is not dropped silently
+
+
+# --- M4 in training (E13): per-token credit and the values of a window of recent updates ---
+
+
+def test_token_credit_gives_each_run_its_move() -> None:
+    credit = token_credit(np.array([0.5, -0.2]), [1, 1, 0, 0, 1, 0, 0])
+    assert credit.tolist() == [0.5, 0.5, 0.0, 0.0, -0.2, 0.0, 0.0]
+
+
+def test_token_credit_rejects_a_mismatch() -> None:
+    with pytest.raises(AssertionError):
+        token_credit(np.array([0.5]), [1, 0, 1])
+
+
+def test_window_values_leave_the_scored_game_out() -> None:
+    window = [
+        ("a", {16: (-0.4, 1), 2: (-0.1, 1)}),
+        ("b", {16: (-0.2, 1), 2: (0.9, 1)}),
+        ("c", {16: (-0.6, 1), 2: (0.7, 1)}),
+    ]
+    groups, tables = window_values(window, ["a"], min_moves=1)
+    assert tables["a"][groups[16]] == pytest.approx((-0.4, 2))  # the mean of b and c only
+    assert tables["a"][groups[2]] == pytest.approx((0.8, 2))
+
+
+def test_window_values_pools_a_state_seen_only_in_the_scored_game() -> None:
+    window = [
+        ("a", {16: (-0.4, 1), 9: (0.5, 1), 2: (0.3, 1)}),
+        ("b", {16: (-0.2, 1), 2: (0.9, 1)}),
+        ("c", {16: (-0.6, 1), 2: (0.7, 1)}),
+    ]
+    groups, tables = window_values(window, ["a"], min_moves=2)
+    assert groups[9] == groups[2]  # k = 9 joins the next smaller state
+    assert all(moves >= 2 for _, moves in tables["a"].values())
+
+
+def test_window_values_survive_rare_smallest_states() -> None:
+    # Only game a reached k = 1: its group joins the one above instead of stopping training.
+    window = [
+        ("a", {16: (-0.4, 1), 2: (0.5, 1), 1: (0.9, 1)}),
+        ("b", {16: (-0.2, 1), 2: (0.9, 1)}),
+        ("c", {16: (-0.6, 1), 2: (0.7, 1)}),
+    ]
+    groups, tables = window_values(window, ["a"], min_moves=2)
+    assert groups[1] == groups[2]
+    assert all(moves >= 2 for _, moves in tables["a"].values())

@@ -280,6 +280,7 @@ def pool_rare_states(
     *,
     min_moves: int,
     leave_one_out: bool,
+    merge_short_last: bool = False,
 ) -> dict[int, int]:
     """Group each rare state with the next smaller k, judged by move counts only.
 
@@ -294,13 +295,20 @@ def pool_rare_states(
         games: (game_id, state_value_sums of one played sample), as for `pooled_state_values`.
         min_moves: The moves a value must rest on.
         leave_one_out: Whether each game's own moves are left out of the values that score it.
+        merge_short_last: What to do when the group that holds the smallest k never gets
+            enough moves, because no smaller k is left to join. False (E10, E11): fail. True
+            (training, E13): join it to the group above, the nearest one left. A run of many
+            updates must not stop because one window's smallest states were rare, and the
+            merge keeps every value's support at `min_moves` or more: it adds moves to the
+            group's total at least as fast as to any one game's own share.
 
     Returns:
         For every k seen, the label of its group. Map each move's k through it before
         `state_value_sums` and `state_value_credit`.
 
     Raises:
-        AssertionError: If the group that holds the smallest k never has enough moves.
+        AssertionError: If the group that holds the smallest k never has enough moves (and
+            `merge_short_last` is False, or there is no group above to join).
     """
     counts: dict[str, dict[int, int]] = {}
     for game_id, sums in games:
@@ -321,6 +329,11 @@ def pool_rare_states(
         if total - largest_own >= min_moves:
             groups |= {j: min(open_group) for j in open_group}
             open_group = []
+    if open_group and merge_short_last and groups:
+        above = min(groups.values())  # the label of the closed group just above
+        groups = {k: min(open_group) if label == above else label for k, label in groups.items()}
+        groups |= {j: min(open_group) for j in open_group}
+        open_group = []
     assert not open_group, f"States {open_group} have too few moves even when pooled."
     return groups
 
@@ -377,3 +390,62 @@ def state_value_credit(
     before = np.array([values[int(k)] for k in sizes_before])
     after = np.append(before[1:], 0.0)
     return rewards + after - before
+
+
+def token_credit(move_credit: np.ndarray, policy_mask: Sequence[int]) -> np.ndarray:
+    """Spread per-move credit over a sample's completion tokens (M4 in training, E13).
+
+    Each move's action is one unbroken run of the policy's own tokens (mask 1), and environment
+    feedback sits between moves (mask 0). Every token of move t's run carries A_t; feedback
+    tokens carry 0, so they add nothing to the loss (TRL masks them out as well).
+
+    Args:
+        move_credit: A_1..A_m, one per move (`state_value_credit` plus each move's bonus).
+        policy_mask: One 0/1 entry per completion token.
+
+    Returns:
+        The per-token credit, as float64, one value per mask entry.
+
+    Raises:
+        AssertionError: If the number of runs of policy tokens differs from the number of
+            moves, which would put credit on the wrong move.
+    """
+    mask = np.asarray(policy_mask, dtype=int)
+    run_starts = np.diff(np.concatenate(([0], mask))) == 1  # a 0 -> 1 step starts a move's run
+    assert int(run_starts.sum()) == len(move_credit), (
+        f"{int(run_starts.sum())} runs of policy tokens for {len(move_credit)} moves."
+    )
+    run_index = np.cumsum(run_starts) - 1  # which move each token belongs to (-1 before any)
+    credit = np.asarray(move_credit, dtype=np.float64)
+    return np.where(mask == 1, credit[np.maximum(run_index, 0)], 0.0)
+
+
+def window_values(
+    window: Sequence[tuple[str, dict[int, tuple[float, int]]]],
+    scored_games: Sequence[str],
+    *,
+    min_moves: int,
+) -> tuple[dict[int, int], dict[str, dict[int, tuple[float, int]]]]:
+    """The value table for one update's games, from a window of recent training samples.
+
+    In training (E13), V(k) comes from the run's own samples of the current update and a few
+    before it. Rare states are grouped by `pool_rare_states` (leaving one game out, and
+    joining a short last group to the one above), then each scored game gets the values of
+    the window without any of its own samples, as in E10 and E11.
+
+    Args:
+        window: (game_id, `state_value_sums` of one sample, from the task reward), for every
+            sample in the window.
+        scored_games: The game ids of the update being scored.
+        min_moves: The moves of other games each value must rest on.
+
+    Returns:
+        (groups, tables): each k's group label, and for each scored game, its value table by
+        group label: (V, moves behind it).
+    """
+    groups = pool_rare_states(
+        window, min_moves=min_moves, leave_one_out=True, merge_short_last=True
+    )
+    grouped = [(game_id, group_state_sums(sums, groups)) for game_id, sums in window]
+    tables = {game: pooled_state_values(grouped, leave_out=game) for game in set(scored_games)}
+    return groups, tables
