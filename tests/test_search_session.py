@@ -217,6 +217,7 @@ def test_failure_is_recorded_and_the_loop_goes_on(
     failed = [r for r in world.store("x").view().results if r["status"] == "failed"]
     assert len(failed) == 1 and failed[0]["last_update"] == 15
     assert "CUDA out of memory" in failed[0]["error"]
+    assert failed[0]["minutes"] >= 0 and set(failed[0]["cost"]) == {"colab_units", "dollars"}
     assert "CUDA out of memory" in capsys.readouterr().out
     # The failed config is never tried again.
     configs = [spec_of(job).config for _, job in world.jobs]

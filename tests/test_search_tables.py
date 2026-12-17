@@ -58,7 +58,7 @@ VIEW = StoreView(
         result(SEARCH[0], "duplicate", session="ddd"),
         result(SEARCH[1], "finished", score=-0.6, dev_M=8.24),
         result(SEARCH[2], "stopped", last_update=40, score=0.9, stop_reason="too far behind"),
-        result(SEARCH[3], "failed", last_update=12),
+        result(SEARCH[3], "failed", last_update=12, minutes=30.0),
         result(B1, "finished", test_M=8.1, test_success=0.95, dev_M=7.77, score=-1.07),
         result(I1, "finished", test_M=7.4, test_success=0.96, dev_M=7.33, score=-1.51),
     ],
@@ -75,6 +75,7 @@ def test_table_shows_every_status() -> None:
     assert scored == {"finished", "stopped"}
     failed = table[table["status"] == "failed"].iloc[0]
     assert failed["last_update"] == 12 and failed["reason"] == "OutOfMemoryError"
+    assert failed["minutes"] == 30.0, "Time spent on a failed run is still spent."
     stopped = table[table["status"] == "stopped"].iloc[0]
     assert stopped["reason"] == "too far behind"
     first = table[table["run"] == I1.run_id].iloc[0]

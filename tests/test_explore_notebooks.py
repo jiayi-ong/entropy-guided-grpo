@@ -12,7 +12,8 @@ import nbformat
 import pytest
 
 EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "explore"
-NOTEBOOKS = sorted(EXPLORE.glob("E*.ipynb"))
+# E14's analysis needs a finished search: tests/test_e14_sessions.py runs both notebooks.
+NOTEBOOKS = sorted(p for p in EXPLORE.glob("E*.ipynb") if p.name != "E14_analysis.ipynb")
 
 
 def test_explore_notebooks_exist() -> None:

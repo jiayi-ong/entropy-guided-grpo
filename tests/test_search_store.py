@@ -10,7 +10,7 @@ import pytest
 
 from experiment_design.search_space import Config, load_search_settings
 from integration.artifacts import file_hash, write_json
-from integration.search_store import RunSpec, SearchStore, e13_observations, other_stores
+from integration.search_store import RunSpec, SearchStore, e13_dev_M, e13_observations, other_stores
 
 PROJECT = Path(__file__).resolve().parents[1]
 SETTINGS = load_search_settings(PROJECT / "configs/explore/search.json")
@@ -251,6 +251,11 @@ def test_e13_results_when_present_missing_or_corrupt(tmp_path: Path) -> None:
     assert row.config == OTHER and row.seed == 1 and row.score == pytest.approx(-0.5)
     write_e13(tmp_path, {"B_game-s1": 8.34, "B_game-s2": 8.84}, corrupt="B_game-s2")
     assert [row.seed for row in e13_observations(tmp_path, SETTINGS)] == [1]
+
+
+def test_e13_dev_M_by_cell_for_the_analysis(tmp_path: Path) -> None:
+    write_e13(tmp_path, {"B_game-s0": 8.1, "I_game-s0": 7.9, "I_game-s1": 7.0})
+    assert e13_dev_M(tmp_path, SETTINGS, "I_game", [0, 1, 2]) == {0: 7.9, 1: 7.0}
 
 
 def test_sessions_never_share_a_file(tmp_path: Path, clock: Clock) -> None:

@@ -668,7 +668,8 @@ def train_one(
             resume_step=resume_step,
             callbacks=[progress, measuring, saving],
         )
-    trainer.model.save_pretrained(str(folder / "adapter"))
+    # Only the trained adapter: the model also holds the start's, as the KL reference.
+    trainer.model.save_pretrained(str(folder / "adapter"), selected_adapters=["default"])
     step = int(trainer.state.global_step)
     if measuring.reason is None and step < last:
         raise RuntimeError(f"Training ended at update {step} of {last} without a reason.")

@@ -20,6 +20,7 @@ from experiment_design.search_rules import choose_final, next_config, stopped_ob
 from experiment_design.search_space import Config, SearchSpace
 from experiment_design.search_tables import describe_config, progress_summary, progress_table
 from integration.search_store import DONE, RunSpec, SearchStore, StoreView
+from rl_pipeline.telemetry import run_cost
 
 REASONS = {
     "start": "to cover the settings evenly before the model guides the search",
@@ -290,11 +291,13 @@ def run_session(
             failures_in_a_row += 1
             folder.mkdir(parents=True, exist_ok=True)
             (folder / "error.txt").write_text(traceback.format_exc(), encoding="utf-8")
+            hours = (time.monotonic() - began) / 3600
             summary = {
                 "status": "failed",
                 "error": repr(error),
                 "last_update": store.last_step(job.spec),
-                "minutes": (time.monotonic() - began) / 60,
+                "minutes": hours * 60,
+                "cost": run_cost(hours, settings["prices"]),
             }
             print(f"{job.spec.run_id} FAILED: {error!r}", flush=True)
         export_or_keep(store, job.spec, summary, folder)

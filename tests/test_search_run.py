@@ -281,6 +281,9 @@ def test_summary_has_every_logged_field(context: RunContext, tmp_path: Path) -> 
     # What is left to export: logs, games and the adapter, without checkpoints or tensor caches.
     left = [p for p in (tmp_path / "run").rglob("*") if p.is_file()]
     assert not [p for p in left if p.suffix == ".pt" or "checkpoint-" in str(p)]
+    # The start adapter is the KL reference during training; it is not part of the result.
+    adapters = [p for p in left if p.name == "adapter_model.safetensors"]
+    assert adapters == [tmp_path / "run/adapter/adapter_model.safetensors"]
 
 
 def test_prints_hide_scores_of_test_runs(

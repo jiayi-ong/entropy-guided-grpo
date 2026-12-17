@@ -20,7 +20,6 @@ SAME_NAME_COLUMNS = (
     "dev_wins",
     "test_M",
     "test_success",
-    "minutes",
     "update_seconds",
     "rollout_seconds",
     "eval_seconds",
@@ -129,7 +128,8 @@ def comparison_table(view: StoreView) -> pd.DataFrame:
     """One row per run with its status, scores, time, memory, speed and cost.
 
     Only finished runs and runs stopped early have scores. Failed, duplicate and incomplete runs
-    keep their row, so nobody can mistake them for completed experiments.
+    keep their row, so nobody can mistake them for completed experiments. Time and cost are shown
+    for every run that ended, because a failed run costs as much per hour as any other.
     """
     rows = []
     for row in view.results:
@@ -145,6 +145,7 @@ def comparison_table(view: StoreView) -> pd.DataFrame:
                 "score": row["score"] if scored else None,
                 **{name: row.get(name) if scored else None for name in SAME_NAME_COLUMNS},
                 **{name: speed.get(name) for name in SPEED_COLUMNS},
+                "minutes": row.get("minutes"),
                 "colab_units": cost.get("colab_units"),
                 "dollars": cost.get("dollars"),
                 "adapter_mb": None if adapter is None else round(adapter / 1e6, 1),

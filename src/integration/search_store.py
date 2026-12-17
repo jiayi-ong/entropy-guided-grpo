@@ -15,7 +15,7 @@ missing files can then waste a run but cannot corrupt a result.
 import json
 import shutil
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -333,32 +333,47 @@ def other_stores(parent: Path, own: str) -> list[str]:
     return sorted(p.name for p in parent.glob("*-pilot") if p.is_dir() and p.name != own)
 
 
-def e13_observations(shared: Path, settings: dict[str, Any]) -> list[ScoreObservation]:
-    """The scores of E13's arm B, per-game runs, if they are done and undamaged.
+def e13_dev_M(
+    shared: Path, settings: dict[str, Any], cell: str, seeds: Sequence[int]
+) -> dict[int, float]:
+    """Greedy dev M after update 60 of E13's runs of one cell, by seed.
 
-    They are the default config at two new seeds, so they say how lucky E12's one good run was.
-    E13's arm I is never read. Anything missing or unreadable is left out: the search does not
-    wait for E13.
+    Runs that are missing, unfinished or damaged are left out.
+
+    Args:
+        shared: The egrpo-shared folder.
+        settings: configs/explore/search.json.
+        cell: "B_game" or "I_game" (E13's arm and credit rule).
+        seeds: The training seeds to look for.
     """
-    e13 = settings["e13"]
-    found = []
-    for root in sorted((shared / "E13").glob(f"{e13['folder_prefix']}*-pilot")):
+    found = {}
+    for root in sorted((shared / "E13").glob(f"{settings['e13']['folder_prefix']}*-pilot")):
         try:
             runs = load_json(root / "progress.json")["runs"]
         except (ValueError, OSError, KeyError):
             continue
-        for seed in e13["seeds"]:
-            key = f"{e13['cell']}-s{seed}"
-            entry = runs.get(key, {})
+        for seed in seeds:
+            entry = runs.get(f"{cell}-s{seed}", {})
             if entry.get("status") != "done":
                 continue
             path = root / "runs" / entry["zip"]
             if not path.exists() or file_hash(path) != entry["sha256"]:
                 continue
             with zipfile.ZipFile(path) as archive:
-                dev_M = json.loads(archive.read("summary.json"))["endpoints"]["M"]
-            score = dev_M - settings["training"]["start_dev_M"]
-            found.append(
-                ScoreObservation(Config(**settings["default"]), score, 0.0, seed, f"E13-{key}")
-            )
+                found[seed] = json.loads(archive.read("summary.json"))["endpoints"]["M"]
     return found
+
+
+def e13_observations(shared: Path, settings: dict[str, Any]) -> list[ScoreObservation]:
+    """The scores of E13's arm B, per-game runs, if they are done and undamaged.
+
+    They are the default config at two new seeds, so they say how lucky E12's one good run was.
+    The search never reads E13's arm I, and it does not wait for E13.
+    """
+    e13, start = settings["e13"], settings["training"]["start_dev_M"]
+    return [
+        ScoreObservation(
+            Config(**settings["default"]), dev_M - start, 0.0, seed, f"E13-{e13['cell']}-s{seed}"
+        )
+        for seed, dev_M in e13_dev_M(shared, settings, e13["cell"], e13["seeds"]).items()
+    ]
