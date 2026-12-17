@@ -67,7 +67,9 @@ and several assumptions are untested (that the reward has no exploit, that RL ha
 improve, that the rollout code is exact). Each notebook settles one of these with saved
 raw data, a prediction written before the run, and a decision rule written before the run.
 A notebook is a pilot: its results set the design, but they are **not effect estimates**,
-and none of them may be reported as evidence for H1 or H2.
+and none of them may be reported as evidence for H1 or H2. E14 is built to help answer H1 as
+well: its search runs are pilots, and its second part is a test of H1, fixed before its first run
+(section 10, "Data use").
 
 ## 2. The game
 
@@ -523,10 +525,11 @@ functions. A notebook holds only the steps of the method it studies.
 
 **Data use.** Train games supply demonstrations, reward sampling and RL updates. Dev games
 supply evaluations and probe states. The test split and the reserved profiles are never
-used in E1–E8 or E10–E13. E14 is the one exception: its I-vs-B runs play the 500 test games once,
-after their last update, because its second part is a test of H1 and not a pilot. No setting is
-chosen on them. If the main runs use the same test games, their report must say that E14 played
-them first.
+used in E1–E8 or E10–E13. E14 uses the test split by design: its I-vs-B runs play the 500 test
+games once, after their last update, because its second part is a test of H1 (at λ = 1, within 60
+updates), not a pilot. No setting is chosen on them. The main runs should play new test games; if
+they use the same 500, their report must say that E14 played them first. What E14's test can
+claim is in its entry in `results/explore/README.md`.
 
 **Separate seeds** (`seeds` in `shared.json`) for each source of randomness: controller
 players, policy sampling (the same seed for a given seed index in every arm), the S-arm
@@ -977,8 +980,8 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
    The notebook holds only the steps of the method it studies.
 8. **Respect the data splits and the seeds.**
    - Use train games for updates, and dev games for evaluation and probe states.
-   - Never use the test split or the reserved profiles. (E14's I-vs-B runs are the one exception:
-     section 10, "Data use".)
+   - Never use the test split or the reserved profiles. (E14's I-vs-B runs use the test split by
+     design, as a test of H1: section 10, "Data use".)
    - Take every seed from `seeds` in `shared.json`, one seed for each source of randomness.
    - Conditions that are compared with each other share their seeds, their games and their
      start.
@@ -1045,8 +1048,9 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
    - Say which result would change the next step, and how.
    - Name the other explanations that the design cannot rule out.
    - Remember that a pilot sets the design. It is never an effect estimate, and it is never
-     evidence for or against H1 or H2. E14's second part is not a pilot: it is a test of H1 whose
-     setting, seeds, games and verdict rule are fixed before its first run.
+     evidence for or against H1 or H2. E14's second part is not a pilot: it is a test of H1 (at
+     λ = 1, within 60 updates) whose setting, seeds, games and verdict rule are fixed before its
+     first run.
 8. **Keep it lean.**
    - Ask one question per notebook.
    - Leave out side issues that do not change what the notebook measures or decides.

@@ -50,7 +50,10 @@ The large raw files stay in each run's zip on the shared Drive folder, at
 
 **How to read a result.** Every exploratory run is a *pilot*: one seed, short, and designed to
 set the design. Its numbers set the next step. They are **not** effect estimates, and none of
-them is evidence for or against the project's hypotheses (H1 and H2, below). In this document,
+them is evidence for or against the project's hypotheses (H1 and H2, below). E14 is built to help
+answer H1 as well: its search runs are pilots, and its second part is a test of H1 whose setting,
+seeds, games and verdict rule are fixed before its first pair (E14's entry in section 7 says what
+it can claim). In this document,
 "we saw" marks an observation, and "this suggests" or "a likely reason" marks an
 interpretation.
 
@@ -1129,9 +1132,10 @@ up a direction it had left open: let an algorithm choose the next setting from a
   greedy dev M after update 60, minus the start's 8.84. The search starts from E12's four runs, and
   it repeats its leading setting on new seeds, because one good run can be luck.
 - **The test of H1.** Arms B and I (λ = 1, δ = 0.95) in pairs at the chosen setting, on new seeds,
-  measured on the 500 test games. The number of pairs is not fixed. So the run notebook hides the
-  results of these runs, and one person opens them, once, after every session has stopped. The
-  verdict rule is in the card of `E14_analysis.ipynb`.
+  measured on the 500 test games. The run notebook hides the results of these runs, and one
+  person opens them, once, after every session has stopped, so nobody's choice of when to stop
+  can follow a result. The verdict rule is in the card of `E14_analysis.ipynb`, and the number of
+  pairs below.
 - **What to expect.** In a simulation on 300 made-up score surfaces, with a seed-to-seed spread of
   0.3 moves, the search gained 0.46 moves over the default setting on average, and settings picked
   at random 0.40. So the algorithm helps a little, and most of the gain comes from trying many
@@ -1152,6 +1156,40 @@ up a direction it had left open: let an algorithm choose the next setting from a
 - **Beside E13.** E13 asks about the credit rule at one fixed setting, and E14 about the settings
   with per-game credit. E14 reads E13's arm B runs at seeds 1 and 2 if they are finished, and never
   E13's arm I. It changes nothing in E13's queue.
+
+**What E14's test of H1 can claim (added 2026-12-17, while the search ran, before anyone could see
+an I-vs-B result).** E14 is meant to help answer H1, not only to tune. Its second part is therefore
+a test, not a pilot: the setting comes from arm B's runs alone, the seeds and games were fixed
+before the first pair, the verdict rule was written before the first run, and nobody sees a result
+until every session has stopped. E13's results, pushed the same day, set the number of pairs and
+sharpen the limits below. Each limit narrows what the verdict covers; none of them stops the test.
+- **At least 6 complete pairs (12 runs).** E13 measured how far runs of the same setting land
+  apart: 0.36 moves between training seeds (95% interval 0.22 to 1.04, from six runs), so the
+  difference within one pair varies by about 0.5 moves. With that spread, 2 or 3 pairs would most
+  likely end "inconclusive". In a simulation of the verdict rule, 6 pairs give a clear verdict 89%
+  of the time if the bonus does nothing ("no gain as large as 10%"), and 97% if it saves 1.2 moves,
+  about 15% ("supported"). If the true gain sits near the 10% line, "supported" stays below about
+  45% at any number of pairs. 6 pairs cost about 25 T4-hours or 15 L4-hours. More pairs are
+  welcome. Each session's progress line, `H1 test at …: N pairs complete`, gives the count without
+  any result: decide when to stop from that count and the time left, never from a result.
+- **The bonus weight is 1, not the planned 0.2.** At the hint start, the share of arm I's
+  advantage that differs from arm B's is 0.16% at λ = 0.2 and 3.1% at λ = 1
+  (`docs/findings-2026-12-13-arm-separation.md`), so at 0.2 the bonus could hardly change the
+  training. The verdict answers H1 for λ = 1 and δ = 0.95. λ = 0.2 is not tested here, and moving
+  the main runs to λ = 1 would need a written team decision (guidance 3 under "Adding an
+  experiment" in `notebooks/explore/README.md`).
+- **60 updates, not a main run's 150.** Every claim reads "within 60 updates".
+- **One setting, chosen for arm B.** The verdict holds at that setting. Because arm I played no part
+  in choosing it, the choice does not favour the bonus; a setting that suits arm I better could
+  give a different answer.
+- **H2 is not tested.** The analysis shows each arm's area under the dev learning curve as a
+  description, without a verdict rule, and E14 has no arm U.
+- **The test games are now used.** The I-vs-B runs, and the untrained start once, play all 500
+  test games with 16 candidates, the whole test split at that size. The main runs should play new
+  test games, for example a fresh set drawn from the same animals with rosters that no split has
+  used. If they reuse these 500, their report must say that E14 played them first. Either way, no
+  main-run setting may be chosen by E14's I-vs-B result (guidance 4 under "Adding an experiment" in
+  `notebooks/explore/README.md`).
 
 Every session opens the run notebook from this link:
 `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/50f68f3b61ab11a249438911073f6c94570befff/notebooks/explore/E14_automatic_search.ipynb`.
