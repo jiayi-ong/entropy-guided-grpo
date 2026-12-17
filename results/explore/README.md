@@ -1196,8 +1196,8 @@ which gives the verdicts on H1 and H2
 and U at 4, 4 and 2 seeds (40 to 43), 60 updates each at c = 0.05, 2e-5 and λ = 1, and plays the
 500 test games at the start and after each run's last update. Its queue holds the start and 10
 runs, about 18 T4-hours, and resumes across sessions as E13's did. Every session opens the
-notebook from this link, at the commit that sets `GIT_REF`:
-E15_LAUNCH_LINK.
+notebook from this link, at the commit that sets `GIT_REF` to `f8c706a`:
+`https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/3682f358a904c657cd593c3af13d8f31cd10be21/notebooks/explore/E15_main_run_h1_h2.ipynb`.
 
 **The team decision** chooses among:
 - re-pricing the move cost to c = 0.05, the row E12's table names;
