@@ -1,0 +1,227 @@
+# Decision (2026-12-17): the main run, E15, tests H1 and H2 under M4 credit in about 18 T4-hours
+
+**Status.** Decided by the team on 2026-12-17, before any data of the run. This record fixes the
+design of the main run: its arms, seeds, run length, measurements, interval method and verdict
+rules. The notebook that runs it, `notebooks/explore/E15_main_run_h1_h2.ipynb`, repeats the same
+design in its card. Its pre-registration is the commit that sets its `GIT_REF`.
+
+## In short
+
+- **What runs.** Arms B, I and U are trained for 60 updates each, all with M4 credit. Arm B gets
+  4 runs, arm I 4 and arm U 2, at new training seeds 40 to 43. That is 10 runs of about 1 hour
+  45 minutes each on a T4, about 18 T4-hours in all.
+- **What it answers.**
+  - **H1:** does the information bonus (arm I) lower M on the 500 test games by at least 10%
+    against arm B, without losing more than 2 percentage points of wins?
+  - **H2, first half:** does the bonus lower the area under the learning curve?
+  - **H2, second half:** does the discounted bonus (arm I) beat the undiscounted one (arm U) on
+    that area?
+- **How each answer reads.** Each hypothesis gets one of three verdicts, fixed now: *supported*,
+  *no* (the effect, if any, is smaller than the bar), or *inconclusive*.
+- **What it is not.** E15 is not a pilot. Its verdicts are the project's evidence on H1 and H2,
+  at this setting. E14's H1 test, at its own searched setting, stays separate (below).
+
+## Why now
+
+The project is wrapping up. The guided-GRPO direction, per-move credit with M4, needed an
+answer rather than an open end.
+- E13 trained arms B and I with per-game credit, three seeds each. It stopped at its partway check
+  before any M4 run, because runs of the same setting ended far apart: the seed spread of greedy
+  dev M at update 60 was 0.36 moves (record `E13-17ab8db-818f76f0-pilot`).
+- The open draft `docs/decision-2026-12-17-step-level-credit.md` recommended setting M4 aside,
+  because a test of M4 against per-game credit would cost about 41 more T4-hours.
+- The team chose another question, one that fits the remaining budget of 16 to 18 T4-hours: with
+  M4 as the trainer's credit rule, do H1 and H2 hold? That question compares arms, not credit
+  rules, and E13's spread says how many runs it needs.
+
+E13 is closed with this decision. Its stage 2 (the M4 runs at seeds 0 to 2) will not run.
+
+## The design
+
+### What every run shares (E13's setting)
+
+- Qwen2.5-1.5B with LoRA, from E3's SFT adapter, with the candidate hint on.
+- Move cost c = 0.05 and learning rate 2e-5, as in E12's third run and E13.
+- β, the group size G = 4, 8 groups per update, the temperature and the micro-batch come from
+  `configs/explore/shared.json`, unchanged.
+- 60 updates, on the same 480 training games in the same order.
+- **M4 credit** (Eq. M4, `notebooks/explore/README.md`, section 4). Each move gets
+  A_t = r_t + V(k_{t+1}) − V(k_t) + b_t, with V = 0 after the last move.
+  - r_t is arm B's reward on the move.
+  - b_t is the arm's bonus on the move: 0 for arm B.
+  - V(k) is the average task reward still to come with k candidates left. It comes from the run's
+    own samples of the current update and the 3 before it, with the scored game left out. Rare
+    states are pooled until each value rests on at least 30 moves.
+  - This is the `sv_task` form: the values come from arm B's task reward, so each arm's bonus is
+    paid per move, on top of the same task credit.
+
+### The arms
+
+| Arm | Return | Runs | Seeds |
+|---|---|---|---|
+| B | R = 1[win] − c·M | 4 | 40, 41, 42, 43 |
+| I | B + λ Σ_t δ^(t−1) ΔH_t / H0, with λ = 1 and δ = 0.95 | 4 | 40, 41, 42, 43 |
+| U | the same as I, with δ = 1 (undiscounted) | 2 | 40, 41 |
+
+- **The queue order** interleaves the arms, so that a queue cut short still holds every arm:
+  B40, I40, U40, B41, I41, U41, B42, I42, B43, I43.
+- **The seeds are new.** No pilot used them, and E14 numbers its T4 pairs from seed 10 upward, so
+  seeds 40 to 43 keep the two H1 tests apart. A seed sets a run's LoRA initialization, its rollout
+  sampling and the order of its training games.
+
+### What is measured
+
+- **The start, once for the whole queue.** Greedy play on the 200 dev games and on all 500 test
+  games, plus probe EIG (the expected information gain of the policy's next question, averaged
+  over 128 fixed positions from E3). Every E13 run measured exactly the same start (dev M 8.84,
+  probe EIG 0.58657), so measuring it once loses nothing. Its gates compare it to those numbers.
+- **After updates 20 and 40:** greedy dev play and probe EIG.
+- **After update 60:** greedy dev play, greedy play on the 500 test games, and probe EIG.
+- **Each run's final LoRA adapter is saved** in its zip, so the run can be scored again later
+  (E13 saved none, so its runs cannot be scored on the test games).
+- Sampled dev play, which E13 measured at every point, is left out. It saves about 3 minutes per
+  point, and no verdict uses it.
+
+### The endpoints
+
+- **For H1:** M on the 500 test games after update 60, and the share of those games won
+  (success@20). M is the mean number of failure-penalized moves: a won game counts its moves, a
+  lost one counts 21.
+- **For H2:** the area under the dev learning curve, divided by its length:
+  A = (½ M₀ + M₂₀ + M₄₀ + ½ M₆₀) / 3, from greedy dev M at the four points (trapezoids). E14 uses
+  the same definition. A lower area means the run learned more, or sooner.
+
+### The verdict rules (fixed before any data)
+
+Each contrast gets a 95% t interval. The variance is pooled over all 10 runs, so it has
+10 − 3 = 7 degrees of freedom.
+
+| Hypothesis | The difference D | *Supported* | *No* | Otherwise |
+|---|---|---|---|---|
+| H1 | M_B − M_I (test, update 60) | the interval is above 0, D ≥ 10% of M_B, and the win share of arm I minus that of arm B is at least −2 points | the whole interval is below 10% of M_B ("no gain as large as 10%") | *inconclusive* |
+| H2, first half | A_B − A_I | the interval is above 0, and D ≥ 5% of A_B | the whole interval is below 5% of A_B | *inconclusive* |
+| H2, second half | A_U − A_I | the interval is above 0, and D ≥ 5% of A_U | the whole interval is below 5% of A_U | *inconclusive* |
+
+- Each M_ and A_ is the mean over that arm's runs.
+- A positive D means arm I is better.
+- The H1 rule is E14's Eq. E14.2, with an interval over runs instead of over pairs.
+- The three verdicts are read at 95% each. No correction is made for testing three hypotheses;
+  the record says so.
+
+### How precise this is
+
+From E13's spread, which rests on only three seeds per arm (4 degrees of freedom), so the true
+spread could be anywhere from about 0.6 to 2.9 times it:
+
+| Hypothesis | Seed spread used | Interval (±) | Bar | If the bonus does nothing: chance of *no* | If the true gain is 1.5 times the bar: chance of *supported* |
+|---|---|---|---|---|---|
+| H1 | 0.36 moves | 0.60 moves | about 0.83 moves | about 80% | about 93% |
+| H2, first half | 0.12 moves | 0.20 moves | about 0.42 moves | about 98% | about 98% |
+| H2, second half | 0.12 moves | 0.25 moves | about 0.42 moves | about 94% | about 96% |
+
+- At a true gain exactly at the bar, *supported* has a 50% chance, by the rule's design.
+- If M4 runs spread more than per-game runs did, the intervals widen. H1's chance of a firm *no*
+  falls to one half if the spread reaches about 0.50 moves. The record reports the spread each
+  arm had.
+
+### The health stop
+
+After the first run (B40), the queue stops if any of these holds:
+- a gate of the run fails, M4's own gates included (the credits add up to each game's return
+  minus V at its start, and every value rests on at least 30 moves);
+- fewer than 95% of the actions in greedy dev play at update 60 are valid;
+- greedy dev M at update 60 is more than 1 move above the start's.
+
+A stop would mean that M4 does not train at this setting. Whether to rerun with per-game credit is
+then a new team decision. No automatic fallback is built.
+
+## Why these choices
+
+**Arms B, I and U; T and S left out.** H1 needs arms I and B. H2 needs arm U for its second half.
+The control S (the shuffled bonus) and the success-only arm T do not fit the budget. Without S,
+a gain of arm I could come from extra reward variation rather than from information. This record
+names that gap rather than closing it.
+
+**4, 4 and 2 runs.** Among the splits of 10 runs, this one covers H1 and both halves of H2. Five
+runs each of arms B and I, with no arm U, would narrow H1's interval to ±0.53 moves (about 89%
+chance of a firm *no* if the bonus does nothing), but leave H2's second half untested. Three runs
+of each arm would leave H1 at ±0.72 moves (about 64%). Arm U can do with two runs because the
+learning-curve area spreads three times less than M at one point, and the pooled variance lends
+it the precision of the other arms.
+
+**60 updates, not the planned 150.** The main runs were planned at 150 updates (E6 kept 150 as a
+budget ceiling). 60 updates is the only length with measured learning at this setting (E12's
+third run and E13), and with a measured seed spread. 150 updates would allow 4 runs in the budget,
+too few for any interval. The verdicts therefore say "within 60 updates at learning rate 2e-5".
+
+**Intervals over runs, not over pairs.** The project planned paired differences: arms B and I at
+the same seed form a pair (README, section 6). E13 showed that pairing buys nothing here.
+- Runs of the same seed parted from the second update: E13's arm B at seed 0 and E12's third run
+  played the same first update token for token, and no training game was the same from the
+  fifth.
+- In E13, the differences between arms B and I at the same seed spread by 0.55 moves. That is what
+  two unrelated runs give (√2 × 0.36 = 0.51), so pairs share nothing measurable.
+- Unpaired intervals pooled over all runs have 7 degrees of freedom instead of 3, so they are
+  narrower for the same runs.
+
+The arms still share their seeds, which costs nothing. E8, which owns the main-run design keys
+(`main.*`), never ran; this record takes its place for E15.
+
+**H2 on the learning-curve area, with a bar of 5%.** H2 states no smallest effect. Its second half
+("discounting beats an undiscounted bonus") names no endpoint, and the README's section 6 says
+"lower M". A verdict of *no* needs a bar, so the team fixed one:
+- Both halves are read on the area, which is H2's own endpoint for its first half. The area
+  averages three points of training, so it spreads three times less than M at one point.
+- The bar is 5% of the comparator arm's area, about 0.42 moves: half of H1's 10%, because the area
+  includes points that had less training.
+- Reading the second half on final test M instead would give an interval of about ±0.74 moves
+  with two U runs, most likely *inconclusive*.
+
+**M4 credit for every arm.** This revisits the direction that the draft of
+`docs/decision-2026-12-17-step-level-credit.md` recommended setting aside; that record now
+carries the team's choice. M4 has never been trained with: no run measured its stability or its
+spread. Under its `sv_task` form, arm I's bonus becomes a nudge on each move, so the verdict on
+H1 reads "with the bonus credited per move". M4 was designed to separate arms I and B, which comes
+close to choosing a setting by its effect on the comparison H1 tests (README, "Adding an
+experiment", guidance 4). It was chosen from screens at learning rate 0 (E10, E11), before any
+training data of it existed, and the record says so.
+
+**λ = 1, not the abstract's 0.2.** E13 and E14 both use λ = 1. At λ = 0.2 the bonus moved the
+update too little for the arms to differ at all (E4: a cosine of 0.9992 between their
+advantages).
+
+**The test games.** H1 is about the 500 test games. E15 plays them once per run, after update 60,
+and once at the start. No setting is chosen on them. E14's paired H1 test plays the same 500
+test games at its own searched setting. The two tests are reported apart and never pooled, and
+whichever plays the test games second says so in its record.
+
+## What the design cannot rule out
+
+- **The spread comes from per-game runs.** M4 runs may spread differently. The verdict rules
+  still hold; only their chance of a firm answer changes.
+- **No control arm.** Without arm S, a gain of arm I cannot be traced to information rather than to
+  reward variation.
+- **M4's own effect is not tested.** Every arm uses M4, so E15 says nothing firm about whether M4
+  learns faster than per-game credit. The record compares the M4 arms with E13's per-game runs on
+  the dev games as a description only: different seeds, different sessions, and pilot data.
+- **One setting.** The verdicts hold for c = 0.05, learning rate 2e-5, λ = 1 and 60 updates.
+- **Greedy play.** M is read from greedy play, as the evaluation protocol fixes. Sampled play can
+  differ.
+
+## Cost
+
+About 1 hour 45 minutes per run: about 87 minutes of training (60 updates at about 87 seconds
+each, E13's measured rate) and about 17 minutes of measurement. With the start and the session
+setup, about 18 T4-hours. The queue resumes at the run level across sessions, as E13's did, so a
+disconnect loses at most the run in progress.
+
+## Where it lives
+
+- **Notebook:** `notebooks/explore/E15_main_run_h1_h2.ipynb`.
+- **Statistics:** `src/statistical_analysis/main_run.py` (the curve area, the pooled contrast and
+  the verdict rule), tested in `tests/test_main_run_stats.py`.
+- **Earlier records it builds on:**
+  - E13's record, `results/explore/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`;
+  - `docs/decision-2026-12-17-step-level-credit.md`;
+  - `docs/findings-2026-12-16-step-level-credit.md`;
+  - E14's design (branch `feat/hyperparameter-tuning`, `notebooks/explore/README.md` there).

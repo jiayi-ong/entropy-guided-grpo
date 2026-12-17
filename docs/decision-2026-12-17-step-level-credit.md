@@ -1,11 +1,13 @@
-# Decision (2026-12-17, open): test M4 at more seeds, or set it aside?
+# Decision (2026-12-17, decided): test M4 at more seeds, or set it aside?
 
-**Status.** Open: a draft for the team decision that E13's card names ("its outcome goes to a
+**Status.** Decided on 2026-12-17. It began as a draft for the team decision that E13's card names ("its outcome goes to a
 team decision: whether the main runs use M4"). E13's queue stopped at its partway check, after
 stage 1, so it gives no verdict on M4. By the card's reading rule, whether a larger queue is
 worth its cost is the team's call. This document brings together what E13 found, what a
 decisive test would cost, and the options. Nothing in `configs/explore/shared.json` changes. The
-section "The decision" near the end is left for the team to fill in.
+section "The decision" near the end was left for the team to fill in. **Decided on
+2026-12-17:** neither option A nor B as written. M4 becomes the credit rule of the main run, E15,
+which tests H1 and H2 (see "The decision").
 
 ## In short
 
@@ -104,11 +106,28 @@ itself gained (about 0.5 moves), so it is an unlikely effect to test for.
 example, if E6 at c = 0.05 shows a flat curve after 150 updates), M4's learning test becomes
 worth its cost. Option C is then a cheap first step.
 
-## The decision (to be filled in by the team)
+## The decision
 
-- **M4** (A, B or C above, or another choice): _open_
-- **If B: seeds per cell, and whether stage 1's runs are kept:** _open_
-- **Decided by, and when:** _open_
+- **M4:** another choice, D. M4 (the `sv_task` form) is the credit rule of every arm of the main
+  run, E15. There is no separate test of M4 against per-game credit.
+- **E13:** closed at its partway check. Its stage 2 (the M4 runs at seeds 0 to 2) will not run.
+- **Decided by, and when:** the team, on 2026-12-17.
+
+**Why the team chose D.** The project is wrapping up, and the remaining budget is 16 to 18
+T4-hours. Option B would need about 41 T4-hours, more than twice that, for a question about the
+trainer, and could still end inconclusive. Option A would leave the guided-GRPO direction
+without an answer. Option D revisits the direction that option A set aside, with a question that fits the budget: with M4 as
+the credit rule, do H1 and H2 hold? That question compares arms, not credit rules. E13's measured
+spread shows that 10 runs can answer it (`docs/decision-2026-12-17-main-run.md`).
+
+**What D gives up.**
+- M4's own effect on learning, against per-game credit, stays untested. E15's record compares its
+  M4 arms with E13's per-game runs on the dev games as a description only (different seeds and
+  sessions, and pilot data).
+- M4 has never been trained with. E15 stops after its first run if M4 breaks training (its
+  "health stop").
+- Under `sv_task`, arm I's bonus is paid on each move, so a verdict on H1 reads "with the bonus
+  credited per move".
 
 ## Also from E13's stage 1 (for other decisions)
 
