@@ -206,3 +206,15 @@ What this means for comparisons of single runs (an interpretation):
   allocated was 7.92 to 7.97 GiB in every run, with no memory error. The memory reserved by
   PyTorch's allocator peaked at 14.37 GiB, the largest over the six runs of the session's one
   process.
+
+## Note added after the record (2026-12-17)
+- **E13 is closed.** The team did not run its stage 2. In its place, the main run E15 tests H1
+  and H2 with M4 credit in every arm (`docs/decision-2026-12-17-main-run.md` and
+  `docs/decision-2026-12-17-step-level-credit.md`).
+- **What E15 takes from this run:** the setting (c = 0.05, 2e-5, λ = 1, 60 updates), the code,
+  the start that E15's first item must reproduce (greedy dev M 8.84 and probe EIG 0.5866 on the
+  same games), and the seed spread that sizes E15 (0.36 moves in greedy dev M at update 60, and
+  0.12 in the area under the dev learning curve).
+- **What E15 reads from this run:** section 5 of E15 compares its M4 runs with this run's six
+  per-game runs, from their `summary.json` files in this folder, as a description only.
+- **The text above is unchanged.**
