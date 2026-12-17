@@ -1,13 +1,17 @@
 """A narrow TRL 0.29.0 adapter for local multi-turn generation.
 
-TRL keeps ownership of GRPO advantages, loss, accumulation, optimization, and
-distributed gradient synchronization. This file overrides only generation.
-The version pin and mask integration tests protect that internal boundary.
+TRL keeps ownership of the loss, accumulation, optimization, and distributed gradient
+synchronization. This file overrides generation, and, only under RunConfig.credit =
+"state_value" (M4, E13), the advantages: TRL's per-sample advantage is replaced by one credit
+per move, spread over that move's tokens. Under the default "per_game" TRL's advantages are
+kept untouched. The version pin and mask integration tests protect that internal boundary.
 """
 
 import hashlib
+import json
 import random
 import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
@@ -24,13 +28,22 @@ from contracts import GameSpec, Predicate
 from integration.artifacts import (
     append_json,
     fingerprint,
+    json_default,
     mark_checkpoint,
     publish_run,
     write_json,
 )
 from parser.base import QuestionParser
-from reward_design.rewards import RewardCalculator, shuffle_information
-from rl_pipeline.config import RunConfig
+from reward_design.rewards import RewardCalculator, SpeedReward, shuffle_information
+from rl_pipeline.advantages import (
+    group_state_sums,
+    pooled_state_values,
+    state_value_credit,
+    state_value_sums,
+    token_credit,
+    window_values,
+)
+from rl_pipeline.config import PER_MOVE_REWARDS, RunConfig
 from rl_pipeline.models import CachedTransformersPolicy
 from rl_pipeline.rollout import play_games
 
@@ -94,6 +107,12 @@ class GameGRPOTrainer(GRPOTrainer):
         # Rollouts rebuild each prompt; they must use the catalog games_by_prompt was keyed with.
         self.catalog = catalog
         self.definitions = definitions
+        # M4's value window: one entry per generation call (one update), each a list of
+        # (game_id, state_value_sums of one sample). It lives only in memory, so a run resumed
+        # from a checkpoint would start with an empty window; E13 never resumes inside a run.
+        self.value_window: deque[list[tuple[str, dict[int, tuple[float, int]]]]] = deque(
+            maxlen=run.value_window_updates
+        )
         super().__init__(reward_funcs=episode_reward, **kwargs)
 
     def publish(self) -> None:
@@ -258,15 +277,156 @@ class GameGRPOTrainer(GRPOTrainer):
                 sum(reward.components.get(name, 0.0) for reward in rewards) / count
             )
         self.log(metrics)
+        extra: dict[str, Any] = {
+            "env_mask": [trace.policy_mask for trace in traces],
+            "episode_rewards": [reward.total for reward in rewards],
+        }
+        if self.run_config.reward in PER_MOVE_REWARDS:
+            # Per-move data for the credit log and for M4. TRL merges these lists into its
+            # inputs, one entry per sample, before it scores the batch.
+            extra |= {
+                "game_id": [trace.game_id for trace in traces],
+                "rollout_id": [trace.rollout_id for trace in traces],
+                "moves": [
+                    self._move_records(trace, game, reward.total)
+                    for trace, game, reward in zip(traces, games, rewards, strict=True)
+                ],
+            }
         return (
             [trace.prompt_ids for trace in traces],
             [trace.completion_ids for trace in traces],
             [trace.logprobs for trace in traces],
-            {
-                "env_mask": [trace.policy_mask for trace in traces],
-                "episode_rewards": [reward.total for reward in rewards],
-            },
+            extra,
         )
+
+    def _move_records(self, trace: Any, game: GameSpec, total: float) -> list[dict[str, Any]]:
+        """One record per move: the state, the move's kind, and its task reward and bonus.
+
+        The task reward is arm B's per-move reward at this run's c; the bonus is the rest of
+        the scorer's per-move reward (0 for arm B). They must add up to the game's return.
+        """
+        task = SpeedReward(move_cost=self.run_config.move_cost).move_rewards(trace, game)
+        full = self.scorer.move_rewards(trace, game)  # type: ignore[attr-defined]
+        assert trace.transitions, "Every sample has at least one move."
+        assert abs(sum(full) - total) <= 1e-9, "Per-move rewards must add up to the return."
+        return [
+            {
+                "k_before": move.surviving_before,
+                "k_after": move.surviving_after,
+                "eligible": move.information_eligible,
+                "eig": move.expected_information_gain,
+                "end_reason": move.end_reason,
+                "task_reward": task_reward,
+                "bonus": full_reward - task_reward,
+            }
+            for move, task_reward, full_reward in zip(trace.transitions, task, full, strict=True)
+        ]
+
+    def _generate_and_score_completions(self, inputs: list[dict[str, Any]]) -> dict[str, Any]:
+        """TRL's batch, with the credit of every move logged, and M4's advantages if chosen.
+
+        Under "per_game" the batch is TRL's own; each move is logged with its sample's
+        advantage. Under "state_value" (M4, Eq. M4 in notebooks/explore/README.md, section 4):
+
+            A_t = r_t + V(k_{t+1}) - V(k_t) + b_t,   V = 0 after the last move,
+
+        with r_t the task reward, b_t the bonus, and V from the value window (`window_values`,
+        leaving the scored game out). Each token of move t's action carries A_t, and other
+        tokens 0, so TRL receives a (samples x completion tokens) advantage tensor. There is
+        no group mean and no scaling. Rows go to <output_dir>/credit-<rank>.jsonl, and under
+        "state_value" the window's values to <output_dir>/values.jsonl.
+        """
+        output = super()._generate_and_score_completions(inputs)
+        if not self.model.training or "moves" not in inputs[0]:
+            return output
+        run = self.run_config
+        update = self.state.global_step + 1
+        moves = [example["moves"] for example in inputs]
+        game_ids = [example["game_id"] for example in inputs]
+        task = [np.array([m["task_reward"] for m in sample]) for sample in moves]
+        bonus = [np.array([m["bonus"] for m in sample]) for sample in moves]
+        policy = (output["completion_mask"] * output["tool_mask"]).cpu().numpy()
+        values_used: list[list[tuple[float, float, int]] | None] = [None] * len(moves)
+        if run.credit == "state_value":
+            # The value window assumes one generation call per update on one process, and
+            # one run of policy tokens per move (masked truncation would erase whole samples).
+            assert self.accelerator.num_processes == 1, "State-value credit runs on one process."
+            assert self.args.steps_per_generation == self.args.gradient_accumulation_steps, (
+                "State-value credit needs one generation per update."
+            )
+            assert not self.args.mask_truncated_completions, (
+                "Masked truncation would erase moves that state-value credit gives credit to."
+            )
+            self.value_window.append(
+                [
+                    (game, state_value_sums(rewards, [m["k_before"] for m in sample]))
+                    for game, rewards, sample in zip(game_ids, task, moves, strict=True)
+                ]
+            )
+            window = [entry for batch in self.value_window for entry in batch]
+            groups, tables = window_values(window, game_ids, min_moves=run.value_min_moves)
+            rows = []
+            for i, sample in enumerate(moves):
+                labels = [groups[m["k_before"]] for m in sample]
+                table = tables[game_ids[i]]
+                values = {label: value for label, (value, _) in table.items()}
+                credit = state_value_credit(task[i], labels, values) + bonus[i]
+                before = [values[label] for label in labels]
+                values_used[i] = [
+                    (v_before, v_after, table[label][1])
+                    for v_before, v_after, label in zip(
+                        before, [*before[1:], 0.0], labels, strict=True
+                    )
+                ]
+                rows.append(token_credit(credit, policy[i]))
+            advantages = output["advantages"]
+            output["advantages"] = torch.tensor(
+                np.stack(rows), dtype=advantages.dtype, device=advantages.device
+            )
+            grouped = [(game, group_state_sums(sums, groups)) for game, sums in window]
+            pooled = pooled_state_values(grouped, leave_out=None)
+            append_json(
+                Path(self.args.output_dir) / "values.jsonl",
+                {"update": update, "groups": groups, "values": pooled},
+            )
+        self._log_credit(inputs, output, update, values_used, policy)
+        return output
+
+    def _log_credit(
+        self,
+        inputs: list[dict[str, Any]],
+        output: dict[str, Any],
+        update: int,
+        values_used: list[list[tuple[float, float, int]] | None],
+        policy: np.ndarray,
+    ) -> None:
+        """Write one row per move, and the mean size of the advantage on policy tokens."""
+        advantages = output["advantages"].detach().cpu().numpy()
+        rank = self.accelerator.process_index
+        lines = []
+        for i, example in enumerate(inputs):
+            runs = None
+            if advantages.ndim == 2:
+                starts = np.flatnonzero(np.diff(np.concatenate(([0], policy[i]))) == 1)
+                runs = advantages[i, starts]  # every token of a run carries its move's credit
+            for t, move in enumerate(example["moves"]):
+                used = values_used[i]
+                row = {
+                    "update": update,
+                    "rollout_id": example["rollout_id"],
+                    "game_id": example["game_id"],
+                    "move": t + 1,
+                    **move,
+                    "credit": float(runs[t]) if runs is not None else float(advantages[i]),
+                    "v_before": used[t][0] if used else None,
+                    "v_after": used[t][1] if used else None,
+                    "value_moves": used[t][2] if used else None,
+                }
+                lines.append(json.dumps(row, default=json_default))
+        with (Path(self.args.output_dir) / f"credit-{rank}.jsonl").open("a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        per_token = advantages if advantages.ndim == 2 else advantages[:, None] * policy
+        self.log({"credit/mean_abs_token_advantage": float(np.abs(per_token[policy == 1]).mean())})
 
 
 class RunCallback(TrainerCallback):

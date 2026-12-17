@@ -323,3 +323,180 @@ def test_train_worker_checks_and_records_the_shown_candidates(
     assert json.loads((root / "run.json").read_text())["contract_version"] == (
         "chat-transcript-v2-remaining"
     )
+
+
+# --- M4 in training (E13): the trainer's credit option ---
+
+
+def credit_trainer(
+    tmp_path: Path, assets: Path, *, parser: QuestionParser | None = None, **changes: Any
+) -> tuple[GameGRPOTrainer, list[str]]:
+    """A trainer for arm B at c = 0.05, and the prompts of two of its games.
+
+    `UnsupportedParser` makes every game run to its 3-move limit, so each sample has three
+    runs of policy tokens separated by feedback.
+    """
+    options = {k: changes.pop(k) for k in ("mask_truncated_completions",) if k in changes}
+    run = replace(
+        run_config(), **{"reward": "speed", "move_cost": 0.05, "value_min_moves": 1, **changes}
+    )
+    args = {
+        **default_trainer_options(str(tmp_path)),
+        "per_device_train_batch_size": 8,
+        "loss_type": "dr_grpo",
+        "scale_rewards": "none",
+        "save_strategy": "no",
+        "report_to": [],
+        **options,
+    }
+    torch.set_num_threads(1)
+    set_seed(0)
+    model, tokenizer = load_training_policy(run, assets, dtype=torch.float32)
+    games, catalog, definitions = load_training_games(run)
+    trainer = build_trainer(
+        run, GRPOConfig(**args), model=model, tokenizer=tokenizer, games=games, catalog=catalog,
+        definitions=definitions, parser=parser or UnsupportedParser(), scorer=build_scorer(run),
+    )  # fmt: skip
+    model.train()
+    return trainer, list(trainer.games_by_prompt)[:2]
+
+
+def generate(trainer: GameGRPOTrainer, prompts: list[str], step: int = 0) -> dict[str, Any]:
+    trainer.state.global_step = step
+    return trainer._generate_and_score_completions(
+        [{"prompt": p} for p in prompts for _ in range(4)]
+    )
+
+
+def read_rows(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def by_sample(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Credit rows grouped by rollout, in the order the samples were written (the batch's)."""
+    order = list(dict.fromkeys(row["rollout_id"] for row in rows))
+    return [[row for row in rows if row["rollout_id"] == rollout] for rollout in order]
+
+
+def policy_runs(mask: list[int]) -> list[list[int]]:
+    """The token positions of each maximal run of 1s."""
+    runs: list[list[int]] = []
+    for position, value in enumerate(mask):
+        if value and (position == 0 or not mask[position - 1]):
+            runs.append([])
+        if value:
+            runs[-1].append(position)
+    return runs
+
+
+def test_run_config_checks_the_credit_option() -> None:
+    with pytest.raises(ValueError):
+        replace(run_config(), credit="bogus")
+    with pytest.raises(ValueError):
+        replace(run_config(), credit="state_value")  # the fixture reward has no per-move form
+    with pytest.raises(ValueError):
+        replace(run_config(), reward="speed", credit="state_value", value_window_updates=0)
+    replace(run_config(), reward="information", credit="state_value")
+
+
+def test_per_game_credit_keeps_trls_advantages(tmp_path: Path, assets: Path) -> None:
+    trainer, prompts = credit_trainer(tmp_path, assets, credit="per_game")
+    output = generate(trainer, prompts)
+    advantages = output["advantages"]
+    assert advantages.dim() == 1
+    samples = by_sample(read_rows(tmp_path / "credit-0.jsonl"))
+    returns = torch.tensor([sum(m["task_reward"] + m["bonus"] for m in moves) for moves in samples])
+    expected = returns - returns.view(-1, 4).mean(dim=1).repeat_interleave(4)
+    torch.testing.assert_close(advantages, expected.to(advantages.dtype), atol=1e-6, rtol=0)
+    for i, moves in enumerate(samples):
+        assert all(m["credit"] == pytest.approx(float(advantages[i])) for m in moves)
+        assert all(m["v_before"] is None and m["value_moves"] is None for m in moves)
+
+
+@pytest.mark.parametrize("reward", ["speed", "information"])
+def test_state_value_credit_replaces_advantages_per_token(
+    tmp_path: Path, assets: Path, reward: str
+) -> None:
+    trainer, prompts = credit_trainer(tmp_path, assets, credit="state_value", reward=reward)
+    output = generate(trainer, prompts)
+    advantages = output["advantages"]
+    assert advantages.shape == output["completion_ids"].shape
+    assert (
+        advantages.dtype == torch.float32 and advantages.device == output["completion_ids"].device
+    )
+    mask = (output["completion_mask"] * output["tool_mask"]).tolist()
+    samples = by_sample(read_rows(tmp_path / "credit-0.jsonl"))
+    assert len(samples) == 8
+    for i, moves in enumerate(samples):
+        runs = policy_runs(mask[i])
+        assert len(runs) == len(moves) == 3
+        for run, move in zip(runs, moves, strict=True):
+            assert torch.allclose(advantages[i, run], torch.tensor(move["credit"]))
+        outside = [p for p in range(len(mask[i])) if not mask[i][p]]
+        assert torch.count_nonzero(advantages[i, outside]) == 0
+        for move in moves:
+            expected = move["task_reward"] + move["bonus"] + move["v_after"] - move["v_before"]
+            assert move["credit"] == pytest.approx(expected, abs=1e-9)
+        total = sum(m["task_reward"] + m["bonus"] for m in moves) - moves[0]["v_before"]
+        assert sum(m["credit"] for m in moves) == pytest.approx(total, abs=1e-9)
+        assert moves[-1]["v_after"] == 0.0
+        assert all(m["value_moves"] >= 1 for m in moves)
+
+
+def test_state_value_window_keeps_the_last_updates(tmp_path: Path, assets: Path) -> None:
+    trainer, prompts = credit_trainer(
+        tmp_path, assets, credit="state_value", value_window_updates=2
+    )
+    for step in range(3):
+        generate(trainer, prompts, step=step)
+    assert len(trainer.value_window) == 2
+    rows = read_rows(tmp_path / "credit-0.jsonl")
+    last = read_rows(tmp_path / "values.jsonl")[-1]
+    assert last["update"] == 3
+    in_window = sum(row["update"] in {2, 3} for row in rows)
+    assert sum(moves for _, moves in last["values"].values()) == in_window
+
+
+def test_state_value_rejects_masked_truncation(tmp_path: Path, assets: Path) -> None:
+    trainer, prompts = credit_trainer(
+        tmp_path, assets, credit="state_value", mask_truncated_completions=True
+    )
+    with pytest.raises(AssertionError, match="Masked truncation"):
+        generate(trainer, prompts)
+
+
+def test_state_value_training_step_runs_with_accumulation(tmp_path: Path, assets: Path) -> None:
+    run = replace(
+        run_config(), reward="speed", move_cost=0.05, credit="state_value", value_min_moves=1
+    )
+    options = {
+        **default_trainer_options(str(tmp_path)),
+        "max_steps": 1,
+        "per_device_train_batch_size": 4,
+        "gradient_accumulation_steps": 2,
+        "steps_per_generation": 2,
+        "loss_type": "dr_grpo",
+        "scale_rewards": "none",
+        "save_strategy": "no",
+        "report_to": [],
+    }
+    validate_options(options)
+    torch.set_num_threads(1)
+    set_seed(options["seed"])
+    model, tokenizer = load_training_policy(run, assets, dtype=torch.float32)
+    games, catalog, definitions = load_training_games(run)
+    parser = build_parser(run, catalog, definitions, cache_dir=tmp_path / "parser", num_processes=1)
+    trainer = build_trainer(
+        run, GRPOConfig(**options), model=model, tokenizer=tokenizer, games=games,
+        catalog=catalog, definitions=definitions, parser=parser, scorer=build_scorer(run),
+    )  # fmt: skip
+    recorder = GradientRecorder()
+    trainer.add_callback(recorder)
+    model.train()
+    trainer.train()
+    assert recorder.microbatches == 2
+    rows = read_rows(tmp_path / "credit-0.jsonl")
+    assert {row["update"] for row in rows} == {1}
+    assert len({row["rollout_id"] for row in rows}) == 8
+    gradient = torch.cat([g.flatten() for g in recorder.gradients.values()])
+    assert torch.isfinite(gradient).all() and gradient.abs().max() > 0
