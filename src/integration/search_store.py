@@ -90,12 +90,12 @@ class StoreView:
 
     def active(self, now: datetime, stale_minutes: float) -> list[RunSpec]:
         """The runs some session is working on now."""
-        return _unique(c for c in self._open_claims() if is_live(c, now, stale_minutes))
+        return _unique(c for c in self.open_claims() if is_live(c, now, stale_minutes))
 
     def abandoned(self, now: datetime, stale_minutes: float) -> list[RunSpec]:
         """The runs that were started, have no result, and nobody is working on."""
         active = {spec.run_id for spec in self.active(now, stale_minutes)}
-        return [spec for spec in _unique(self._open_claims()) if spec.run_id not in active]
+        return [spec for spec in _unique(self.open_claims()) if spec.run_id not in active]
 
     def counted_results(self) -> list[dict[str, Any]]:
         """One result per run: the first finished one, or a failure if it never finished."""
@@ -107,7 +107,7 @@ class StoreView:
                 counted.setdefault(row["run_id"], row)
         return list(counted.values())
 
-    def _open_claims(self) -> list[dict[str, Any]]:
+    def open_claims(self) -> list[dict[str, Any]]:
         # A claim ends when its session exports the run, or when any session finishes it.
         done = {row["run_id"] for row in self.results if row["status"] in DONE}
         closed = {(row["run_id"], row["session"], row["claimed_utc"]) for row in self.results}
@@ -287,7 +287,7 @@ class SearchStore:
             and claim["session"] != self.session
             and is_live(claim, now, self.stale_minutes)
             and (before is None or (claim["claimed_utc"], claim["session"]) < before)
-            for claim in self.view()._open_claims()
+            for claim in self.view().open_claims()
         )
 
 
