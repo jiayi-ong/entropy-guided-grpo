@@ -1115,7 +1115,9 @@ M4, at three training seeds each (c = 0.05, 2e-5, 60 updates). It gives a verdic
 error rates, on learning (moves saved) and on separation (early question EIG). Its stage 1, the
 six per-game runs (about 12 T4-hours), is next. Its partway check then decides whether the six M4
 runs follow. Stage 1 also gives c = 0.05 at 2e-5 at two more seeds, which the draft pricing
-decision's option B asks for.
+decision's option B asks for. Open every session of the queue from this link, which is at the
+commit that sets `GIT_REF` (to `17ab8db`, E13's reviewed code):
+`https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/72321951c26b5f6ea26a27ef9de82f161110c36c/notebooks/explore/E13_per_move_credit_in_training.ipynb`.
 
 **The team decision** chooses among:
 - re-pricing the move cost to c = 0.05, the row E12's table names;
