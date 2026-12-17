@@ -436,9 +436,11 @@ def test_state_value_credit_replaces_advantages_per_token(
         assert torch.count_nonzero(advantages[i, outside]) == 0
         for move in moves:
             expected = move["task_reward"] + move["bonus"] + move["v_after"] - move["v_before"]
-            assert move["credit"] == pytest.approx(expected, abs=1e-9)
+            # The log keeps the exact (float64) credit, so the identity holds to rounding of
+            # float64, far below float32's 1e-8: the notebook's 1e-9 gate depends on it.
+            assert move["credit"] == pytest.approx(expected, abs=1e-12)
         total = sum(m["task_reward"] + m["bonus"] for m in moves) - moves[0]["v_before"]
-        assert sum(m["credit"] for m in moves) == pytest.approx(total, abs=1e-9)
+        assert sum(m["credit"] for m in moves) == pytest.approx(total, abs=1e-12)
         assert moves[-1]["v_after"] == 0.0
         assert all(m["value_moves"] >= 1 for m in moves)
 

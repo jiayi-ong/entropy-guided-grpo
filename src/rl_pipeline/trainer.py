@@ -347,6 +347,12 @@ class GameGRPOTrainer(GRPOTrainer):
         bonus = [np.array([m["bonus"] for m in sample]) for sample in moves]
         policy = (output["completion_mask"] * output["tool_mask"]).cpu().numpy()
         values_used: list[list[tuple[float, float, int]] | None] = [None] * len(moves)
+        # Each move's credit as computed, in float64. Under per_game it is the sample's TRL
+        # advantage (float32); under state_value the exact M4 credit, before the cast to TRL's
+        # dtype, so the log's identities hold to float64 rounding.
+        credits = [
+            np.full(len(sample), float(output["advantages"][i])) for i, sample in enumerate(moves)
+        ]
         if run.credit == "state_value":
             # The value window assumes one generation call per update on one process, and
             # one run of policy tokens per move (masked truncation would erase whole samples).
@@ -371,6 +377,7 @@ class GameGRPOTrainer(GRPOTrainer):
                 table = tables[game_ids[i]]
                 values = {label: value for label, (value, _) in table.items()}
                 credit = state_value_credit(task[i], labels, values) + bonus[i]
+                credits[i] = credit
                 before = [values[label] for label in labels]
                 values_used[i] = [
                     (v_before, v_after, table[label][1])
@@ -389,7 +396,7 @@ class GameGRPOTrainer(GRPOTrainer):
                 Path(self.args.output_dir) / "values.jsonl",
                 {"update": update, "groups": groups, "values": pooled},
             )
-        self._log_credit(inputs, output, update, values_used, policy)
+        self._log_credit(inputs, output, update, credits, values_used, policy)
         return output
 
     def _log_credit(
@@ -397,6 +404,7 @@ class GameGRPOTrainer(GRPOTrainer):
         inputs: list[dict[str, Any]],
         output: dict[str, Any],
         update: int,
+        credits: list[np.ndarray],
         values_used: list[list[tuple[float, float, int]] | None],
         policy: np.ndarray,
     ) -> None:
@@ -405,10 +413,6 @@ class GameGRPOTrainer(GRPOTrainer):
         rank = self.accelerator.process_index
         lines = []
         for i, example in enumerate(inputs):
-            runs = None
-            if advantages.ndim == 2:
-                starts = np.flatnonzero(np.diff(np.concatenate(([0], policy[i]))) == 1)
-                runs = advantages[i, starts]  # every token of a run carries its move's credit
             for t, move in enumerate(example["moves"]):
                 used = values_used[i]
                 row = {
@@ -417,7 +421,7 @@ class GameGRPOTrainer(GRPOTrainer):
                     "game_id": example["game_id"],
                     "move": t + 1,
                     **move,
-                    "credit": float(runs[t]) if runs is not None else float(advantages[i]),
+                    "credit": float(credits[i][t]),
                     "v_before": used[t][0] if used else None,
                     "v_after": used[t][1] if used else None,
                     "value_moves": used[t][2] if used else None,
