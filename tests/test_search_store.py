@@ -63,7 +63,7 @@ def test_names() -> None:
     pair = RunSpec.test("I", 3, CONFIG, seed=13)
     assert (pair.slot, pair.run_id, pair.phase, pair.arm) == (
         "test-I-p03",
-        "test-I-p03-s13",
+        "test-I-p03-c0.1-lr3e-05-b0.03-T1.15-s13",
         "test",
         "I",
     )

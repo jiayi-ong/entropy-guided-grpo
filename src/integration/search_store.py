@@ -30,6 +30,12 @@ KEPT_CHECKPOINTS = 2  # the newest, and one to fall back to if the newest is dam
 DONE = ("finished", "stopped")
 
 
+def _short(config: Config) -> str:
+    return (
+        f"c{config.move_cost:g}-lr{config.learning_rate:g}-b{config.beta:g}-T{config.temperature:g}"
+    )
+
+
 @dataclass(frozen=True)
 class RunSpec:
     """What one run trains.
@@ -49,17 +55,13 @@ class RunSpec:
     def search(number: int, config: Config, *, seed: int) -> "RunSpec":
         """Search run `number`: arm B at a config the search picked."""
         slot = f"search-{number:02d}"
-        settings = (
-            f"c{config.move_cost:g}-lr{config.learning_rate:g}-b{config.beta:g}"
-            f"-T{config.temperature:g}"
-        )
-        return RunSpec(f"{slot}-{settings}-s{seed}", slot, "search", "B", config, seed)
+        return RunSpec(f"{slot}-{_short(config)}-s{seed}", slot, "search", "B", config, seed)
 
     @staticmethod
     def test(arm: str, pair: int, config: Config, *, seed: int) -> "RunSpec":
         """One half of an I-vs-B pair at the chosen config."""
         slot = f"test-{arm}-p{pair:02d}"
-        return RunSpec(f"{slot}-s{seed}", slot, "test", arm, config, seed)
+        return RunSpec(f"{slot}-{_short(config)}-s{seed}", slot, "test", arm, config, seed)
 
     @staticmethod
     def start(config: Config) -> "RunSpec":
@@ -198,6 +200,11 @@ class SearchStore:
     def heartbeat(self, spec: RunSpec, *, step: int) -> None:
         """Record that this session is alive and how far the run is."""
         self._update_claim(spec, heartbeat_utc=self.clock().isoformat(), step=step)
+
+    def last_step(self, spec: RunSpec) -> int | None:
+        """The last update this session reported for a run."""
+        claim = self._own_claim(spec)
+        return claim["step"] if claim else None
 
     def release(self, spec: RunSpec) -> None:
         """Let go of a run, so another session can continue it at once."""

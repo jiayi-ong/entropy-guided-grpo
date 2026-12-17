@@ -182,8 +182,12 @@ def pair_table(view: StoreView) -> tuple[pd.DataFrame, list[str]]:
         the run names.
     """
     halves: dict[int, dict[str, dict[str, Any]]] = {}
+    chosen = view.choice["config"] if view.choice else None
     for row in view.counted_results():
-        if row["phase"] == "test" and row["arm"] in ("B", "I") and row["status"] == "finished":
+        is_half = row["phase"] == "test" and row["arm"] in ("B", "I")
+        # If Drive was very slow, two sessions may have chosen different configs; the earliest
+        # choice counts, and runs at another config are never paired.
+        if is_half and row["status"] == "finished" and row["config"] == chosen:
             pair = int(row["slot"].rsplit("-p", 1)[1])
             halves.setdefault(pair, {})[row["arm"]] = row
     rows = [

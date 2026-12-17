@@ -117,9 +117,17 @@ def test_progress_counts_pairs_and_runs() -> None:
     assert "1 pair complete, 1 open" in text
 
 
+def test_runs_at_another_config_are_never_paired() -> None:
+    # Two sessions could choose different configs if Drive is very slow; only one choice counts.
+    stray = result(RunSpec.test("I", 2, OTHER, seed=12), "finished", test_M=1.0, test_success=1.0)
+    partner = result(B2, "finished", test_M=8.3, test_success=0.9)
+    table, unpaired = pair_table(StoreView([], [*VIEW.results, partner, stray], VIEW.choice, False))
+    assert list(table["pair"]) == [1] and unpaired == [B2.run_id]
+
+
 def test_pairs_need_both_arms() -> None:
     table, unpaired = pair_table(
-        StoreView([], [*VIEW.results, result(B2, "finished", test_M=8.3, test_success=0.9)], None, False)
+        StoreView([], [*VIEW.results, result(B2, "finished", test_M=8.3, test_success=0.9)], VIEW.choice, False)
     )  # fmt: skip
     assert unpaired == [B2.run_id]
     expected = {"pair": 1, "M_B": 8.1, "M_I": 7.4, "success_B": 0.95, "success_I": 0.96}

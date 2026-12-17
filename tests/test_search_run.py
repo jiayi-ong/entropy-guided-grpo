@@ -11,7 +11,13 @@ import torch
 from safetensors.torch import load_file
 
 from contracts import GameSpec, RewardBreakdown, Trajectory, Transition
-from experiment_design.search_space import Config, load_search_settings, with_overrides
+from experiment_design.search_session import Job, run_session
+from experiment_design.search_space import (
+    Config,
+    SearchSpace,
+    load_search_settings,
+    with_overrides,
+)
 from integration.artifacts import load_json
 from integration.search_store import RunSpec, SearchStore
 from reward_design.rewards import SpeedReward
@@ -20,6 +26,7 @@ from rl_pipeline.models import create_tiny_assets
 from rl_pipeline.search_run import (
     RunContext,
     build_context,
+    execute_job,
     measure_start,
     recovery_check,
     run_config,
@@ -300,3 +307,75 @@ def test_recovery_check_passes_on_cpu(context: RunContext, learning: None, tmp_p
     )
     result = recovery_check(context, tmp_path / "check", store)
     assert result["passed"] and result["update_3_matches"] == result["update_4_matches"] == 1.0
+
+
+def test_resuming_a_completed_run_only_finishes_it(
+    context: RunContext, learning: None, tmp_path: Path
+) -> None:
+    # A session can die after the last save and before the export.
+    whole = train(context, tmp_path / "whole", on_checkpoint=keep_saves(tmp_path / "drive"))
+    again = train(context, tmp_path / "drive/4", resume_step=4)
+    assert (again["last_update"], again["status"]) == (4, "finished")
+    assert [p["step"] for p in again["points"]] == [2, 3, 4]
+    assert again["dev_M"] == whole["dev_M"]
+
+
+def test_an_adopted_run_equals_an_uninterrupted_one(
+    context: RunContext, learning: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = SearchSpace.from_settings(context.settings)
+
+    def session(root: str, name: str) -> list[str]:
+        store = SearchStore(
+            tmp_path / root, name, clock=lambda: datetime.now(UTC), sleep=lambda seconds: None
+        )
+        return run_session(
+            store,
+            lambda job, folder: execute_job(
+                job, folder, context=context, store=store, space=space, extra=lambda: []
+            ),
+            space,
+            context.settings,
+            extra=lambda: [],
+            work=tmp_path / root / "work" / name,
+            max_jobs=1,
+        )
+
+    (run_id,) = session("whole", "aaa")
+    original = RunCallback.on_step_end
+
+    def stop_by_hand(self: RunCallback, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
+        original(self, args, state, control, **kwargs)
+        if state.global_step == 3:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(RunCallback, "on_step_end", stop_by_hand)
+    with pytest.raises(KeyboardInterrupt):
+        session("shared", "aaa")
+    monkeypatch.setattr(RunCallback, "on_step_end", original)
+    assert session("shared", "bbb") == [run_id]
+
+    adapters, scores = [], []
+    for root, name in (("whole", "aaa"), ("shared", "bbb")):
+        folder = tmp_path / f"{root}-out"
+        shutil.unpack_archive(tmp_path / root / "results" / f"{run_id}.{name}.zip", folder)
+        adapters.append(load_file(folder / "adapter/adapter_model.safetensors"))
+        scores.append([p["dev_M"] for p in load_json(folder / "summary.json")["points"]])
+    assert scores[0] == scores[1] and len(scores[0]) == 3
+    assert all(torch.equal(adapters[0][key], adapters[1][key]) for key in adapters[0])
+
+
+def test_the_start_on_the_test_games_is_a_job_of_its_own(
+    context: RunContext, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = SearchStore(
+        tmp_path / "s", "aaa", clock=lambda: datetime.now(UTC), sleep=lambda seconds: None
+    )
+    job = Job("start_on_test_games", RunSpec.start(CONFIG), False, "measured once")
+    space = SearchSpace.from_settings(context.settings)
+    summary = execute_job(
+        job, tmp_path / "run", context=context, store=store, space=space, extra=lambda: []
+    )
+    assert summary["status"] == "finished" and summary["last_update"] == 0
+    assert summary["test_M"] is not None and summary["points"][0]["step"] == 0
+    assert "M" not in capsys.readouterr().out

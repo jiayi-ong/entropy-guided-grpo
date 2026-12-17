@@ -25,7 +25,10 @@ from transformers import PrinterCallback, TrainerCallback, set_seed
 from trl import GRPOConfig
 
 from contracts import GameSpec, Predicate, Trajectory
-from experiment_design.search_space import Config
+from experiment_design.search_model import ScoreObservation, fit_model
+from experiment_design.search_rules import stop_reason
+from experiment_design.search_session import Job, safe_callbacks, search_observations
+from experiment_design.search_space import Config, SearchSpace
 from integration.artifacts import append_json, is_complete_checkpoint, load_json, write_json
 from integration.search_store import RunSpec, SearchStore
 from rl_pipeline.config import RunConfig
@@ -784,6 +787,70 @@ def measure_start(context: RunContext, folder: Path, *, split: str) -> dict[str,
     model.eval()
     with torch.no_grad():
         return measure(context, model, 0, folder, sampled_at=None, test_games=split == "test")
+
+
+def execute_job(
+    job: Job,
+    folder: Path,
+    *,
+    context: RunContext,
+    store: SearchStore,
+    space: SearchSpace,
+    extra: Callable[[], Sequence[ScoreObservation]],
+) -> dict[str, Any]:
+    """Carry out one job of the session loop (`run_session`) and return its summary.
+
+    A training run continues from its furthest save on Drive, whichever session made it, and
+    starts from the beginning if there is none.
+
+    Args:
+        job: From `next_job`.
+        folder: An empty local folder for the run.
+        context: The session's shared inputs.
+        store: This session's access to the shared folder.
+        space: The search space, for the early-stop rule's model.
+        extra: Reads E13's results.
+    """
+    free_memory()
+    spec = job.spec
+    assert spec is not None, "Choosing the config is not a run."
+    if job.kind == "start_on_test_games":
+        began = time.monotonic()
+        point = measure_start(context, folder, split="test")
+        seconds = time.monotonic() - began
+        return {
+            "status": "finished",
+            "last_update": 0,
+            "points": [point],
+            "dev_M": point["dev_M"],
+            "dev_wins": point["dev_wins"],
+            "score": None,
+            "test_M": point["test_M"],
+            "test_success": point["test_success"],
+            "minutes": seconds / 60,
+            "cost": run_cost(seconds / 3600, context.settings["prices"]),
+            **{name: context.environment.get(name) for name in ENVIRONMENT_FIELDS},
+        }
+    step = store.latest_checkpoint(spec, folder)
+    if step is not None:
+        print(f"continuing from the save after update {step}", flush=True)
+
+    def stop_rule(update: int, point: dict[str, float]) -> str | None:
+        # Every result on Drive counts, also those that arrived since this run started.
+        observations = search_observations(store.view(), extra(), context.settings)
+        model = fit_model(space, observations, seed=0)
+        return stop_reason(update, point, model, observations, context.settings)
+
+    on_checkpoint, on_progress = safe_callbacks(store, spec)
+    return train_one(
+        spec,
+        context,
+        folder,
+        resume_step=step,
+        on_checkpoint=on_checkpoint,
+        on_progress=on_progress,
+        stop_rule=stop_rule,
+    )
 
 
 def recovery_check(context: RunContext, folder: Path, store: SearchStore) -> dict[str, Any]:
