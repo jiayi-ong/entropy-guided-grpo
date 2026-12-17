@@ -430,7 +430,11 @@ class GameGRPOTrainer(GRPOTrainer):
         with (Path(self.args.output_dir) / f"credit-{rank}.jsonl").open("a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
         per_token = advantages if advantages.ndim == 2 else advantages[:, None] * policy
-        self.log({"credit/mean_abs_token_advantage": float(np.abs(per_token[policy == 1]).mean())})
+        # Added to TRL's metric buffer, so it is averaged into the update's own log line. A call
+        # to self.log here would flush TRL's pending metrics (the reward among them) into a line
+        # of its own, without the learning rate.
+        size = float(np.abs(per_token[policy == 1]).mean())
+        self._metrics["train"]["credit/mean_abs_token_advantage"].append(size)
 
 
 class RunCallback(TrainerCallback):

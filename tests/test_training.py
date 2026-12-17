@@ -502,3 +502,8 @@ def test_state_value_training_step_runs_with_accumulation(tmp_path: Path, assets
     assert len({row["rollout_id"] for row in rows}) == 8
     gradient = torch.cat([g.flatten() for g in recorder.gradients.values()])
     assert torch.isfinite(gradient).all() and gradient.abs().max() > 0
+    # The update's own log line (the one with the learning rate) keeps TRL's reward next to the
+    # credit's size (no KL here: the default beta is 0): logging the credit must not flush TRL's metrics into a line of its own.
+    (update_line,) = [line["metrics"] for line in read_rows(tmp_path / "metrics-0.jsonl")
+                      if "learning_rate" in line["metrics"]]  # fmt: skip
+    assert {"reward", "credit/mean_abs_token_advantage"} <= set(update_line)
