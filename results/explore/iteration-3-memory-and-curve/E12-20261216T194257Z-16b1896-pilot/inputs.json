@@ -1,0 +1,38 @@
+[
+  {
+    "what": "sft_adapter",
+    "path": "/content/entropy-guided-grpo/runs/explore/artifacts/sft_adapter",
+    "source": "sft_adapter-20261209T060547Z-3440aa4-pilot.zip, read from the mounted Drive folder",
+    "sha256": "3a3125b3b2eb29b0f3af987a48d51979b88f0fde8aa95ce5516c88efc20fa438 (the zip; checked)"
+  },
+  {
+    "what": "probe_states",
+    "path": "/content/entropy-guided-grpo/runs/explore/artifacts/probe_states",
+    "source": "probe_states-20261209T060547Z-3440aa4-pilot.zip, read from the mounted Drive folder",
+    "sha256": "1459d9b446cda68bd6a6b13b102f0bbde0eff6358f08d471aaaf72b792247c0a (the zip; checked)"
+  },
+  {
+    "what": "game manifests",
+    "path": "/content/entropy-guided-grpo/data/manifests/uci_zoo/games.jsonl",
+    "source": "rebuilt by build_data",
+    "sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b (all manifests; checked)"
+  },
+  {
+    "what": "model",
+    "path": "Qwen/Qwen2.5-1.5B-Instruct @ 989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "source": "Hugging Face",
+    "sha256": null
+  },
+  {
+    "what": "run folder",
+    "path": "/content/entropy-guided-grpo/runs/explore/E12/20261216T194257Z-16b1896-pilot",
+    "source": "output",
+    "sha256": null
+  },
+  {
+    "what": "zip export folder",
+    "path": "/content/drive/MyDrive/egrpo-shared/E12",
+    "source": "output (None: zip stays local)",
+    "sha256": null
+  }
+]

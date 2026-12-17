@@ -1,0 +1,34 @@
+Greedy dev play: update 0 is the same in all four runs, move for move.
+  c at 2e-5: update 20 -0.220 (-0.565 to +0.125); update 40 -0.465 (-0.820 to -0.100); update 60 -0.560 (-0.910 to -0.235); mean over the three points -0.415 (-0.683 to -0.162)
+  c at 1e-4: update 20 +1.030 (+0.440 to +1.590); update 40 -0.990 (-1.490 to -0.495); update 60 -0.550 (-1.030 to -0.115); mean over the three points -0.170 (-0.467 to +0.117)
+  learning rate at c = 0.01: update 20 +0.160 (-0.150 to +0.475); update 40 +1.220 (+0.700 to +1.745); update 60 +0.240 (-0.190 to +0.670); mean over the three points +0.540 (+0.222 to +0.872)
+  learning rate at c = 0.05: update 20 +1.410 (+0.760 to +2.055); update 40 +0.695 (+0.280 to +1.110); update 60 +0.250 (-0.125 to +0.595); mean over the three points +0.785 (+0.445 to +1.107)
+  c, main effect: update 20 +0.405 (+0.085 to +0.728); update 40 -0.728 (-1.043 to -0.397); update 60 -0.555 (-0.838 to -0.270); mean over the three points -0.293 (-0.481 to -0.108)
+  learning rate, main effect: update 20 +0.785 (+0.412 to +1.160); update 40 +0.958 (+0.595 to +1.315); update 60 +0.245 (-0.013 to +0.513); mean over the three points +0.662 (+0.397 to +0.929)
+  interaction (c at 1e-4 minus c at 2e-5): update 20 +1.250 (+0.555 to +1.965); update 40 -0.525 (-1.140 to +0.065); update 60 +0.010 (-0.540 to +0.605); mean over the three points +0.245 (-0.173 to +0.670)
+  Update 60, c0.05_lr2e-5 minus c0.01_lr2e-5: on the 197 games both won -0.569 (-0.949 to -0.228); from the others +0.000
+  Update 60, c0.05_lr1e-4 minus c0.01_lr1e-4: on the 197 games both won -0.528 (-0.990 to -0.081); from the others -0.030
+  Endgame at update 0 (every run): losses 9; guesses with 2+ left before move 20 12; loops ending in such a guess on move 20 12; no guess 0; long wins that end resolved 4; other wins 7.39 moves
+  Endgame at update 60, c0.01_lr2e-5: losses 3; guesses with 2+ left before move 20 0; loops ending in such a guess on move 20 10; no guess 0; long wins that end resolved 17; other wins 7.21 moves
+  Endgame at update 60, c0.01_lr1e-4: losses 2; guesses with 2+ left before move 20 1; loops ending in such a guess on move 20 7; no guess 0; long wins that end resolved 13; other wins 7.78 moves
+  Endgame at update 60, c0.05_lr2e-5: losses 3; guesses with 2+ left before move 20 0; loops ending in such a guess on move 20 9; no guess 0; long wins that end resolved 10; other wins 7.06 moves
+  Endgame at update 60, c0.05_lr1e-4: losses 1; guesses with 2+ left before move 20 0; loops ending in such a guess on move 20 3; no guess 0; long wins that end resolved 24; other wins 7.02 moves
+  Wasted questions with 2 left, update 0 to 60, c0.01_lr2e-5: +0.140 (-0.120 to +0.380); share of questions with 2 left that rule nothing out 74% to 74%
+  Wasted questions with 2 left, update 0 to 60, c0.01_lr1e-4: +0.325 (-0.045 to +0.705); share of questions with 2 left that rule nothing out 74% to 75%
+  Wasted questions with 2 left, update 0 to 60, c0.05_lr2e-5: +0.065 (-0.220 to +0.365); share of questions with 2 left that rule nothing out 74% to 74%
+  Wasted questions with 2 left, update 0 to 60, c0.05_lr1e-4: +0.245 (-0.110 to +0.595); share of questions with 2 left that rule nothing out 74% to 73%
+
+Sampled dev play: update 0 is the same in all four runs, move for move.
+  c at 2e-5: update 20 +0.530 (-0.215 to +1.295); update 40 -0.465 (-1.100 to +0.170); update 60 +0.005 (-0.595 to +0.575); mean over the three points +0.023 (-0.343 to +0.412)
+  c at 1e-4: update 20 -0.505 (-1.255 to +0.250); update 40 -0.475 (-1.095 to +0.140); update 60 -1.095 (-1.685 to -0.540); mean over the three points -0.692 (-1.052 to -0.340)
+  learning rate at c = 0.01: update 20 +0.330 (-0.390 to +1.065); update 40 -0.625 (-1.330 to +0.060); update 60 +0.340 (-0.285 to +0.990); mean over the three points +0.015 (-0.413 to +0.408)
+  learning rate at c = 0.05: update 20 -0.705 (-1.380 to -0.040); update 40 -0.635 (-1.215 to -0.025); update 60 -0.760 (-1.365 to -0.195); mean over the three points -0.700 (-1.058 to -0.328)
+  c, main effect: update 20 +0.013 (-0.517 to +0.585); update 40 -0.470 (-0.925 to -0.022); update 60 -0.545 (-0.963 to -0.165); mean over the three points -0.334 (-0.597 to -0.084)
+  learning rate, main effect: update 20 -0.188 (-0.665 to +0.285); update 40 -0.630 (-1.097 to -0.165); update 60 -0.210 (-0.665 to +0.250); mean over the three points -0.343 (-0.622 to -0.068)
+  interaction (c at 1e-4 minus c at 2e-5): update 20 -1.035 (-2.040 to -0.030); update 40 -0.010 (-0.905 to +0.875); update 60 -1.100 (-1.945 to -0.280); mean over the three points -0.715 (-1.242 to -0.175)
+  Update 60, c0.05_lr2e-5 minus c0.01_lr2e-5: on the 187 games both won +0.380 (-0.166 to +0.909); from the others -0.350
+  Update 60, c0.05_lr1e-4 minus c0.01_lr1e-4: on the 195 games both won -1.067 (-1.641 to -0.528); from the others -0.055
+  Wasted questions with 2 left, update 0 to 60, c0.01_lr2e-5: +0.285 (-0.160 to +0.715); share of questions with 2 left that rule nothing out 72% to 74%
+  Wasted questions with 2 left, update 0 to 60, c0.01_lr1e-4: +0.550 (+0.080 to +1.045); share of questions with 2 left that rule nothing out 72% to 75%
+  Wasted questions with 2 left, update 0 to 60, c0.05_lr2e-5: +0.585 (+0.140 to +1.040); share of questions with 2 left that rule nothing out 72% to 75%
+  Wasted questions with 2 left, update 0 to 60, c0.05_lr1e-4: -0.015 (-0.505 to +0.425); share of questions with 2 left that rule nothing out 72% to 69%
