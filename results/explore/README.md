@@ -938,6 +938,12 @@ re-pricing; if c = 0.05 is adopted, E2 re-runs at the new c, then E4, E5, E6 and
   c = 0.05 means for arm I (its bonus weight, and the separation of arms I and B) is outside
   E12.
 
+The four runs analysed together (the effects of c and of the learning rate on the same dev
+games, at every point, in greedy and sampled play), the findings and the options for the team
+decision are in the [re-pricing decision draft](../../docs/decision-2026-12-16-reward-pricing.md)
+(open), with its script in
+[`E12-joint-analysis/`](iteration-3-memory-and-curve/E12-joint-analysis/).
+
 ### Where iteration 3 stands
 
 **Done:** memory is fixed.
@@ -982,8 +988,9 @@ re-pricing; if c = 0.05 is adopted, E2 re-runs at the new c, then E4, E5, E6 and
 E2 re-runs only if c = 0.05 is adopted. The dev evaluation now also counts the endgame's wasted
 questions (`game_summary`: `questions_at_two_left`, `zero_eig_at_two_left`). All four settings
 have run ("E12's four settings, compared", above). Only c0.05_lr2e-5 learned, so the card's
-table names re-pricing as the lever: next is a team decision on re-pricing. If c = 0.05 is
-adopted, E2 re-runs at the new c, then E4, E5, E6 and E8.
+table names re-pricing as the lever: next is a team decision on re-pricing
+([draft](../../docs/decision-2026-12-16-reward-pricing.md), open). If c = 0.05 is adopted, E2
+re-runs at the new c, then E4, E5, E6 and E8.
 
 **The team decision** chooses among:
 - re-pricing the move cost to c = 0.05, the row E12's table names;
