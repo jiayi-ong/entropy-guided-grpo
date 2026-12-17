@@ -99,3 +99,18 @@ def load_search_settings(path: Path) -> dict[str, Any]:
     """Read the search's settings (configs/explore/search.json)."""
     settings: dict[str, Any] = load_json(path)
     return settings
+
+
+def with_overrides(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
+    """A copy of nested settings with some values replaced, for the smoke runs.
+
+    Raises:
+        KeyError: If a change names a setting that does not exist.
+    """
+    merged = dict(base)
+    for name, value in changes.items():
+        if name not in base:
+            raise KeyError(f"{name!r} is not a setting.")
+        nested = isinstance(value, dict) and isinstance(base[name], dict)
+        merged[name] = with_overrides(base[name], value) if nested else value
+    return merged

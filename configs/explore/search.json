@@ -12,8 +12,8 @@
     "sobol_seed": 14,
     "candidates": 4096,
     "minimum_distance": 0.10,
-    "repeat_from": 8,
-    "repeat_every": 4,
+    "repeat_from": 9,
+    "repeat_every": 3,
     "max_seeds": 3,
     "seed_offset": 100
   },

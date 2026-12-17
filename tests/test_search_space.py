@@ -12,6 +12,7 @@ from experiment_design.search_space import (
     SearchSpace,
     distance,
     load_search_settings,
+    with_overrides,
 )
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -64,3 +65,19 @@ def test_prior_runs_match_e12() -> None:
         assert run["score"] == pytest.approx(summary["observed"]["dev_M_change_last"])
         assert run["config"]["move_cost"] == summary["setting"]["move_cost"]
         assert run["config"]["learning_rate"] == summary["setting"]["learning_rate"]
+
+
+def test_overrides_change_only_what_they_name() -> None:
+    base = {"a": {"x": 1, "y": [1, 2]}, "b": 3}
+    merged = with_overrides(base, {"a": {"y": [9]}})
+    assert merged == {"a": {"x": 1, "y": [9]}, "b": 3}
+    assert base == {"a": {"x": 1, "y": [1, 2]}, "b": 3}
+    with pytest.raises(KeyError):  # a misspelled smoke setting must not pass silently
+        with_overrides(base, {"a": {"z": 1}})
+
+
+def test_smoke_settings_name_real_settings() -> None:
+    folder = PROJECT / "configs/explore"
+    smoke = load_search_settings(folder / "search_smoke.json")
+    with_overrides(load_search_settings(folder / "shared.json"), smoke["shared"])
+    assert with_overrides(SETTINGS, smoke["search"])["search"]["runs"] == 3
