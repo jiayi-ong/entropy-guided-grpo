@@ -44,7 +44,7 @@ E13 is closed with this decision. Its stage 2 (the M4 runs at seeds 0 to 2) will
 - Move cost c = 0.05 and learning rate 2e-5, as in E12's third run and E13.
 - β, the group size G = 4, 8 groups per update, the temperature and the micro-batch come from
   `configs/explore/shared.json`, unchanged.
-- 60 updates, on the same 480 training games in the same order.
+- 60 updates, on the same 480 training games. Runs with the same seed see them in the same order.
 - **M4 credit** (Eq. M4, `notebooks/explore/README.md`, section 4). Each move gets
   A_t = r_t + V(k_{t+1}) − V(k_t) + b_t, with V = 0 after the last move.
   - r_t is arm B's reward on the move.
@@ -65,8 +65,8 @@ E13 is closed with this decision. Its stage 2 (the M4 runs at seeds 0 to 2) will
 
 - **The queue order** interleaves the arms, so that a queue cut short still holds every arm:
   B40, I40, U40, B41, I41, U41, B42, I42, B43, I43.
-- **The seeds are new.** No pilot used them, and E14 numbers its T4 pairs from seed 10 upward, so
-  seeds 40 to 43 keep the two H1 tests apart. A seed sets a run's LoRA initialization, its rollout
+- **The seeds are new.** No pilot used them, and E14's T4 pairs use seeds from 11 upward (10 plus
+  the pair number), so seeds 40 to 43 keep the two H1 tests apart. A seed sets a run's LoRA initialization, its rollout
   sampling and the order of its training games.
 
 ### What is measured
@@ -107,6 +107,12 @@ Each contrast gets a 95% t interval. The variance is pooled over all 10 runs, so
 - The H1 rule is E14's Eq. E14.2, with an interval over runs instead of over pairs.
 - The three verdicts are read at 95% each. No correction is made for testing three hypotheses;
   the record says so.
+- *No* rules out gains as large as the bar. It does not mean the bonus has no effect.
+- **The endpoints stay hidden while runs remain.** Until the queue is finished, stopped or ended
+  by the team, the notebook shows the queue, the start, the health stop and each run's gates,
+  but no endpoint, prediction, figure or secondary result. Ending the queue early and replacing a
+  run whose gates failed are then decided without the results in view. A run whose gates failed
+  is judged from its gates alone.
 
 ### How precise this is
 
@@ -120,6 +126,20 @@ spread could be anywhere from about 0.6 to 2.9 times it:
 | H2, second half | 0.12 moves | 0.25 moves | about 0.42 moves | about 94% | about 96% |
 
 - At a true gain exactly at the bar, *supported* has a 50% chance, by the rule's design.
+- **In learning terms, the bars ask a lot.** In E13, arm B's own gain was about 0.56 moves in M
+  at update 60 and 0.36 in the area. So *supported* needs arm I to learn about 2.5 times as much
+  as arm B for H1, and about 2.2 times as much as the reference arm for H2. Simulated with E13's
+  spread:
+
+  | If arm I learns … as much as the reference arm | H1: *supported* / *no* | H2, first half | H2, second half |
+  |---|---|---|---|
+  | 1 times (no effect) | 0% / 79% | 0% / 99% | 0% / 93% |
+  | 1.5 times | 2% / 46% | 0% / 69% | 1% / 52% |
+  | 2 times | 14% / 15% | 23% / 9% | 27% / 8% |
+  | 3 times | 87% / 0% | 100% / 0% | 100% / 0% |
+
+  A bar tied to the learning itself, such as half of arm B's gain in the area (0.18), would sit
+  inside the interval's half-width (±0.20), so 10 runs could then never give a firm *no*.
 - If M4 runs spread more than per-game runs did, the intervals widen. H1's chance of a firm *no*
   falls to one half if the spread reaches about 0.50 moves. The record reports the spread each
   arm had.
@@ -173,15 +193,17 @@ The arms still share their seeds, which costs nothing. E8, which owns the main-r
 - Both halves are read on the area, which is H2's own endpoint for its first half. The area
   averages three points of training, so it spreads three times less than M at one point.
 - The bar is 5% of the comparator arm's area, about 0.42 moves: half of H1's 10%, because the area
-  includes points that had less training.
+  includes points that had less training. That is more than arm B's whole gain in the area in
+  E13 (0.36), so a *no* on H2 means that arm I did not learn about twice as much as the reference
+  arm or more (the table under "How precise this is").
 - Reading the second half on final test M instead would give an interval of about ±0.74 moves
   with two U runs, most likely *inconclusive*.
 
 **M4 credit for every arm.** This revisits the direction that the draft of
 `docs/decision-2026-12-17-step-level-credit.md` recommended setting aside; that record now
 carries the team's choice. M4 has never been trained with: no run measured its stability or its
-spread. Under its `sv_task` form, arm I's bonus becomes a nudge on each move, so the verdict on
-H1 reads "with the bonus credited per move". M4 was designed to separate arms I and B, which comes
+spread. Under its `sv_task` form, arm I's bonus becomes a nudge on each move, so the verdicts on
+H1 and on both halves of H2 read "with the bonus credited per move". M4 was designed to separate arms I and B, which comes
 close to choosing a setting by its effect on the comparison H1 tests (README, "Adding an
 experiment", guidance 4). It was chosen from screens at learning rate 0 (E10, E11), before any
 training data of it existed, and the record says so.
@@ -207,6 +229,12 @@ whichever plays the test games second says so in its record.
 - **One setting.** The verdicts hold for c = 0.05, learning rate 2e-5, λ = 1 and 60 updates.
 - **Greedy play.** M is read from greedy play, as the evaluation protocol fixes. Sampled play can
   differ.
+- **The bonus is not centred under `sv_task`.** The values come from the task reward alone, so
+  every informative question gets a positive credit on top of its task credit, adding up to as
+  much as λ = 1 per game (close to 1 for arm U, whose bonus is not discounted). Arms I and U
+  therefore get a push toward their own sampled questions that arm B does not get. A difference
+  between the arms may come from this push rather than from information as such, and no run has
+  trained with it before.
 
 ## Cost
 
