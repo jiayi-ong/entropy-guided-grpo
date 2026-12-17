@@ -1154,9 +1154,9 @@ up a direction it had left open: let an algorithm choose the next setting from a
   E13's arm I. It changes nothing in E13's queue.
 
 Every session opens the run notebook from this link:
-`https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/0ed44b3cd2e08a0804b5cc38261904dc4aac07e2/notebooks/explore/E14_automatic_search.ipynb`.
+`https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/50f68f3b61ab11a249438911073f6c94570befff/notebooks/explore/E14_automatic_search.ipynb`.
 When all sessions have stopped, one person opens the analysis:
-`https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/0ed44b3cd2e08a0804b5cc38261904dc4aac07e2/notebooks/explore/E14_analysis.ipynb`.
+`https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/50f68f3b61ab11a249438911073f6c94570befff/notebooks/explore/E14_analysis.ipynb`.
 
 **The team decision** chooses among:
 - re-pricing the move cost to c = 0.05, the row E12's table names;
