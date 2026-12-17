@@ -354,3 +354,11 @@ longer enters a move's credit. It is screened as E10's fifth run (CPU) and E11's
 `docs/findings-2026-12-16-step-level-credit.md`. The definitions are in
 `notebooks/explore/README.md`, section 4, "Per-move credit". This decision stands for M1 and
 M2.
+
+## Revisited in training (2026-12-17)
+
+E13 was built to train with M4, at three seeds per cell, and to give verdicts on learning and on
+the separation of arms I and B. Its queue stopped at the partway check, before any M4 run:
+runs of the same per-game cell differ too much for three seeds to settle either test. Whether
+to test M4 at more seeds is an open team decision,
+`docs/decision-2026-12-17-step-level-credit.md`. This decision still stands for M1 and M2.
