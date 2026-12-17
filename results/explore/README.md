@@ -121,6 +121,7 @@ raw data, and ends with a decision record. The design, and why each notebook exi
 | E10, E11 | Where is the learning signal, and what would raise it? | nothing (diagnostic) |
 | E12 | Does arm B learn in 60 real updates, at a higher learning rate or a re-priced move cost? | nothing (diagnostic) |
 | E13 | Does M4, the per-move credit, improve learning and separate arms I and B in real training, over three training seeds? | nothing (diagnostic; its outcome goes to a team decision on the trainer's credit rule) |
+| E14 | Which training settings make arm B learn (an automatic search)? At the best one, does the information bonus save at least 10% of the moves (H1)? | nothing by itself; its outcome goes to a team decision on the training settings |
 
 ## 3. Timeline of every run
 
@@ -1118,6 +1119,26 @@ runs follow. Stage 1 also gives c = 0.05 at 2e-5 at two more seeds, which the dr
 decision's option B asks for. Open every session of the queue from this link, which is at the
 commit that sets `GIT_REF` (to `17ab8db`, E13's reviewed code):
 `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/72321951c26b5f6ea26a27ef9de82f161110c36c/notebooks/explore/E13_per_move_credit_in_training.ipynb`.
+
+**Pre-registered (2026-12-17): E14,** an automatic search, then a paired test of H1. Until now each
+setting was tested by hand, one idea at a time. That showed what limits the learning signal and
+found one setting that learned once (E12's third run). With four Colab Pro T4s the team now takes
+up a direction it had left open: let an algorithm choose the next setting from all results so far.
+- **The search.** 18 runs of arm B, 60 updates each, over the move cost (0.02 to 0.20), the learning
+  rate (1e-5 to 1e-4), β (0.01 to 0.10) and the sampling temperature (1.0 to 1.3). The score is
+  greedy dev M after update 60, minus the start's 8.84. The search starts from E12's four runs, and
+  it repeats its leading setting on new seeds, because one good run can be luck.
+- **The test of H1.** Arms B and I (λ = 1, δ = 0.95) in pairs at the chosen setting, on new seeds,
+  measured on the 500 test games. The number of pairs is not fixed. So the run notebook hides the
+  results of these runs, and one person opens them, once, after every session has stopped. The
+  verdict rule is in the card of `E14_analysis.ipynb`.
+- **What to expect.** In a simulation with a seed-to-seed spread of 0.3 moves, the search gained
+  0.45 moves over the default setting on average, and settings picked at random 0.36. At λ = 1 the
+  two arms' updates barely differ at the start (E11), so "no gain as large as 10%" is the likeliest
+  verdict.
+- **Beside E13.** E13 asks about the credit rule at one fixed setting, and E14 about the settings
+  with per-game credit. E14 reads E13's arm B runs at seeds 1 and 2 if they are finished, and never
+  E13's arm I. It changes nothing in E13's queue.
 
 **The team decision** chooses among:
 - re-pricing the move cost to c = 0.05, the row E12's table names;

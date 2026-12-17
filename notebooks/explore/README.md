@@ -1,4 +1,4 @@
-# Exploratory notebooks E1–E8 and E10–E13
+# Exploratory notebooks E1–E8 and E10–E14
 
 These notebooks (E1 to E8) run before the main GRPO runs. Each one answers one question whose
 answer sets part of the main-run design or configuration. Each runs in 1–1.5 hours or less
@@ -11,6 +11,11 @@ E10 and E11 screen cheap ways to raise that signal. A third, E12, trains arm B f
 test whether a larger learning rate or a re-priced move cost makes its play improve. A fourth,
 E13, trains arms B and I with M4, a per-move credit, against per-game credit, over three
 training seeds per cell, in a queue of 12 runs that resumes across sessions.
+
+E14 takes a different road. Instead of testing one hand-picked idea, it searches automatically for
+training settings that make arm B learn, on up to four T4s at once, and then trains arms I and B
+in pairs at the best setting to test H1. It has two notebooks: one that everybody runs, and one
+for the analysis, which one person runs once at the end.
 
 This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
@@ -439,6 +444,7 @@ needed it.
 | If the base reward is re-priced toward M (a larger move cost c, or a discounted success reward), does arm B's update still add up over a run and point more at wasted moves? Which bonus form (realized information over λ and δ, question quality, a waste penalty; in the return or with its own normalized advantage) then separates from the base? (iteration 3, E10's third run; its fourth run adds a third draw, E11's third run) | Arm B is about nine times more averse to losses than M, while most of M's room to improve is wasted moves in won games. | E10 (from the gradient dot products every E11 run saves; each run is one draw, and every pick is cross-fitted across draws) |
 | Does arm B's play improve in a short real run, at a higher learning rate (1e-4) or a re-priced move cost (c = 0.05)? (iteration 3) | Every measurement of the signal was at learning rate 0, and no run from the hint start has improved play; the learning rate was never varied there. | E12 |
 | Does M4, the per-move credit, improve learning, and separate arms I and B, in real training, with significance over training seeds? (iteration 3) | E12's one learning setting did not cut the wasted questions with 2 left, and per-game credit cannot single out the question that separates the last two candidates. M4 credits it directly, but had only been measured at learning rate 0. | E13 |
+| Which move cost, learning rate, KL weight and temperature make arm B learn within 60 updates? At that setting, does the information bonus (arm I, λ = 1) save at least 10% of the moves (H1)? | One setting learned once, on one seed (E12's third run). H1 cannot be tested at a setting that may not learn, and trying settings by hand is slow. | E14 |
 
 ## 9. What each notebook decides
 
@@ -456,6 +462,8 @@ needed it.
 | `E11_signal_screen_gpu` | GPU (Colab) | ~80 min; the second run ~3 h; the third run ~1 h; the fourth run ~1 h | E10 (the first run read nothing from it; the second takes its methods and predictions from E10's second run; the third reads nothing from it; the fourth reads the state values of E10's sixth run) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0; second run: per-move credit against the bar; third run: one more draw for E10 (T = 1.0, 96 games, per-game gradients only); fourth run: M4, state-value credit (`sv_own`, `sv_task`), against the bar read in two halves (T = 1.0, 48 games) |
 | `E12_arm_b_learning_probe` | GPU (Colab) | ~1 h 45 min to 2 h 5 min per setting (all four runs); four settings, one per fresh runtime | E10's fourth run (it names c = 0.05); E3's artifacts and E4's update settings | no key: a diagnostic probe; arm B trained for 60 updates at c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}, with greedy dev M, sampled endgame waste, probe EIG and KL measured at updates 0, 20, 40 and 60 |
 | `E13_per_move_credit_in_training` | GPU (Colab) | ~2 h per run; a queue of 12 runs, about 24 T4-hours over several sessions (6 runs, about 12 hours, if its partway check stops it) | E12 (its third run: c = 0.05 at 2e-5, and the reference run its first run must reproduce); E3's artifacts and E4's update settings; E11's fourth run (M4) | no key: a diagnostic; arms B and I × per-game credit and M4, 3 training seeds each, 60 updates at c = 0.05 and 2e-5; verdicts on learning (moves saved) and separation (early question EIG) from t intervals over seeds; its outcome goes to a team decision on the trainer's credit rule |
+| `E14_automatic_search` | GPU (Colab, T4 only), up to four sessions at once | ~2 h per run; 18 search runs (about 29 T4-hours), then I-vs-B pairs of about 4 T4-hours each until people stop | E12 (its four runs are the search's first data); E3's SFT adapter and E4's update settings; E13's arm B runs at seeds 1 and 2, if they are on Drive | no key: it picks the setting of its own H1 test by a rule fixed before the runs. A team decision turns its findings into settings |
+| `E14_analysis` | CPU | ~10 min | every E14 session has stopped | no key: the comparison of all runs, the verdict on H1, and the costs |
 
 **Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
 plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
@@ -472,7 +480,9 @@ setup clones the repository again), the control (c0.01_lr2e-5) first. The state-
 screen goes E10's fifth run, its sixth run (rare states pooled), then E11's fourth run, which
 reads the sixth run's `state_value_sums.csv`. E13 runs after E12's four runs and E11's fourth
 run: Run all in a fresh session, and again in a new session after any end, until it reports its
-queue finished or stopped at its partway check. They change no setting;
+queue finished or stopped at its partway check. E14 can run beside E13: it needs E12's results
+only. Anyone may start or stop a session of `E14_automatic_search` at any time; `E14_analysis` runs
+once, after the last one has stopped. They change no setting;
 each record names the next step and the notebook that owns it. One later read is optional: E7's coverage section uses E4's
 sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
 undecided value stops in its "required values" cell and names the notebook to run first
@@ -513,15 +523,26 @@ functions. A notebook holds only the steps of the method it studies.
 
 **Data use.** Train games supply demonstrations, reward sampling and RL updates. Dev games
 supply evaluations and probe states. The test split and the reserved profiles are never
-used in E1–E8 or E10–E13.
+used in E1–E8 or E10–E13. E14 is the one exception: its I-vs-B runs play the 500 test games once,
+after their last update, because its second part is a test of H1 and not a pilot. No setting is
+chosen on them. If the main runs use the same test games, their report must say that E14 played
+them first.
 
 **Separate seeds** (`seeds` in `shared.json`) for each source of randomness: controller
 players, policy sampling (the same seed for a given seed index in every arm), the S-arm
 shuffle, bootstrap resampling, and the SFT train/validation split. The manifests themselves
 are fixed.
 
-**No checkpoint or resume.** Each notebook fits in one session, with one exception: E13 is a
-queue of 12 runs of about 2 hours each, so it resumes at the run level. After each run it zips
+**No checkpoint or resume.** Each notebook fits in one session, with two exceptions, E13 and E14.
+
+E14 resumes inside a run. Every 10 updates a run saves its adapter, optimizer, learning-rate
+scheduler, loss scaler, random state and logs to the shared Drive folder, as one zip whose name
+holds its hash. If a session ends, any session continues the run from its last undamaged save, so
+at most about 15 minutes of training are lost. Before the first search run, a check on the T4
+proves that a continued run plays exactly the same next games as an uninterrupted one. The
+sessions share no file that two of them write, so they need no coordination.
+
+E13 is a queue of 12 runs of about 2 hours each, so it resumes at the run level. After each run it zips
 the run's folder, copies the zip to the queue's folder in the shared Drive, checks the copy's
 sha256, and records the run as done in that folder's `progress.json`. A new session reads the
 file, checks every done run's zip, and starts the next run; a run cut off partway starts again
@@ -570,7 +591,7 @@ settings. A "Run length" table under the config cell says what each longer setti
 - **Game counts have a ceiling.** With 16 candidates, the dev split has 200 games and the test
   split 500 (train: 2,000). Any dev-game key (`eval_games`, `probe_games`) tops out at 200;
   asking for more stops the notebook with an error.
-- **No resume.** A disconnect loses the run. Run anything longer than about 3 hours on Kaggle
+- **No resume,** except in E13 and E14 (section 10). A disconnect loses the run. Run anything longer than about 3 hours on Kaggle
   as a background run (Save Version → Save & Run All). Kaggle allows about 12 hours per GPU
   session (some sources say 9) and about 30 GPU hours a week per account; check your account
   panel.
@@ -776,6 +797,9 @@ flowchart LR
     E11 -. "M4 credit" .-> E13
     E12 -. "c, reference run" .-> E13
     E13 -. "credit rule" .-> T
+    E12 -. "four scored settings" .-> E14
+    E13 -. "arm B, two more seeds<br/>(if finished)" .-> E14
+    E14 -. "a setting that learns,<br/>verdict on H1" .-> T
 ```
 
 Settings also pass on indirectly (E5, E6 and E8 also use E1's and E3's settings), so the
@@ -783,30 +807,34 @@ table below is the full list. The two dashed arrows into E1 and E2 are loops:
 - a new group size G or β changes E1's memory and cost;
 - a new G changes the within-group spread that sets E2's move cost.
 
-The dashed path from E4 through E10 to E13 is diagnostic. Those four notebooks change no
-setting; what they find goes to a team decision, which names the owner of any change.
+The dashed path from E4 through E10 to E14 changes no setting. What these five notebooks find goes
+to a team decision, which names the owner of any change.
 
 ### Who decides each setting, and whose results depend on it
 
 | Setting (`shared.json`) | Decided by | Results that depend on it |
 |---|---|---|
-| `environment.show_remaining`, `model.max_completion_length`, `model.max_context_tokens` | a design decision (`docs/decision-2026-12-08-candidate-hint.md`) | E1, E3–E8, E10–E13 |
+| `environment.show_remaining`, `model.max_completion_length`, `model.max_context_tokens` | a design decision (`docs/decision-2026-12-08-candidate-hint.md`) | E1, E3–E8, E10–E14 |
 | `data.*` (candidate count, move limit, games) | the data decisions; E3 may switch to 32 candidates | all |
-| `model.name`, `model.revision`, `model.gradient_checkpointing` | E1 (E3 may switch the model) | E3–E8, E10–E13 |
-| `grpo.micro_batch` | E1 | E3 (its fine-tuning steps), E4, E5, E6, E8, E12, E13 |
-| `grpo.groups_per_update` | E1 | E4–E8, E10–E13 (E10's and E11's ρ is for an update of that many groups) |
+| `model.name`, `model.revision`, `model.gradient_checkpointing` | E1 (E3 may switch the model) | E3–E8, E10–E14 |
+| `grpo.micro_batch` | E1 | E3 (its fine-tuning steps), E4, E5, E6, E8, E12, E13, E14 |
+| `grpo.groups_per_update` | E1 | E4–E8, E10–E14 (E10's and E11's ρ is for an update of that many groups) |
 | `cost.seconds_per_update` | E1 | E5 (budget gate), E6, E8 and E12 (their time budgets) |
 | `reward.move_cost`, `reward.information_weight`, `reward.information_discount` | E2; E5 freezes them | E4, E5, E6, E8, E10, E11; E12 (its control's c); E13 (δ only: it sets c and λ itself) |
-| `sft.start` and E3's artifacts (adapter, probe states, held-out demonstrations) | E3 | E4–E8, E10–E13 |
-| `grpo.group_size` | E4 | E1, E2, E5–E8, E10–E13 |
-| `grpo.scale_rewards`, `grpo.loss_type` | E4 | E5, E6, E8, E10–E13 |
+| `sft.start` and E3's artifacts (adapter, probe states, held-out demonstrations) | E3 | E4–E8, E10–E14 (E14: the adapter) |
+| `grpo.group_size` | E4 | E1, E2, E5–E8, E10–E14 |
+| `grpo.scale_rewards`, `grpo.loss_type` | E4 | E5, E6, E8, E10–E14 |
 | `grpo.temperature` | E4 (until iteration 3 an initial design value, never tested) | E1 (game length sets memory and time), E5, E6, E8, E11, E12, E13 |
 | `grpo.beta` | E4 | E1 (the reference pass), E5, E6, E8, E12, E13 |
 | `grpo.learning_rate` | E4 | E5, E6, E8; E12 (its control's learning rate). E1 reads it, but its memory and time do not depend on it |
 | `eval.dev_games`, `eval.decoding` | E5 freezes them | E5, E6, E12, E13, the main runs |
 | `grpo.updates_per_run` | E6 (first value from E1) | E5's budget gate, the main runs |
-| rollout driver (code, not in `shared.json`) | E7 | every notebook that plays games: E1, E3–E6, E8, E11–E13 |
+| rollout driver (code, not in `shared.json`) | E7 | every notebook that plays games: E1, E3–E6, E8, E11–E14 |
 | `seeds.sampling`, `main.*` | E8 | the main runs; E13 (its training seeds) |
+
+E14 takes the move cost, the learning rate, β, the temperature, λ, δ, its seeds and its evaluation
+games from its own file, `configs/explore/search.json`, so a change of those keys in `shared.json`
+does not touch it.
 
 ### What to do when a notebook finds a problem
 
@@ -845,6 +873,7 @@ setting; what they find goes to a team decision, which names the owner of any ch
 | E7: the cached driver is not exact | rollout driver (code) | E7 | E1, E3–E6, E8 (they played with that driver) | E2 |
 | E12: a setting of arm B learns | `grpo.learning_rate`, `reward.move_cost`, or both (E12's card says which) | E4 (a new learning-rate rule and its KL check) for the learning rate; E2 (exploit checks at the new c) for c, then E4 | E5, E6, E8 | E1 (memory and time do not depend on either), E3, E7 |
 | E13: M4 works | the trainer's default credit rule (code, `RunConfig.credit`), through a team decision (`docs/decision-YYYY-MM-DD-step-level-credit.md`) | E4 (audits the new update) | E5, E6, E8 | E1, E2, E3 and E7: memory, rewards, the start and the driver do not change |
+| E14: a searched setting learns | the searched keys (`reward.move_cost`, `grpo.learning_rate`, `grpo.beta`, `grpo.temperature`), through a team decision | E2 (exploit checks at the new c), then E4 (audits the update at the new setting) | E5, E6, E8 | E1, if games do not get longer; E3 and E7 |
 | E8: the planned matrix is underpowered | `main.*` (seeds, test games, arms) | E8 | nothing upstream | all |
 | A design change outside the notebooks (iteration 2: the candidate hint) | `environment.*`, token limits | the design decision | E1, E3–E8 | E2, and E7 only with a written argument |
 
@@ -874,7 +903,10 @@ To trace a value, for example the learning rate in a main run:
 2. Open the named run's `decision.md`.
 3. Read the central history for the earlier history.
 
-**Is this a hyperparameter sweep?** Partly, but it differs from one in four ways:
+**Is this a hyperparameter sweep?** E14's first part is one: an automatic search over four settings,
+where each next run is chosen by a model of all finished runs (Bayesian optimization). Its card
+states the number of runs and every rule in advance, and it sees arm B only. The other notebooks
+differ from a sweep in four ways:
 - **It is sequential.** Each notebook sets a few settings with the earlier ones held fixed,
   in dependency order. It is closer to tuning one block at a time than to a grid search:
   the order matters, and changing an earlier setting can undo later choices. The decision
@@ -918,7 +950,7 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
 
    Also add the notebook to the notebook table in section 2 of the central history.
 4. **Number and name it** (*new notebook only*). Use the next unused number. Numbers are never
-   reused: E9 is retired (see "Numbering" in section 9), so the next notebook is E14. Name the
+   reused: E9 is retired (see "Numbering" in section 9), so the next notebook is E15. Name the
    file `E<n>_<short_question_in_snake_case>.ipynb`.
 5. **Use the shared layout** of [section 10](#10-how-every-notebook-is-built):
    - copy the setup cell unchanged from an existing notebook;
@@ -945,7 +977,8 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
    The notebook holds only the steps of the method it studies.
 8. **Respect the data splits and the seeds.**
    - Use train games for updates, and dev games for evaluation and probe states.
-   - Never use the test split or the reserved profiles.
+   - Never use the test split or the reserved profiles. (E14's I-vs-B runs are the one exception:
+     section 10, "Data use".)
    - Take every seed from `seeds` in `shared.json`, one seed for each source of randomness.
    - Conditions that are compared with each other share their seeds, their games and their
      start.
@@ -1012,7 +1045,8 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
    - Say which result would change the next step, and how.
    - Name the other explanations that the design cannot rule out.
    - Remember that a pilot sets the design. It is never an effect estimate, and it is never
-     evidence for or against H1 or H2.
+     evidence for or against H1 or H2. E14's second part is not a pilot: it is a test of H1 whose
+     setting, seeds, games and verdict rule are fixed before its first run.
 8. **Keep it lean.**
    - Ask one question per notebook.
    - Leave out side issues that do not change what the notebook measures or decides.
