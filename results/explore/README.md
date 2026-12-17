@@ -120,6 +120,7 @@ raw data, and ends with a decision record. The design, and why each notebook exi
 | E8 | How much do seeds disagree, and how many does the main design need? | seeds per arm (not yet run) |
 | E10, E11 | Where is the learning signal, and what would raise it? | nothing (diagnostic) |
 | E12 | Does arm B learn in 60 real updates, at a higher learning rate or a re-priced move cost? | nothing (diagnostic) |
+| E13 | Does M4, the per-move credit, improve learning and separate arms I and B in real training, over three training seeds? | nothing (diagnostic; its outcome goes to a team decision on the trainer's credit rule) |
 
 ## 3. Timeline of every run
 
@@ -1107,6 +1108,14 @@ have run ("E12's four settings, compared", above). Only c0.05_lr2e-5 learned, so
 table names re-pricing as the lever: next is a team decision on re-pricing
 ([draft](../../docs/decision-2026-12-16-reward-pricing.md), open). If c = 0.05 is adopted, E2
 re-runs at the new c, then E4, E5, E6 and E8.
+
+**Pre-registered (2026-12-16): E13,** M4 in real training. It revisits M4, set aside at learning
+rate 0 by E11's fourth run, where it matters: arms B and I, each with per-game credit and with
+M4, at three training seeds each (c = 0.05, 2e-5, 60 updates). It gives a verdict, with known
+error rates, on learning (moves saved) and on separation (early question EIG). Its stage 1, the
+six per-game runs (about 12 T4-hours), is next. Its partway check then decides whether the six M4
+runs follow. Stage 1 also gives c = 0.05 at 2e-5 at two more seeds, which the draft pricing
+decision's option B asks for.
 
 **The team decision** chooses among:
 - re-pricing the move cost to c = 0.05, the row E12's table names;
