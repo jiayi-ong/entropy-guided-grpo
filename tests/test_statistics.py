@@ -1,5 +1,7 @@
 """Clustered bootstraps, seed-level intervals, power simulation (E8) and forecasts (E6)."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -11,7 +13,10 @@ from statistical_analysis.forecast import (
     power_law_exponent,
 )
 from statistical_analysis.power import (
+    effect_verdict,
+    pooled_sd,
     seed_mean_sd_interval,
+    seeds_needed,
     simulate_power,
     variance_components,
 )
@@ -198,3 +203,54 @@ def test_zero_variance_power_is_one_with_an_effect_and_zero_without(method: str)
 def test_simulate_power_rejects_an_unknown_method() -> None:
     with pytest.raises(ValueError, match="method"):
         power(0.0, 2, "z", n_sims=1)
+
+
+# --- Replicated runs (E13): the pooled seed spread, the seeds-needed rule and the verdicts ---
+
+
+def test_pooled_sd_pools_variances_by_degrees_of_freedom() -> None:
+    # Variances 1 and 4, two degrees of freedom each: pooled variance 2.5.
+    sd, freedom = pooled_sd([np.array([1.0, 2.0, 3.0]), np.array([2.0, 4.0, 6.0])])
+    assert freedom == 4 and sd == pytest.approx(math.sqrt(2.5))
+
+
+def test_pooled_sd_needs_a_degree_of_freedom() -> None:
+    with pytest.raises(ValueError):
+        pooled_sd([np.array([1.0]), np.array([2.0])])
+
+
+@pytest.mark.parametrize(
+    ("sd", "effect", "seeds"),
+    [
+        (0.15, 0.5, 3),
+        (0.16, 0.5, 3),
+        (0.17, 0.5, 4),
+        (0.25, 0.5, 5),
+        (0.35, 0.5, 6),
+        (0.4, 0.5, 8),
+        (0.02, 0.05, 4),
+        (0.04, 0.05, 8),
+        (0.0, 0.5, 2),
+    ],
+)
+def test_seeds_needed_matches_the_t_rule(sd: float, effect: float, seeds: int) -> None:
+    assert seeds_needed(sd, effect) == seeds
+
+
+def test_seeds_needed_gives_none_past_the_limit() -> None:
+    assert seeds_needed(10.0, 0.05, search_limit=50) is None
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "verdict"),
+    [
+        (0.1, 0.9, "works"),
+        (0.1, 0.5, "works"),
+        (0.1, 0.4, "real but too small"),
+        (-0.2, 0.4, "does not work"),
+        (0.0, 0.4, "does not work"),
+        (-0.2, 0.9, "inconclusive"),
+    ],
+)
+def test_effect_verdict_table(low: float, high: float, verdict: str) -> None:
+    assert effect_verdict({"mean": (low + high) / 2, "low": low, "high": high}, 0.5) == verdict

@@ -12,6 +12,7 @@ often a planned design's interval for the mean difference excludes 0.
 """
 
 import math
+from collections.abc import Sequence
 
 import numpy as np
 from scipy import stats
@@ -165,3 +166,95 @@ def simulate_power(
             )
         excluded += interval["low"] > 0 or interval["high"] < 0
     return excluded / n_sims
+
+
+# --- Replicated training runs (E13): how many seeds a test needs, and what its interval says ---
+# Design: docs/superpowers/specs/2026-12-16-m4-training-runs-design.md, Section 7 (not committed).
+
+
+def pooled_sd(groups: Sequence[np.ndarray]) -> tuple[float, int]:
+    """The spread within groups, pooled over groups.
+
+    Each group's variance (ddof = 1) is weighted by its degrees of freedom, n - 1. E13 pools the
+    seed-to-seed spread of a measure over its two per-game cells, which differ in their means
+    but are assumed to share the spread.
+
+    Args:
+        groups: One array of observations per group (for E13, one value per training seed).
+
+    Returns:
+        (pooled standard deviation, pooled degrees of freedom).
+
+    Raises:
+        ValueError: If the groups have no degrees of freedom between them.
+    """
+    freedom = sum(len(group) - 1 for group in groups if len(group) > 1)
+    if freedom < 1:
+        raise ValueError("A pooled spread needs at least one group with two observations.")
+    squares = sum(float(((group - group.mean()) ** 2).sum()) for group in groups if len(group) > 1)
+    return math.sqrt(squares / freedom), freedom
+
+
+def seeds_needed(
+    sd: float,
+    smallest_effect: float,
+    *,
+    level: float = 0.95,
+    power: float = 0.8,
+    minimum: int = 2,
+    search_limit: int = 1000,
+) -> int | None:
+    """The fewest seeds whose t interval is likely to give a decisive verdict.
+
+    The rule is the smallest n with
+
+        (t((1 + level) / 2, n - 1) + t(power, n - 1)) · sd / √n  ≤  smallest_effect.
+
+    In words: with n seeds, there is about a `power` chance that the interval lies entirely
+    above 0 when the true effect is `smallest_effect` (the verdict "works"), and about the same
+    chance that it lies entirely below `smallest_effect` when the true effect is 0 (the verdict
+    "does not work"). It treats sd as known, so it is a planning rule, not an exact power.
+
+    Args:
+        sd: The standard deviation of one seed's contrast.
+        smallest_effect: The smallest effect worth having, in the contrast's units.
+        level: Coverage of the interval that will be used.
+        power: The wanted chance of a decisive verdict.
+        minimum: The fewest seeds to consider (a t interval needs at least 2).
+        search_limit: The most seeds to consider.
+
+    Returns:
+        The smallest such n, or None if no n up to `search_limit` satisfies the rule.
+    """
+    for seeds in range(max(minimum, 2), search_limit + 1):
+        quantiles = float(stats.t.ppf((1 + level) / 2, seeds - 1) + stats.t.ppf(power, seeds - 1))
+        if quantiles * sd / math.sqrt(seeds) <= smallest_effect:
+            return seeds
+    return None
+
+
+def effect_verdict(interval: dict[str, float], smallest_effect: float) -> str:
+    """Read an effect's interval against 0 and against the smallest effect worth having.
+
+    | The interval                                    | Verdict              |
+    |-------------------------------------------------|----------------------|
+    | entirely above 0, top at or beyond the effect   | "works"              |
+    | entirely above 0, entirely below the effect     | "real but too small" |
+    | includes 0 (or below it), below the effect      | "does not work"      |
+    | includes 0, top at or beyond the effect         | "inconclusive"       |
+
+    "Entirely above 0" means a lower end strictly above 0. A positive effect means the tested
+    method is better.
+
+    Args:
+        interval: {"mean", "low", "high"}, for example from `seed_t_interval`.
+        smallest_effect: The smallest effect worth having.
+
+    Returns:
+        One of the four verdicts.
+    """
+    above_zero = interval["low"] > 0
+    reaches_effect = interval["high"] >= smallest_effect
+    if above_zero:
+        return "works" if reaches_effect else "real but too small"
+    return "inconclusive" if reaches_effect else "does not work"
