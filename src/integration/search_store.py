@@ -1,0 +1,354 @@
+"""E14's shared Drive folder: who runs what, saved progress, and results.
+
+Up to four Colab sessions on four accounts use one folder, and a file written by one account can
+reach the others minutes later. So no file is ever written by two sessions: each session puts its
+own random ID in the names of its files, and everything else is worked out by reading. Late or
+missing files can then waste a run but cannot corrupt a result.
+
+    <store>/claims/<slot>.<session>.json            who runs what, and its last sign of life
+    <store>/checkpoints/<run id>.<session>/         the last two saves, each one verified zip
+    <store>/results/<run id>.<session>.zip, .json   a run's files, and its summary
+    <store>/choice/<session>.json                   the config for the H1 test (earliest wins)
+    <store>/end_search                              put there by hand to end the search early
+"""
+
+import json
+import shutil
+import zipfile
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from experiment_design.search_model import ScoreObservation
+from experiment_design.search_space import Config
+from integration.artifacts import file_hash, load_json, write_json
+from integration.shared_store import extract_verified_zip, package_run
+
+KEPT_CHECKPOINTS = 2  # the newest, and one to fall back to if the newest is damaged
+DONE = ("finished", "stopped")
+
+
+@dataclass(frozen=True)
+class RunSpec:
+    """What one run trains.
+
+    slot is the run's place in the plan ("search-07", "test-B-p03"), which only one session at a
+    time may hold. run_id adds the settings and the seed, so every name says exactly what ran.
+    """
+
+    run_id: str
+    slot: str
+    phase: str  # "search" or "test"
+    arm: str  # "B" or "I"; "start" for measuring the start on the test games
+    config: Config
+    seed: int
+
+    @staticmethod
+    def search(number: int, config: Config, *, seed: int) -> "RunSpec":
+        """Search run `number`: arm B at a config the search picked."""
+        slot = f"search-{number:02d}"
+        settings = (
+            f"c{config.move_cost:g}-lr{config.learning_rate:g}-b{config.beta:g}"
+            f"-T{config.temperature:g}"
+        )
+        return RunSpec(f"{slot}-{settings}-s{seed}", slot, "search", "B", config, seed)
+
+    @staticmethod
+    def test(arm: str, pair: int, config: Config, *, seed: int) -> "RunSpec":
+        """One half of an I-vs-B pair at the chosen config."""
+        slot = f"test-{arm}-p{pair:02d}"
+        return RunSpec(f"{slot}-s{seed}", slot, "test", arm, config, seed)
+
+    @staticmethod
+    def start(config: Config) -> "RunSpec":
+        """Measuring the untrained start on the test games, done once."""
+        return RunSpec("test-start", "test-start", "test", "start", config, 0)
+
+    @staticmethod
+    def from_row(row: dict[str, Any]) -> "RunSpec":
+        """Read the spec back from a claim or a result."""
+        return RunSpec(
+            row["run_id"],
+            row["slot"],
+            row["phase"],
+            row["arm"],
+            Config(**row["config"]),
+            row["seed"],
+        )
+
+
+@dataclass(frozen=True)
+class StoreView:
+    """Everything in the store at one moment, as this session sees it."""
+
+    claims: list[dict[str, Any]]
+    results: list[dict[str, Any]]  # oldest first; a second finished copy is a "duplicate"
+    choice: dict[str, Any] | None
+    end_search: bool
+
+    def active(self, now: datetime, stale_minutes: float) -> list[RunSpec]:
+        """The runs some session is working on now."""
+        return _unique(c for c in self._open_claims() if is_live(c, now, stale_minutes))
+
+    def abandoned(self, now: datetime, stale_minutes: float) -> list[RunSpec]:
+        """The runs that were started, have no result, and nobody is working on."""
+        active = {spec.run_id for spec in self.active(now, stale_minutes)}
+        return [spec for spec in _unique(self._open_claims()) if spec.run_id not in active]
+
+    def counted_results(self) -> list[dict[str, Any]]:
+        """One result per run: the first finished one, or a failure if it never finished."""
+        counted: dict[str, dict[str, Any]] = {}
+        for row in self.results:
+            if row["status"] in DONE:
+                counted[row["run_id"]] = row
+            elif row["status"] == "failed":
+                counted.setdefault(row["run_id"], row)
+        return list(counted.values())
+
+    def _open_claims(self) -> list[dict[str, Any]]:
+        # A claim ends when its session exports the run, or when any session finishes it.
+        done = {row["run_id"] for row in self.results if row["status"] in DONE}
+        closed = {(row["run_id"], row["session"], row["claimed_utc"]) for row in self.results}
+        return [
+            claim
+            for claim in self.claims
+            if claim["run_id"] not in done
+            and (claim["run_id"], claim["session"], claim["claimed_utc"]) not in closed
+        ]
+
+
+def _unique(claims: Any) -> list[RunSpec]:
+    ordered = sorted(claims, key=lambda claim: (claim["slot"], claim["claimed_utc"]))
+    return list({claim["run_id"]: RunSpec.from_row(claim) for claim in ordered}.values())
+
+
+def is_live(claim: dict[str, Any], now: datetime, stale_minutes: float) -> bool:
+    """Whether a claim's session showed a sign of life recently and did not let go of the run."""
+    age = now - datetime.fromisoformat(claim["heartbeat_utc"])
+    return not claim["released"] and age <= timedelta(minutes=stale_minutes)
+
+
+class SearchStore:
+    """One session's access to the shared folder."""
+
+    def __init__(
+        self,
+        root: Path,
+        session: str,
+        *,
+        clock: Callable[[], datetime],
+        sleep: Callable[[float], None],
+        stale_minutes: float = 45.0,
+    ) -> None:
+        """Args: root: The store. session: This session's ID. clock, sleep: Replaced in tests."""
+        self.root = root
+        self.session = session
+        self.clock = clock
+        self.sleep = sleep
+        self.stale_minutes = stale_minutes
+
+    def view(self) -> StoreView:
+        """Read the whole store. Files that are still arriving are skipped until they are whole."""
+        results = sorted(
+            _read_all(self.root / "results"), key=lambda row: (row["ended_utc"], row["session"])
+        )
+        seen: set[str] = set()
+        for row in results:
+            if row["status"] in DONE:
+                if row["run_id"] in seen:
+                    row["status"] = "duplicate"
+                seen.add(row["run_id"])
+        choices = sorted(
+            _read_all(self.root / "choice"), key=lambda row: (row["chosen_utc"], row["session"])
+        )
+        return StoreView(
+            claims=_read_all(self.root / "claims"),
+            results=results,
+            choice=choices[0] if choices else None,
+            end_search=any(self.root.glob("end_search*")),
+        )
+
+    def claim(self, spec: RunSpec, *, wait_seconds: float) -> bool:
+        """Try to take a slot, and say whether this session has it.
+
+        The session writes its claim, waits for other accounts' claims to arrive, and gives way
+        if an earlier live claim on the same slot exists. If Drive is slower than the wait, two
+        sessions may both run it; the first finished result then counts.
+        """
+        if self._earlier_claim(spec.slot, before=None):
+            return False
+        now = self.clock().isoformat()
+        claim = {
+            **asdict(spec),
+            "session": self.session,
+            "claimed_utc": now,
+            "heartbeat_utc": now,
+            "step": None,
+            "released": False,
+        }
+        write_json(self._claim_path(spec), claim)
+        self.sleep(wait_seconds)
+        if self._earlier_claim(spec.slot, before=(now, self.session)):
+            self._claim_path(spec).unlink()
+            return False
+        return True
+
+    def heartbeat(self, spec: RunSpec, *, step: int) -> None:
+        """Record that this session is alive and how far the run is."""
+        self._update_claim(spec, heartbeat_utc=self.clock().isoformat(), step=step)
+
+    def release(self, spec: RunSpec) -> None:
+        """Let go of a run, so another session can continue it at once."""
+        self._update_claim(spec, released=True)
+
+    def save_checkpoint(self, spec: RunSpec, step: int, folder: Path) -> None:
+        """Copy a save to Drive as one zip whose name holds its hash; keep the last two."""
+        destination = self.root / "checkpoints" / f"{spec.run_id}.{self.session}"
+        local, digest = package_run(folder, exclude_suffixes=())
+        _copy_whole(local, destination / f"step-{step:04d}-{digest[:16]}.zip")
+        local.unlink()
+        for old in sorted(destination.glob("step-*.zip"))[:-KEPT_CHECKPOINTS]:
+            _delete(old)
+
+    def latest_checkpoint(self, spec: RunSpec, destination: Path) -> int | None:
+        """Restore the furthest undamaged save of a run, from any session.
+
+        Returns:
+            The save's update number, or None if there is no usable save.
+        """
+        saves = (self.root / "checkpoints").glob(f"{spec.run_id}.*/step-*.zip")
+        for path in sorted(saves, key=lambda path: path.name, reverse=True):
+            _, step, digest = path.stem.split("-")
+            found = file_hash(path)
+            if found.startswith(digest):
+                extract_verified_zip(path, sha256=found, target=destination)
+                return int(step)
+        return None
+
+    def export(self, spec: RunSpec, summary: dict[str, Any], folder: Path) -> None:
+        """Save a run's files and summary, then delete its checkpoints.
+
+        The zip is written before the summary, so a visible summary means a complete run.
+
+        Args:
+            spec: The run.
+            summary: Its status ("finished", "stopped" or "failed") and results.
+            folder: The run's files, the trained adapter included.
+        """
+        claim = self._own_claim(spec)
+        stem, copy = f"{spec.run_id}.{self.session}", 1
+        while (self.root / "results" / f"{stem}.json").exists():
+            copy += 1
+            stem = f"{spec.run_id}.{self.session}-{copy}"
+        row = {
+            **summary,
+            **asdict(spec),
+            "session": self.session,
+            "claimed_utc": claim["claimed_utc"] if claim else None,
+            "ended_utc": self.clock().isoformat(),
+            "zip": f"{stem}.zip",
+        }
+        write_json(folder / "summary.json", row)
+        local, digest = package_run(folder, exclude_suffixes=())
+        _copy_whole(local, self.root / "results" / f"{stem}.zip")
+        local.unlink()
+        write_json(self.root / "results" / f"{stem}.json", {**row, "sha256": digest})
+        if summary["status"] in DONE:
+            own = self.root / "checkpoints" / f"{spec.run_id}.{self.session}"
+            for path in own.glob("step-*.zip"):
+                _delete(path)
+
+    def write_choice(self, choice: dict[str, Any], *, wait_seconds: float) -> dict[str, Any]:
+        """Record the config for the H1 test and return the one that counts: the earliest."""
+        row = {**choice, "session": self.session, "chosen_utc": self.clock().isoformat()}
+        write_json(self.root / "choice" / f"{self.session}.json", row)
+        self.sleep(wait_seconds)
+        return self.view().choice or row
+
+    def _claim_path(self, spec: RunSpec) -> Path:
+        return self.root / "claims" / f"{spec.slot}.{self.session}.json"
+
+    def _own_claim(self, spec: RunSpec) -> dict[str, Any] | None:
+        path = self._claim_path(spec)
+        return load_json(path) if path.exists() else None
+
+    def _update_claim(self, spec: RunSpec, **changes: Any) -> None:
+        claim = self._own_claim(spec)
+        if claim is not None:
+            write_json(self._claim_path(spec), {**claim, **changes})
+
+    def _earlier_claim(self, slot: str, *, before: tuple[str, str] | None) -> bool:
+        """Whether another session holds the slot (with a claim older than `before`, if given)."""
+        now = self.clock()
+        return any(
+            claim["slot"] == slot
+            and claim["session"] != self.session
+            and is_live(claim, now, self.stale_minutes)
+            and (before is None or (claim["claimed_utc"], claim["session"]) < before)
+            for claim in self.view()._open_claims()
+        )
+
+
+def _read_all(folder: Path) -> list[dict[str, Any]]:
+    """Read every whole JSON file of a folder; skip files another account is still sending."""
+    rows = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            rows.append(load_json(path))
+        except (ValueError, OSError):
+            continue
+    return rows
+
+
+def _copy_whole(source: Path, target: Path) -> None:
+    """Copy a file under a temporary name, check it, then give it its real name."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(".partial")
+    shutil.copyfile(source, partial)
+    if file_hash(partial) != file_hash(source):
+        raise OSError(f"The copy of {source.name} in {target.parent} differs from the original.")
+    partial.replace(target)
+
+
+def _delete(path: Path) -> None:
+    """Empty a file, then delete it: Drive keeps deleted files in the trash, which takes space."""
+    path.write_bytes(b"")
+    path.unlink()
+
+
+def other_stores(parent: Path, own: str) -> list[str]:
+    """The other pilot searches in E14's folder: a second one would split the team's runs."""
+    return sorted(p.name for p in parent.glob("*-pilot") if p.is_dir() and p.name != own)
+
+
+def e13_observations(shared: Path, settings: dict[str, Any]) -> list[ScoreObservation]:
+    """The scores of E13's arm B, per-game runs, if they are done and undamaged.
+
+    They are the default config at two new seeds, so they say how lucky E12's one good run was.
+    E13's arm I is never read. Anything missing or unreadable is left out: the search does not
+    wait for E13.
+    """
+    e13 = settings["e13"]
+    found = []
+    for root in sorted((shared / "E13").glob(f"{e13['folder_prefix']}*-pilot")):
+        try:
+            runs = load_json(root / "progress.json")["runs"]
+        except (ValueError, OSError, KeyError):
+            continue
+        for seed in e13["seeds"]:
+            key = f"{e13['cell']}-s{seed}"
+            entry = runs.get(key, {})
+            if entry.get("status") != "done":
+                continue
+            path = root / "runs" / entry["zip"]
+            if not path.exists() or file_hash(path) != entry["sha256"]:
+                continue
+            with zipfile.ZipFile(path) as archive:
+                dev_M = json.loads(archive.read("summary.json"))["endpoints"]["M"]
+            score = dev_M - settings["training"]["start_dev_M"]
+            found.append(
+                ScoreObservation(Config(**settings["default"]), score, 0.0, seed, f"E13-{key}")
+            )
+    return found
