@@ -181,9 +181,10 @@ def describe_job(
     """What a person should know when a run starts: what it is, why, and what is expected."""
     spec = job.spec
     assert spec is not None, "Choosing the config is not a run."
+    trains = f"arm {spec.arm}, {describe_config(spec.config)}, seed {spec.seed}"
     lines = [
         f"{spec.run_id} {'continues' if job.resume else 'starts'}",
-        f"  arm {spec.arm}, {describe_config(spec.config)}, seed {spec.seed}",
+        f"  {'the untrained start' if spec.arm == 'start' else trains}",
         f"  why: {REASONS.get(job.reason, job.reason)}",
     ]
     if spec.phase == "search":
@@ -331,5 +332,5 @@ def show_progress(store: SearchStore, settings: dict[str, Any]) -> None:
     table = progress_table(view, now=now, stale_minutes=settings["store"]["stale_minutes"])
     print(f"\n--- {now:%Y-%m-%d %H:%M} UTC ---\n{progress_summary(view, settings, now=now)}")
     if not table.empty:
-        print(table.to_string(index=False, na_rep=""))
+        print(table.astype(object).where(table.notna(), "").to_string(index=False))
     print("---\n", flush=True)

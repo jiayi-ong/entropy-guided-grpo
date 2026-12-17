@@ -154,7 +154,7 @@ class SearchStore:
     def view(self) -> StoreView:
         """Read the whole store. Files that are still arriving are skipped until they are whole."""
         results = sorted(
-            _read_all(self.root / "results"), key=lambda row: (row["ended_utc"], row["session"])
+            read_all(self.root / "results"), key=lambda row: (row["ended_utc"], row["session"])
         )
         seen: set[str] = set()
         for row in results:
@@ -163,10 +163,10 @@ class SearchStore:
                     row["status"] = "duplicate"
                 seen.add(row["run_id"])
         choices = sorted(
-            _read_all(self.root / "choice"), key=lambda row: (row["chosen_utc"], row["session"])
+            read_all(self.root / "choice"), key=lambda row: (row["chosen_utc"], row["session"])
         )
         return StoreView(
-            claims=_read_all(self.root / "claims"),
+            claims=read_all(self.root / "claims"),
             results=results,
             choice=choices[0] if choices else None,
             end_search=any(self.root.glob("end_search*")),
@@ -263,9 +263,12 @@ class SearchStore:
         local.unlink()
         write_json(self.root / "results" / f"{stem}.json", {**row, "sha256": digest})
         if summary["status"] in DONE:
-            own = self.root / "checkpoints" / f"{spec.run_id}.{self.session}"
-            for path in own.glob("step-*.zip"):
-                _delete(path)
+            self.drop_checkpoints(spec)
+
+    def drop_checkpoints(self, spec: RunSpec) -> None:
+        """Delete this session's saves of a run."""
+        for path in (self.root / "checkpoints" / f"{spec.run_id}.{self.session}").glob("*.zip"):
+            _delete(path)
 
     def write_choice(self, choice: dict[str, Any], *, wait_seconds: float) -> dict[str, Any]:
         """Record the config for the H1 test and return the one that counts: the earliest."""
@@ -298,7 +301,7 @@ class SearchStore:
         )
 
 
-def _read_all(folder: Path) -> list[dict[str, Any]]:
+def read_all(folder: Path) -> list[dict[str, Any]]:
     """Read every whole JSON file of a folder; skip files another account is still sending."""
     rows = []
     for path in sorted(folder.glob("*.json")):

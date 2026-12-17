@@ -315,6 +315,8 @@ def test_session_prints_progress(world: World, capsys: pytest.CaptureFixture[str
     assert "to cover the settings evenly" in shown
     assert "predicted change in dev M" in shown
     assert "Chosen for the H1 test" in shown and "the default" in shown
+    assert "the untrained start" in shown and "arm start" not in shown
+    assert "None" not in shown
     assert "-0.32" in shown  # search scores are shown
 
 

@@ -307,6 +307,29 @@ def test_recovery_check_passes_on_cpu(context: RunContext, learning: None, tmp_p
     )
     result = recovery_check(context, tmp_path / "check", store)
     assert result["passed"] and result["update_3_matches"] == result["update_4_matches"] == 1.0
+    assert not list((tmp_path / "store").rglob("*.zip")), "The check's save takes Drive space."
+
+
+def test_a_run_shows_a_sign_of_life_before_every_measurement(
+    context: RunContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # An I-vs-B run's last measurement is long; a silent run would be taken over.
+    events: list[str] = []
+    measure = search_run.measure
+
+    def noted(context: RunContext, model: Any, step: int, *args: Any, **kwargs: Any) -> Any:
+        events.append(f"measure {step}")
+        return measure(context, model, step, *args, **kwargs)
+
+    monkeypatch.setattr(search_run, "measure", noted)
+    train(
+        context,
+        tmp_path / "run",
+        TEST_SPEC,
+        on_progress=lambda step: events.append(f"alive at {step}"),
+    )
+    for step in (2, 3, 4):
+        assert events[events.index(f"measure {step}") - 1] == f"alive at {step}"
 
 
 def test_resuming_a_completed_run_only_finishes_it(

@@ -600,7 +600,7 @@ def train_one(
         folder: The run's folder: new, or restored from a save.
         resume_step: The save's update, or None for a new run.
         on_checkpoint: Called with the update and a folder to keep after every save.
-        on_progress: Called with the update whenever a progress line is printed.
+        on_progress: Called with the update at every progress line and before a measurement.
         stop_rule: Called with the update and the measured point; returns why to stop, or None.
             Only search runs ask it: stopping an I-vs-B run early would break the pair.
 
@@ -618,6 +618,7 @@ def train_one(
 
     def play(model: Any, step: int) -> dict[str, Any]:
         final = step == last
+        on_progress(step)  # a measurement is long, and a silent run would be taken over
         return measure(
             context,
             model,
@@ -881,6 +882,7 @@ def recovery_check(context: RunContext, folder: Path, store: SearchStore) -> dic
     restored = store.latest_checkpoint(spec, resumed)
     assert restored == 2, f"The save after update 2 was not found on Drive (found {restored})."
     train(spec, short, resumed, resume_step=2, callbacks=[])
+    store.drop_checkpoints(spec)
     free_memory()
     shares = {}
     for step in (2, 3):  # the games of an update are saved under the update before it
