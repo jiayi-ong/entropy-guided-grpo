@@ -75,3 +75,6 @@ Desktop.ini
 # Course materials kept locally and not versioned.
 /docs/entropy_grpo_course_checklist.md
 /docs/abstract.pdf
+
+# misc
+/temp/
