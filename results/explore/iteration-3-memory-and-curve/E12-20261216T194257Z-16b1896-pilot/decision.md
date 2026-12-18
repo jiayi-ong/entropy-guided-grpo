@@ -151,3 +151,26 @@ Decides: no key in configs/explore/shared.json (a diagnostic probe).
 - **Time and memory.** The run took about 2 hours 5 minutes: updates took 97 s on average (80
   to 107 s), and each measurement 6.2 to 6.4 minutes. Peak GPU memory was 7.92 GiB allocated
   and 13.24 GiB reserved, at micro-batch 2, with no memory error over 60 updates.
+
+## Note added after the record (2026-12-17)
+E13's stage 1 (queue `17ab8db-818f76f0-pilot`, `E13-17ab8db-818f76f0-pilot/` in this
+iteration's folder) repeated this run on E13's code, as its run B_game at seed 0, and ran this
+setting at two more seeds. It changes how this record's evidence should be read. The text above
+is unchanged.
+- **The repeat reached the same dev M by a different path.** It trained on the same games, in
+  the same order, and its first update played all 32 games token for token as this run did.
+  From the second update on, the two runs parted; from the fifth, no training game was the same.
+  Greedy dev M was 8.765, 8.24 and 8.09 after updates 20, 40 and 60, against 8.52, 8.10 and 8.10
+  here. Their early question EIG differs at every point, by +0.015 to +0.021 bits, with
+  intervals over dev games entirely above 0.
+- **The setting at more seeds.** At seeds 1 and 2, greedy dev M changed by −0.31 and −0.615 at
+  update 60: the first does not learn by Eq. E12.3, the second does. With this run and the
+  repeat, 3 of 4 runs at this setting learn. Their mean change is −0.60 (95% t interval over
+  runs −0.93 to −0.28; two of the runs share their start, so the interval is somewhat too
+  narrow).
+- **The intervals above cover the choice of dev games, not the run.** Across seeds, one run's
+  greedy dev M at update 60 varies with an sd of about 0.36 moves (E13's partway check). The
+  difference between two single runs then varies with an sd of about 0.51. So the comparison
+  with the control (−0.56 at update 60) is about one such sd, and the control has one run. Of
+  the alternative explanations above, "Chance. This is one seed." weighs the most.
+- The numbers are in E13's record and its `post_run_check.py` (checks 2 and 3).

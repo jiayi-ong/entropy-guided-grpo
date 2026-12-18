@@ -122,6 +122,17 @@ def test_constant_reward_is_constant() -> None:
     assert ConstantReward(0.5).score(Trajectory("g", "g", "r"), game(8)).total == 0.5
 
 
+def test_constant_reward_puts_its_return_on_the_last_move() -> None:
+    # The trainer reads per-move rewards for its credit log; they must add up to the return.
+    trajectory = Trajectory(
+        "g",
+        "g",
+        "r",
+        transitions=[transition(8, 4, eligible=True), transition(4, 2, eligible=True)],
+    )
+    assert ConstantReward(0.5).move_rewards(trajectory, game(8)) == [0.0, 0.5]
+
+
 def breakdowns(values: list[float]) -> list[RewardBreakdown]:
     return [
         RewardBreakdown({"success": 1.0, "move_cost": -0.1 * i, "information": value})
@@ -207,9 +218,12 @@ def test_move_rewards_sum_to_the_return_for_every_arm() -> None:
     cases = [win_after([transition(8, 4, eligible=True), transition(4, 2, eligible=True)]),
              [transition(8, 4, eligible=True), transition(4, 4, eligible=False, done=True)],
              [transition(8, 8, eligible=False)] * MAX_MOVES]  # fmt: skip
-    scorers = [SuccessReward(), SpeedReward(move_cost=C),
-               InformationReward(move_cost=C, weight=LAMBDA, discount=DELTA),
-               InformationReward(move_cost=C, weight=LAMBDA, discount=1.0)]  # fmt: skip
+    scorers: list[SuccessReward | SpeedReward | InformationReward] = [
+        SuccessReward(),
+        SpeedReward(move_cost=C),
+        InformationReward(move_cost=C, weight=LAMBDA, discount=DELTA),
+        InformationReward(move_cost=C, weight=LAMBDA, discount=1.0),
+    ]
     for moves in cases:
         trajectory, spec = Trajectory("g", "g", "r", transitions=moves), game(8)
         for scorer in scorers:

@@ -11,7 +11,7 @@ from transformers import AutoModelForCausalLM
 from baselines_sft.catalog import catalog_from_candidates
 from baselines_sft.controllers import GreedyController, play_controller_game, predicate_answer
 from baselines_sft.demos import ReplayPolicy, action_text
-from contracts import GameSpec, Predicate, Trajectory, Transition
+from contracts import GameSpec, Predicate, Scalar, Trajectory, Transition
 from game_environment.fixtures import load_games
 from parser.deterministic import QuestionIDParser
 from rl_pipeline.evaluation import (
@@ -141,7 +141,7 @@ def test_summary_counts_new_questions_with_two_left_and_those_that_rule_nothing_
 ) -> None:
     # Columns a, b, c: "a" leaves A2 and A3; "c" is true only for A0, so with A2 and A3 left
     # it rules nothing out; "b" then splits A2 from A3.
-    rows = {
+    rows: dict[str, dict[str, Scalar]] = {
         "A0": {"a": False, "b": False, "c": True},
         "A1": {"a": False, "b": True, "c": False},
         "A2": {"a": True, "b": False, "c": False},

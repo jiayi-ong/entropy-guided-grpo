@@ -219,6 +219,17 @@ class ConstantReward(RewardCalculator):
     def score(self, trajectory: Trajectory, game: GameSpec) -> RewardBreakdown:
         return RewardBreakdown({"constant": self.value})
 
+    def move_rewards(self, trajectory: Trajectory, game: GameSpec) -> list[float]:
+        """Per-move rewards: the whole return on the last move, 0 on every other move.
+
+        The trainer reads these for its credit log whenever the reward is per-move; they sum
+        to the return, as every arm's do. E4 trains per game, so they change no advantage.
+        """
+        assert trajectory.transitions, "A game has at least one move."
+        rewards = [0.0] * len(trajectory.transitions)
+        rewards[-1] = self.value
+        return rewards
+
 
 def shuffle_information(
     breakdowns: list[RewardBreakdown], group_ids: list[str], seed: int

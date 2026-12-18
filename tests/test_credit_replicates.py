@@ -1,5 +1,7 @@
 """E13's replicated design: seed contrasts, the partway check and the primary results."""
 
+from typing import Any
+
 import pandas as pd
 import pytest
 
@@ -21,7 +23,7 @@ def stage_one(m_step: float, e_step: float) -> pd.DataFrame:
     )
 
 
-CHECK = {
+CHECK: dict[str, Any] = {
     "seeds_per_cell": 3,
     "smallest_learning": 0.5,
     "smallest_separation": 0.05,

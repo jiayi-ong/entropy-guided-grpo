@@ -176,3 +176,24 @@ Findings:
   sha256 `3f06de7a09f4ce92726621177b9d9de128331a091efc36480b1eda28d858c796`: the Gram matrix,
   the samples, the turn log and `per_move.jsonl`. The executed notebook (`notebook.ipynb`) was
   downloaded from Colab after the run.
+
+## Note added after E15 (2026-12-18)
+- **In real training, M4 with `sv_task` did separate arms I and B.** E15, the main run, trained
+  arms B, I and U with M4 for 60 updates at c = 0.05, learning rate 2e-5 and λ = 1 (record
+  `E15-f8c706a-d29714d5-main`). Arm I ended asking 0.88 fewer questions per game than arm B, with
+  more informative early questions, and played the test games in 0.89 fewer moves (95% interval
+  0.63 to 1.16).
+- **How this changes the reading above.** The distinct share of 0.0039 measured here is the
+  bonus's share of one update's direction at the start, at learning rate 0. It said the arms'
+  single updates barely differ. A possible reading of E15, not measured: at each state the
+  bonus favours the more informative question, so its small share keeps one direction from
+  update to update and adds up over a run, while the rest of the update is mostly noise. The
+  alternative is not ruled out: under `sv_task` the bonus is not centred (its mean credit per
+  move is +0.10 to +0.12 in arms I and U), so arms I and U got a larger push toward their own
+  sampled questions, and they moved three to four times further from the start than arm B (KL).
+  Either way, a small distinct share per update does not mean the arms stay the same in
+  training. With per-game credit, E14's ten pairs found no gain of arm I over arm B on the test
+  games (−0.06 moves, −0.32 to +0.21; on `feat/hyperparameter-tuning`).
+- **The decision this record took** (M4 set aside for H1 and H2) was revisited by the team on
+  2026-12-17 (`docs/decision-2026-12-17-step-level-credit.md`), before E15 ran.
+- **The text above is unchanged.**

@@ -113,7 +113,9 @@ def partway_check(
         "learning": seeds_needed(sd_m, smallest_learning, level=level, power=power),
         "separation": seeds_needed(2 * sd_e, smallest_separation, level=level, power=power),
     }
-    tests = [name for name in TESTS if needed[name] is not None and needed[name] <= seeds_per_cell]
+    tests = [
+        name for name in TESTS if (seeds := needed[name]) is not None and seeds <= seeds_per_cell
+    ]
     return {
         "sd_M": sd_m,
         "sd_E": sd_e,

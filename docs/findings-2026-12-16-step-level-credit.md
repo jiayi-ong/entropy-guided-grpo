@@ -372,3 +372,26 @@ So, to the question this report began with: the verdict on M1 and M2 stands. Per
 from the policy's own state values is the first per-move method whose measured effect on the
 signal points upward, but it is not shown, and it does not separate arms I and B. Whether to
 measure its signal with more games is a team decision (the run's record).
+
+## Update (2026-12-18, after E15)
+
+The team decision this report left open was taken on 2026-12-17: M4 became the credit rule of
+every arm in the main run, E15 (`docs/decision-2026-12-17-step-level-credit.md`). E15
+(`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`) trained arms B, I and U with M4 for 60 updates at c = 0.05, learning rate 2e-5 and
+λ = 1. Against this report:
+- **M4 trains stably.** Every gate passed in all ten runs, M4's own gates included.
+- **In training, M4 did separate arms I and B.** The sentence above, "it does not separate arms I
+  and B", holds at learning rate 0, where it was measured. After 60 updates arm I asked 0.88
+  fewer questions per game than arm B and played the 500 test games in 0.89 fewer moves (95%
+  interval 0.63 to 1.16). H1 is *supported*, just at its bar.
+- **With per-game credit, the arms did not separate.** E14's ten pairs found arm B minus arm I
+  −0.06 moves (−0.32 to +0.21) on the same test games (record `E14-c43aa2b-f21c0a69-pilot`, on
+  `feat/hyperparameter-tuning`). Side by side, as a description and never pooled, this suggests
+  that the bonus lowered M only when it was credited per move.
+- **Why is not measured.** Under `sv_task` the bonus is not centred, so arms I and U got a larger
+  push than arm B, as well as credit for information. E15 had no arm S, so it cannot tell the two
+  apart.
+- **M4's signal (ρ₈) was not measured again.** M4 was adopted by decision, so whether it raises
+  ρ₈ is no longer needed for the main run's verdicts.
+
+The text above is unchanged.

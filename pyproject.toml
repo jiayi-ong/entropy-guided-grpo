@@ -22,6 +22,9 @@ cpu = ["torch==2.8.0"]
 cuda = ["torch==2.8.0"]
 
 [dependency-groups]
+# The web game: art converts the generated artwork (scripts/prepare_art.py); web is the
+# server (src/web_game). Only web is installed in the deployed container.
+art = ["pillow>=13.0.0,<14"]
 dev = [
     "ruff==0.14.6",
     "pytest==8.4.2",
@@ -32,6 +35,7 @@ dev = [
 # Hosted runtimes only (Colab/Kaggle): gdown downloads shared artifacts by Drive file ID.
 hosted = ["gdown>=5.2,<6"]
 notebook = ["ipykernel>=6.30,<8", "ipywidgets>=8.1,<9", "matplotlib>=3.9,<4"]
+web = ["fastapi>=0.168.1,<1", "uvicorn>=0.57.0,<1"]
 
 [build-system]
 requires = ["setuptools>=80,<85"]
@@ -49,7 +53,8 @@ conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
 # A plain `uv sync` removes packages from groups it was not asked for. Making
 # "notebook" a default group keeps ipykernel installed, so the notebook kernel
 # keeps working after any later `uv sync`.
-default-groups = ["dev", "notebook"]
+# web and art are default groups too, so CI's sync installs what the web game's tests import.
+default-groups = ["dev", "notebook", "web", "art"]
 
 [tool.uv.sources]
 torch = [
