@@ -13,8 +13,8 @@ import pytest
 
 EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "explore"
 # E14's analysis needs a finished search: tests/test_e14_sessions.py runs both notebooks.
-# E14's search review reads a local copy of the search's Drive results and has no smoke mode.
-NOT_SMOKE_RUN = {"E14_analysis.ipynb", "E14_search_review.ipynb"}
+# E14's two reviews read a local copy of the search's Drive results and have no smoke mode.
+NOT_SMOKE_RUN = {"E14_analysis.ipynb", "E14_search_review.ipynb", "E14_pairs_review.ipynb"}
 NOTEBOOKS = sorted(p for p in EXPLORE.glob("E*.ipynb") if p.name not in NOT_SMOKE_RUN)
 
 

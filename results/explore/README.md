@@ -47,6 +47,8 @@ The large raw files stay in each run's zip on the shared Drive folder, at
 - *Not kept:* it has no folder here, usually because no decision was written. It is listed so
   that the count of runs is complete. Its files are in its Drive zip.
 - *Diagnostic:* a run of E10, E11 or E12. It decides no setting. Its record names the next step.
+- *Test of H1:* the second part of E14, a paired test whose setting, seeds, games and verdict
+  rule were fixed before its first pair. It decides no setting; its verdict goes to the team.
 
 **How to read a result.** Every exploratory run is a *pilot*: one seed, short, and designed to
 set the design. Its numbers set the next step. They are **not** effect estimates, and none of
@@ -175,6 +177,8 @@ that changed the direction are listed in their place.
 | 12-16 18:03 | 3 | [E11 `…180348Z-f818244`](iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/) | state-value credit (M4), real gradients | M4 about doubles ρ₈ (0.063 to 0.127 for arm B), but the paired gain's interval contains 0 at 48 games; in real gradients it does not separate I and B (`sv_task` 0.0039, against 0.083 from advantages); by the committed rule, M4 is set aside | diagnostic |
 | 12-16 19:42 | 3 | [E12 `…194257Z-16b1896`](iteration-3-memory-and-curve/E12-20261216T194257Z-16b1896-pilot/) | arm B in real training at c = 0.05 (2e-5) | Learns by the rule (dev M −0.74, −1.19 to −0.30; against the control −0.56), mostly from shorter greedy wins; sampled play did not improve and wasted questions with 2 left did not fall | diagnostic |
 | 12-16 21:56 | 3 | [E12 `…215608Z-16b1896`](iteration-3-memory-and-curve/E12-20261216T215608Z-16b1896-pilot/) | arm B in real training at c = 0.05 and 1e-4 | No learning by the rule (dev M −0.49, −0.94 to −0.05, after +1.09 at update 20); sampled play improved (−1.01), the only setting where it did; wasted questions with 2 left did not fall. With all four settings run, the card's table names re-pricing as the lever | diagnostic |
+| 12-17 08:47 | 3 | [E14's search, `c43aa2b-f21c0a69-pilot`](../../docs/findings-2026-12-18-e14-search.md) | which settings make arm B learn (an automatic search) | 17 runs of arm B: no searched setting beats the default by the rule (a 38% chance, 80% needed), so the test of H1 ran at the default (c 0.05, 2e-5, β 0.04, T 1.0) | diagnostic |
+| 12-17 21:45 | 3 | [E14's test of H1, `c43aa2b-f21c0a69-pilot`](iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/) | H1: does the bonus (λ = 1, per-game credit) save at least 10% of the moves on the test games? | 9 pairs: **no gain as large as 10%** (D −0.034, −0.334 to +0.266; bar 0.854). Both arms beat the start by about 0.4 moves; the bonus made up only about 1.4% of arm I's advantage in training | test of H1 |
 
 E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
@@ -1208,6 +1212,54 @@ When all sessions have stopped, one person opens the analysis:
 
 Whatever is chosen, its owner notebook re-runs first, then E6, then E8.
 
+### E14's test of H1: the result
+
+- **Why:** the second part of E14, pre-registered above.
+  - The search chose the default setting
+    ([search findings](../../docs/findings-2026-12-18-e14-search.md)).
+  - Arms B and I then trained in pairs at that setting: λ = 1, δ = 0.95, per-game credit, 60
+    updates, new seeds. Each run played the 500 test games, and every result stayed hidden until
+    all sessions had stopped.
+  - The team chose to compute the verdict in `notebooks/explore/E14_pairs_review.ipynb`, with
+    the same `h1_verdict` function and rules, instead of running `E14_analysis.ipynb`.
+- **Expected:** "no gain as large as 10%" was the likeliest verdict, because at λ = 1 the two
+  arms' updates barely differ at the start (E11; this entry's pre-registration).
+- **Saw:**
+  - 9 complete pairs (4 on T4s, 5 on an L4). Arm B's test M was 8.541, and arm I's 8.575.
+  - The bonus saved −0.034 moves, 95% interval −0.334 to +0.266, against a bar of 0.854 (10% of
+    arm B's M). Success changed by −0.2 percentage points.
+  - The verdict is the same on each GPU type alone, without the four pairs that hold a run
+    continued by a second session, and with any one pair left out.
+  - A saving as large as the bar is rejected (one-sided p = 0.0001). The largest saving
+    consistent with the data is 3.1% of M.
+  - Both arms beat the untrained start on the test games by about 0.4 moves: arm B −0.44 (−0.58
+    to −0.29), arm I −0.40 (−0.67 to −0.13). On the dev games, neither change is clear at
+    update 60.
+  - The arms played alike. Early-question EIG, I − B: +0.004 bits (−0.013 to +0.022). Losses
+    and the length of wins did not change.
+  - In training, the bonus made up only about 1.4% of arm I's advantage: 1 − cos²(A_I, A_B) on
+    its own games, against 3.1% at the start. Arm I's late KL was 1.38 times arm B's (0.94 to
+    2.01).
+  - The five runs that a second session continued (B-p02, B-p03, B-p04, I-p03, I-p55)
+    continued from their trained weights.
+- **Concluded:**
+  - H1 is not supported at λ = 1 with per-game credit, at the default setting, within 60
+    updates. The verdict is "no gain as large as 10%".
+  - The likely reason is that the bonus barely changes a per-game update.
+  - Confidence is high within that scope. The scope does not cover λ = 0.2, 150 updates or
+    per-move credit.
+  - E15 (per-move credit, the same test games, on `feat/guided-grpo`) found a gain at the bar.
+    Side by side, this suggests that the bonus needs credit that reaches single questions. That
+    is a lead, not a test: the two differ in seeds, GPUs and design, and they are never pooled.
+- **Set:** no setting. No main-run setting may be chosen from this result (guidance 4). E14
+  played the whole 500-game test split.
+- **Changed after the data:** no rule or prediction. The review's descriptive sections were
+  planned after the result files were opened.
+- **Files:** [record](iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/decision.md),
+  [findings](../../docs/findings-2026-12-18-e14-h1-test.md). The Drive zips are in
+  `egrpo-shared/E14/c43aa2b-f21c0a69-pilot/results/`, and each zip's sha256 is in the record's
+  `runs.csv`.
+
 ## 8. Threads that run across the iterations
 
 ### 8.1 The learning signal
@@ -1267,6 +1319,10 @@ four runs each trained 60 updates at micro-batch 2 without a memory error (peak 
    the advantage level; with arm I's own values the bonus cancels (0.002; E10's fifth run). In
    real gradients the first falls to 0.0039 (E11's fourth run): the bonus's part of each
    sample's gradient is much smaller than the advantages suggest.
+4. **E14, in real training with per-game credit, λ = 1.** Over 60 updates, only about 1.4% of
+   arm I's advantage was distinct from arm B's on its own training games, below the 3.1% at
+   the start. The trained arms asked equally informative questions (early-question EIG +0.004
+   bits). E14's test of H1 found no gain as large as 10%.
 
 **The structural reason** (arm-separation report): at this start, winning means having resolved
 all uncertainty, so the bonus mostly repeats the outcome.
@@ -1278,7 +1334,8 @@ learn differently.
 
 | Question | Status | Evidence so far |
 |---|---|---|
-| Does any setting make the policy improve on held-out games? | Yes for one setting, one seed (E12, all four settings run) | c = 0.05 at 2e-5 lowered greedy dev M by 0.74 (−1.19 to −0.30) in 60 updates, mostly by shorter wins; sampled play did not improve (E12's third run). c = 0.05 at 1e-4 lowered it by 0.49 (−0.94 to −0.05), short of the rule, after +1.09 at update 20; sampled play improved by 1.01 (E12's fourth run). Flat at 2e-5 (E4, E5, E6; E12's control for arm B: −0.18, −0.55 to +0.18, with fewer early guesses); 1e-4 moved questions before the hint (E5 it. 1); at the hint start, 1e-4 with c = 0.01 did not improve dev M either (+0.06, −0.40 to +0.51) and swung on the way (E12's second run) |
+| Does any setting make the policy improve on held-out games? | Yes, modestly, at the default (c 0.05, 2e-5): E14's 18 test runs. The search found nothing better | E14: at the default, both arms lowered test M after 60 updates by about 0.4 moves (arm B −0.44, −0.58 to −0.29, 9 runs); greedy dev M fell less clearly (arm B −0.14, −0.39 to +0.11). The search's 17 runs found no setting better than the default (`docs/findings-2026-12-18-e14-search.md`). Earlier: c = 0.05 at 2e-5 lowered greedy dev M by 0.74 (−1.19 to −0.30) in 60 updates, mostly by shorter wins; sampled play did not improve (E12's third run). c = 0.05 at 1e-4 lowered it by 0.49 (−0.94 to −0.05), short of the rule, after +1.09 at update 20; sampled play improved by 1.01 (E12's fourth run). Flat at 2e-5 (E4, E5, E6; E12's control for arm B: −0.18, −0.55 to +0.18, with fewer early guesses); 1e-4 moved questions before the hint (E5 it. 1); at the hint start, 1e-4 with c = 0.01 did not improve dev M either (+0.06, −0.40 to +0.51) and swung on the way (E12's second run) |
+| Does the information bonus save at least 10% of the moves (H1)? | No, at λ = 1 with per-game credit, at the default setting, within 60 updates (E14's test of H1) | 9 pairs: D −0.034 (−0.334 to +0.266), bar 0.854; a saving above 3.1% of M is ruled out. Not tested: λ = 0.2, 150 updates. E15 (per-move credit, on `feat/guided-grpo`) found a gain at the bar; it is never pooled with E14 |
 | Does per-move credit raise ρ₈? | M1 and M2: no. M4: not shown | M1, M2: every gain's interval contains 0, with upper ends of at most about 0.05, at T = 1.0 and 1.3 (E11's second run). M4: ρ₈ 0.063 to 0.127 for arm B, a paired gain of +0.064 (SE 0.052) at 48 games, so its interval contains 0 (E11's fourth run) |
 | Why does arm I's per-move bonus shrink in real gradients? | Open | Under `sv_task`, the bonus's part of each sample's gradient is 0.068 of arm B's, against 0.32 in the advantages; not because early questions are sampled almost surely (E11's fourth run). Needs per-move gradients |
 | Does T = 1.3 raise ρ₈ over T = 1.0? | Unclear | Yes in E11's first run (0.10 against 0.005); no in its second, on the same games (0.07 against 0.125). Only the doubling of groups with a win and a loss replicates |
@@ -1286,7 +1343,7 @@ learn differently.
 | Would the average-information bonus be safe and separating? | Separating at the start; safety untested | A distinct share of 0.20 at w = 1 in real gradients (E10's third run), 0.165 over three draws in every fold (fourth run); needs E2's exploit checks |
 | Does a larger move cost make training waste fewer questions? | No, at either learning rate, in sampled play over 60 updates (E12's third and fourth runs) | On every draw it lowers ρ₈ (−0.032 ± 0.011 at c = 0.05, three draws) and raises the waste tilt (0.14 to 0.29); whether its updates still add up was inconclusive (E10's fourth run). At today's c = 0.01, 60 updates did not lower waste (+0.14 per game, −0.12 to +0.38; E12's control), and at 1e-4 raised it (+0.55, +0.08 to +1.05, sampled play; E12's second run). At c = 0.05 and 2e-5 it did not fall either (+0.59, +0.14 to +1.04, sampled play), though greedy play asked 0.40 fewer questions that rule nothing out anywhere in the game (−0.85 to +0.02; E12's third run). At c = 0.05 and 1e-4 it did not change (−0.02, −0.51 to +0.43, sampled play; E12's fourth run) |
 | Does a gain at temperature 1.3 carry over to evaluation at temperature 1? | Untested | E11's caveat |
-| How much do training seeds disagree? | Untested | E8 has not run; E5's arm differences are within one seed |
+| How much do training seeds disagree? | Measured at the default (E14) | At the default, test M varied between training seeds with an sd of 0.19 for arm B (9 runs) and 0.35 for arm I. The difference within a pair varied by 0.39 (E14's test of H1). The search's model put the spread of dev M at 0.46. E8 has not run; E5's arm differences are within one seed |
 | Does the 2-row trainer stay within memory over a full run? | Partly tested | E1's measurement is per update; 60 updates fit, at 13.25 GiB reserved at most (E12's four runs) |
 
 ## 10. Re-running a past run
@@ -1428,6 +1485,7 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 | E11 | [`E11-20261216T180348Z-f818244-pilot`](iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/) | diagnostic | No setting. M4 does not pass the bar: ρ₈ about doubles, but the gain is not shown at 48 games, and the arms do not separate in real gradients (`sv_task` 0.0039), so M4 is set aside (`f818244`) |
 | E12 | [`E12-20261216T194257Z-16b1896-pilot`](iteration-3-memory-and-curve/E12-20261216T194257Z-16b1896-pilot/) | diagnostic | No setting. c = 0.05 at 2e-5 learns by the rule (dev M −0.74), mostly from shorter greedy wins; sampled play and wasted questions with 2 left did not improve. With three settings run, the card's table names re-pricing as the lever (`16b1896`) |
 | E12 | [`E12-20261216T215608Z-16b1896-pilot`](iteration-3-memory-and-curve/E12-20261216T215608Z-16b1896-pilot/) | diagnostic | No setting. c = 0.05 at 1e-4 does not learn by the rule (dev M −0.49, after +1.09 at update 20); sampled play improved, and wasted questions with 2 left did not fall. With all four settings run, the card's table names re-pricing as the lever (`16b1896`) |
+| E14 | [`E14-c43aa2b-f21c0a69-pilot`](iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/) | test of H1 | No setting. The search chose the default for E14's own test. The test's verdict on H1 is "no gain as large as 10%" (λ = 1, per-game credit, 60 updates). No main-run setting may be chosen from it (`c43aa2b`) |
 
 **Settings kept outside `shared.json`:** the rollout driver, the cached driver
 (`CachedTransformersPolicy`), from E7 in iteration 1.
