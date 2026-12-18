@@ -23,12 +23,19 @@ class GameSpec:
 
 @dataclass(frozen=True)
 class Observation:
-    """Only information that the player and parser may see."""
+    """Only information that the player and parser may see.
+
+    remaining is None unless the environment shows the surviving candidates (its
+    show_remaining option). When shown, it holds the candidate keys still consistent with
+    every answer so far, in table order. It is a function of the public table and answers
+    only, so it carries no information about the target beyond those answers.
+    """
 
     game_id: str
     candidates: dict[str, dict[str, Scalar]]
     history: tuple[str, ...]
     moves_remaining: int
+    remaining: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +106,12 @@ class Transition:
     done: bool
     success: bool
     end_reason: str | None
+    # Private belief evidence in bits. Entropy is log2(surviving count) under the
+    # uniform belief. EIG is computed from the candidates left before the question and
+    # is 0 for guesses and for actions that are not executed as questions.
+    entropy_before: float
+    entropy_after: float
+    expected_information_gain: float
 
 
 @dataclass(frozen=True)

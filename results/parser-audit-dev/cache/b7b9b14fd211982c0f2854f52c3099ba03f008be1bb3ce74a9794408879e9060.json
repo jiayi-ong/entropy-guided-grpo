@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "milk",
+    "operator": "eq",
+    "value": true,
+    "negated": true
+  }
+}

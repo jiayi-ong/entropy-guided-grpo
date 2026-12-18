@@ -8,6 +8,7 @@ The version pin and mask integration tests protect that internal boundary.
 import hashlib
 import random
 import time
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, cast
@@ -19,7 +20,7 @@ from transformers import TrainerCallback
 from trl import GRPOTrainer
 from trl.models import unwrap_model_for_generation
 
-from contracts import GameSpec
+from contracts import GameSpec, Predicate
 from integration.artifacts import (
     append_json,
     fingerprint,
@@ -28,9 +29,9 @@ from integration.artifacts import (
     write_json,
 )
 from parser.base import QuestionParser
-from reward_design.rewards import RewardCalculator
+from reward_design.rewards import RewardCalculator, shuffle_information
 from rl_pipeline.config import RunConfig
-from rl_pipeline.models import TransformersPolicy
+from rl_pipeline.models import CachedTransformersPolicy
 from rl_pipeline.rollout import play_games
 
 
@@ -82,12 +83,17 @@ class GameGRPOTrainer(GRPOTrainer):
         parser: QuestionParser,
         scorer: RewardCalculator,
         run: RunConfig,
+        catalog: list[Predicate] | None = None,
+        definitions: dict[str, str] | None = None,
         **kwargs: Any,
     ) -> None:
         self.games_by_prompt = games_by_prompt
         self.parser = parser
         self.scorer = scorer
         self.run_config = run
+        # Rollouts rebuild each prompt; they must use the catalog games_by_prompt was keyed with.
+        self.catalog = catalog
+        self.definitions = definitions
         super().__init__(reward_funcs=episode_reward, **kwargs)
 
     def publish(self) -> None:
@@ -182,7 +188,9 @@ class GameGRPOTrainer(GRPOTrainer):
         rollouts = [f"{group}-sample-{i % group_size}" for i, group in enumerate(groups)]
         games = [self.games_by_prompt[prompt] for prompt in prompts]
         with unwrap_model_for_generation(self.model_wrapped, self.accelerator) as model:
-            policy = TransformersPolicy(model, self.processing_class, temperature=self.temperature)
+            policy = CachedTransformersPolicy(
+                model, self.processing_class, temperature=self.temperature
+            )
             traces = play_games(
                 games,
                 policy,
@@ -195,28 +203,48 @@ class GameGRPOTrainer(GRPOTrainer):
                 max_completion_tokens=self.max_completion_length,
                 turn_log=folder / "turns.jsonl",
                 free_form=self.run_config.free_form_questions,
+                catalog=self.catalog,
+                definitions=self.definitions,
+                show_remaining=self.run_config.show_remaining,
             )
         rewards = [
             self.scorer.score(trace, game) for trace, game in zip(traces, games, strict=True)
         ]
-        for trace, reward in zip(traces, rewards, strict=True):
-            write_json(
-                folder / f"{trace.rollout_id}.json",
-                {
-                    "policy_step": step,
-                    "trajectory": trace,
-                    "reward": reward,
-                    "outcome_status": "complete",
-                    "success": trace.success,
-                    "actual_moves": len(trace.transitions),
-                    "training_action_tokens": sum(trace.policy_mask),
-                },
-            )
+        unshuffled = rewards
+        if self.run_config.reward == "shuffled":
+            # Arm S: each trajectory gets the information term of a random group member, so
+            # the bonus keeps its size and spread but loses its link to the trajectory.
+            rewards = shuffle_information(rewards, groups, self.run_config.shuffle_seed)
+        for trace, reward, original in zip(traces, rewards, unshuffled, strict=True):
+            record: dict[str, Any] = {
+                "policy_step": step,
+                "trajectory": trace,
+                "reward": reward,
+                "outcome_status": "complete",
+                "success": trace.success,
+                "actual_moves": len(trace.transitions),
+                "training_action_tokens": sum(trace.policy_mask),
+            }
+            if self.run_config.reward == "shuffled":
+                record["unshuffled_reward"] = original
+            write_json(folder / f"{trace.rollout_id}.json", record)
         count = len(traces)
         metrics = {
             "rollout/success": sum(trace.success for trace in traces) / count,
             "rollout/moves": sum(len(trace.transitions) for trace in traces) / count,
             "rollout/action_tokens": float(sum(sum(trace.policy_mask) for trace in traces)),
+            # Token counts of this local batch. padded_batch is its size as TRL pads it for
+            # the training forward pass: every rollout padded to the longest prompt plus
+            # the longest completion.
+            "tokens/prompt": float(sum(len(trace.prompt_ids) for trace in traces)),
+            "tokens/completion": float(sum(len(trace.completion_ids) for trace in traces)),
+            "tokens/padded_batch": float(
+                count
+                * (
+                    max(len(trace.prompt_ids) for trace in traces)
+                    + max(len(trace.completion_ids) for trace in traces)
+                )
+            ),
             "parser/cache_hits": float(
                 sum(
                     bool(cast(dict[str, Any], turn["parse"])["cache_hit"])
@@ -311,3 +339,29 @@ class RunCallback(TrainerCallback):
                 "perf/checkpoint_publish_seconds": time.perf_counter() - started,
             },
         )
+
+
+class MeasureCallback(TrainerCallback):
+    """Run a measurement on the current policy after chosen optimizer steps.
+
+    The model is switched to eval mode (no dropout) and gradients are off while
+    `measure(model, step)` runs, so measuring cannot change training; the previous
+    mode is restored afterwards. E6 uses it for its fixed probe battery.
+    """
+
+    def __init__(self, at_steps: set[int], measure: Callable[[Any, int], None]) -> None:
+        """Args: at_steps: Global steps to measure after. measure: Called as measure(model, step)."""
+        self.at_steps = at_steps
+        self.measure = measure
+
+    def on_step_end(self, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
+        if state.global_step not in self.at_steps:
+            return
+        model = kwargs["model"]
+        was_training = model.training
+        model.eval()
+        try:
+            with torch.no_grad():
+                self.measure(model, state.global_step)
+        finally:
+            model.train(was_training)

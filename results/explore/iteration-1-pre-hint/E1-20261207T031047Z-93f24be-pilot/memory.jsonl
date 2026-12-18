@@ -1,0 +1,16 @@
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "oom": false, "allocated_gb": 8.4921344, "reserved_gb": 9.053405184, "fraction": 0.5789700883895006}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "oom": false, "allocated_gb": 8.4921344, "reserved_gb": 9.057599488, "fraction": 0.5792383163665168}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "oom": false, "allocated_gb": 8.4921344, "reserved_gb": 9.04921088, "fraction": 0.5787018604124844}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "oom": false, "allocated_gb": 8.4921344, "reserved_gb": 9.051308032, "fraction": 0.5788359744009924}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "oom": false, "allocated_gb": 9.369171968, "reserved_gb": 10.246684672, "fraction": 0.6552809478506139}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "oom": false, "allocated_gb": 6.17669632, "reserved_gb": 6.937378816, "fraction": 0.44364907398481995}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "no checkpointing", "oom": true, "allocated_gb": 14.851775488, "reserved_gb": 15.420358656, "fraction": 0.9861401575001153}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "oom": false, "allocated_gb": 7.489400832, "reserved_gb": 9.158262784, "fraction": 0.5856757878149059}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "oom": false, "allocated_gb": 3.872880128, "reserved_gb": 4.355784704, "fraction": 0.27855475413133957}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "oom": false, "allocated_gb": 3.872880128, "reserved_gb": 4.374659072, "fraction": 0.27976178002791247}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "oom": false, "allocated_gb": 3.872880128, "reserved_gb": 4.32013312, "fraction": 0.2762748163267017}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "oom": false, "allocated_gb": 3.872880128, "reserved_gb": 4.322230272, "fraction": 0.27640893031520974}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "oom": false, "allocated_gb": 6.788416512, "reserved_gb": 7.264534528, "fraction": 0.4645708561920848}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "oom": false, "allocated_gb": 4.073491968, "reserved_gb": 4.49839104, "fraction": 0.2876745053498908}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "no checkpointing", "oom": true, "allocated_gb": 14.48034304, "reserved_gb": 15.086911488, "fraction": 0.9648160333273262}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "oom": false, "allocated_gb": 5.038202368, "reserved_gb": 6.234832896, "fraction": 0.39872088783460397}

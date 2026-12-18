@@ -1,0 +1,153 @@
+{"id": "dev-001", "category": "paraphrase", "question": "Would you describe its coat as furry?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-002", "category": "paraphrase", "question": "Is its body feathered?", "run_1": "valid: Q1: feathers = True", "run_2": "valid: Q1: feathers = True", "run_3": "valid: Q1: feathers = True", "stable": true}
+{"id": "dev-003", "category": "paraphrase", "question": "Are eggs how it reproduces?", "run_1": "valid: Q2: eggs = True", "run_2": "valid: Q2: eggs = True", "run_3": "valid: Q2: eggs = True", "stable": true}
+{"id": "dev-004", "category": "paraphrase", "question": "When it has young, does it nurse them with milk?", "run_1": "valid: Q3: milk = True", "run_2": "valid: Q3: milk = True", "run_3": "valid: Q3: milk = True", "stable": true}
+{"id": "dev-005", "category": "paraphrase", "question": "Could this animal fly?", "run_1": "valid: Q4: airborne = True", "run_2": "valid: Q4: airborne = True", "run_3": "valid: Q4: airborne = True", "stable": true}
+{"id": "dev-006", "category": "paraphrase", "question": "Is water part of its usual habitat?", "run_1": "valid: Q5: aquatic = True", "run_2": "valid: Q5: aquatic = True", "run_3": "valid: Q5: aquatic = True", "stable": true}
+{"id": "dev-007", "category": "paraphrase", "question": "Does it hunt other animals for food?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-008", "category": "paraphrase", "question": "Are teeth present in its mouth?", "run_1": "valid: Q7: toothed = True", "run_2": "valid: Q7: toothed = True", "run_3": "valid: Q7: toothed = True", "stable": true}
+{"id": "dev-009", "category": "paraphrase", "question": "Would it count as a vertebrate?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-010", "category": "paraphrase", "question": "Does this animal take in air to breathe?", "run_1": "valid: Q9: breathes = True", "run_2": "valid: Q9: breathes = True", "run_3": "valid: Q9: breathes = True", "stable": true}
+{"id": "dev-011", "category": "paraphrase", "question": "Is it able to inject venom?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-012", "category": "paraphrase", "question": "Any fins on its body?", "run_1": "valid: Q11: fins = True", "run_2": "valid: Q11: fins = True", "run_3": "valid: Q11: fins = True", "stable": true}
+{"id": "dev-013", "category": "paraphrase", "question": "A tail is part of its body, right?", "run_1": "valid: Q18: tail = True", "run_2": "valid: Q18: tail = True", "run_3": "valid: Q18: tail = True", "stable": true}
+{"id": "dev-014", "category": "paraphrase", "question": "Would this be classed as a domesticated animal?", "run_1": "valid: Q19: domestic = True", "run_2": "valid: Q19: domestic = True", "run_3": "valid: Q19: domestic = True", "stable": true}
+{"id": "dev-015", "category": "paraphrase", "question": "Is its size equal to a cat's or bigger?", "run_1": "valid: Q20: catsize = True", "run_2": "valid: Q20: catsize = True", "run_3": "valid: Q20: catsize = True", "stable": true}
+{"id": "dev-016", "category": "paraphrase", "question": "Is its skin covered with hair?", "run_1": "valid: Q0: hair = True", "run_2": "valid: Q0: hair = True", "run_3": "valid: Q0: hair = True", "stable": true}
+{"id": "dev-017", "category": "paraphrase", "question": "Are there feahters on it?", "run_1": "valid: Q1: feathers = True", "run_2": "valid: Q1: feathers = True", "run_3": "valid: Q1: feathers = True", "stable": true}
+{"id": "dev-018", "category": "paraphrase", "question": "Is laying eggs part of its reproduction?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-019", "category": "paraphrase", "question": "Do its babies get milk from it?", "run_1": "valid: Q3: milk = True", "run_2": "valid: Q3: milk = True", "run_3": "valid: Q3: milk = True", "stable": true}
+{"id": "dev-020", "category": "paraphrase", "question": "Can it get around by flying?", "run_1": "valid: Q4: airborne = True", "run_2": "valid: Q4: airborne = True", "run_3": "valid: Q4: airborne = True", "stable": true}
+{"id": "dev-021", "category": "paraphrase", "question": "Does it usualy make its home in or alongside water?", "run_1": "valid: Q5: aquatic = True", "run_2": "valid: Q5: aquatic = True", "run_3": "valid: Q5: aquatic = True", "stable": true}
+{"id": "dev-022", "category": "paraphrase", "question": "Is hunting prey how it gets food?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-023", "category": "paraphrase", "question": "Does its mouth contain teeth?", "run_1": "valid: Q7: toothed = True", "run_2": "valid: Q7: toothed = True", "run_3": "valid: Q7: toothed = True", "stable": true}
+{"id": "dev-024", "category": "paraphrase", "question": "Is there a spinal column in this animal?", "run_1": "valid: Q8: backbone = True", "run_2": "valid: Q8: backbone = True", "run_3": "valid: Q8: backbone = True", "stable": true}
+{"id": "dev-025", "category": "paraphrase", "question": "Is breathing air something it does?", "run_1": "valid: Q9: breathes = True", "run_2": "valid: Q9: breathes = True", "run_3": "valid: Q9: breathes = True", "stable": true}
+{"id": "dev-026", "category": "paraphrase", "question": "Can this creature deliver venom into another animal?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-027", "category": "paraphrase", "question": "Is it equipped with fins?", "run_1": "valid: Q11: fins = True", "run_2": "valid: Q11: fins = True", "run_3": "valid: Q11: fins = True", "stable": true}
+{"id": "dev-028", "category": "paraphrase", "question": "Is there a tail extending from its body?", "run_1": "valid: Q18: tail = True", "run_2": "valid: Q18: tail = True", "run_3": "valid: Q18: tail = True", "stable": true}
+{"id": "dev-029", "category": "paraphrase", "question": "Is this the sort of animal called a pet?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-030", "category": "paraphrase", "question": "Would a cat be the same size as it or smaller?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-031", "category": "paraphrase", "question": "A hairy covering on the body, yes?", "run_1": "valid: Q0: hair = True", "run_2": "valid: Q0: hair = True", "run_3": "valid: Q0: hair = True", "stable": true}
+{"id": "dev-032", "category": "paraphrase", "question": "Feather-covered body, is that right?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-033", "category": "paraphrase", "question": "Would it produce eggs when breeding?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-034", "category": "paraphrase", "question": "Does it feed its young using milk it produces?", "run_1": "unsupported", "run_2": "valid: Q3: milk = True", "run_3": "valid: Q3: milk = True", "stable": false}
+{"id": "dev-035", "category": "paraphrase", "question": "Is it capable of flight?", "run_1": "valid: Q4: airborne = True", "run_2": "valid: Q4: airborne = True", "run_3": "valid: Q4: airborne = True", "stable": true}
+{"id": "dev-036", "category": "paraphrase", "question": "Would its habitat be described as aquatic?", "run_1": "valid: Q5: aquatic = True", "run_2": "valid: Q5: aquatic = True", "run_3": "valid: Q5: aquatic = True", "stable": true}
+{"id": "dev-037", "category": "paraphrase", "question": "Is it a creature that preys on other animals?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-038", "category": "paraphrase", "question": "Teeth in the jaws, yes or no?", "run_1": "valid: Q7: toothed = True", "run_2": "valid: Q7: toothed = True", "run_3": "valid: Q7: toothed = True", "stable": true}
+{"id": "dev-039", "category": "paraphrase", "question": "Does a backbone run through its body?", "run_1": "valid: Q8: backbone = True", "run_2": "valid: Q8: backbone = True", "run_3": "valid: Q8: backbone = True", "stable": true}
+{"id": "dev-040", "category": "paraphrase", "question": "Does it need to draw breath from the air?", "run_1": "valid: Q9: breathes = True", "run_2": "valid: Q9: breathes = True", "run_3": "valid: Q9: breathes = True", "stable": true}
+{"id": "dev-041", "category": "negation", "question": "Would you say a furry coat is absent?", "run_1": "valid: not Q0: hair = True", "run_2": "valid: not Q0: hair = True", "run_3": "valid: not Q0: hair = True", "stable": true}
+{"id": "dev-042", "category": "negation", "question": "Are feathers missing from its body?", "run_1": "valid: not Q1: feathers = True", "run_2": "valid: not Q1: feathers = True", "run_3": "valid: not Q1: feathers = True", "stable": true}
+{"id": "dev-043", "category": "negation", "question": "Is egg-laying something it doesn't do?", "run_1": "valid: not Q2: eggs = True", "run_2": "valid: not Q2: eggs = True", "run_3": "valid: not Q2: eggs = True", "stable": true}
+{"id": "dev-044", "category": "negation", "question": "Does it go without producing milk for its young?", "run_1": "valid: not Q3: milk = True", "run_2": "valid: not Q3: milk = True", "run_3": "valid: not Q3: milk = True", "stable": true}
+{"id": "dev-045", "category": "negation", "question": "Is flying beyond its abilities?", "run_1": "valid: not Q4: airborne = True", "run_2": "valid: not Q4: airborne = True", "run_3": "unsupported", "stable": false}
+{"id": "dev-046", "category": "negation", "question": "Is its usual habitat away from water?", "run_1": "valid: not Q5: aquatic = True", "run_2": "valid: not Q5: aquatic = True", "run_3": "valid: not Q5: aquatic = True", "stable": true}
+{"id": "dev-047", "category": "negation", "question": "Is it an animal that never hunts prey for food?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-048", "category": "negation", "question": "Is its mouth toothless?", "run_1": "valid: not Q7: toothed = True", "run_2": "valid: not Q7: toothed = True", "run_3": "valid: not Q7: toothed = True", "stable": true}
+{"id": "dev-049", "category": "negation", "question": "Would it be an invertebrate?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-050", "category": "negation", "question": "Does it get by without breathing air?", "run_1": "valid: not Q9: breathes = True", "run_2": "valid: not Q9: breathes = True", "run_3": "valid: not Q9: breathes = True", "stable": true}
+{"id": "dev-051", "category": "negation", "question": "Is it nonvenomous?", "run_1": "valid: not Q10: venomous = True", "run_2": "valid: not Q10: venomous = True", "run_3": "valid: not Q10: venomous = True", "stable": true}
+{"id": "dev-052", "category": "negation", "question": "Would you say fins are absnt?", "run_1": "valid: not Q11: fins = True", "run_2": "valid: not Q11: fins = True", "run_3": "valid: not Q11: fins = True", "stable": true}
+{"id": "dev-053", "category": "negation", "question": "Is its body tailless?", "run_1": "valid: not Q18: tail = True", "run_2": "valid: not Q18: tail = True", "run_3": "valid: not Q18: tail = True", "stable": true}
+{"id": "dev-054", "category": "negation", "question": "Is it an undomesticated animal?", "run_1": "valid: not Q19: domestic = True", "run_2": "valid: not Q19: domestic = True", "run_3": "valid: not Q19: domestic = True", "stable": true}
+{"id": "dev-055", "category": "negation", "question": "Is it smaller than a cat?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-056", "category": "negation", "question": "There isn't any fur on it, right?", "run_1": "valid: not Q0: hair = True", "run_2": "valid: not Q0: hair = True", "run_3": "valid: not Q0: hair = True", "stable": true}
+{"id": "dev-057", "category": "negation", "question": "Is it unfeathered?", "run_1": "valid: not Q1: feathers = True", "run_2": "valid: not Q1: feathers = True", "run_3": "valid: not Q1: feathers = True", "stable": true}
+{"id": "dev-058", "category": "negation", "question": "It doesn't lay eggs, correct?", "run_1": "valid: not Q2: eggs = True", "run_2": "valid: not Q2: eggs = True", "run_3": "valid: not Q2: eggs = True", "stable": true}
+{"id": "dev-059", "category": "negation", "question": "Is milk production for its babies absent?", "run_1": "valid: not Q3: milk = True", "run_2": "valid: not Q3: milk = True", "run_3": "valid: not Q3: milk = True", "stable": true}
+{"id": "dev-060", "category": "negation", "question": "This animal can't fly, can it?", "run_1": "valid: not Q4: airborne = True", "run_2": "valid: not Q4: airborne = True", "run_3": "valid: not Q4: airborne = True", "stable": true}
+{"id": "dev-061", "category": "negation", "question": "Is an aquatic habitat something it does not have?", "run_1": "valid: not Q5: aquatic = True", "run_2": "valid: not Q5: aquatic = True", "run_3": "valid: not Q5: aquatic = True", "stable": true}
+{"id": "dev-062", "category": "negation", "question": "Would calling it a non-predator be accurate?", "run_1": "valid: not Q6: predator = True", "run_2": "valid: not Q6: predator = True", "run_3": "valid: not Q6: predator = True", "stable": true}
+{"id": "dev-063", "category": "negation", "question": "It hasn't got teeth, has it?", "run_1": "valid: not Q7: toothed = True", "run_2": "valid: not Q7: toothed = True", "run_3": "valid: not Q7: toothed = True", "stable": true}
+{"id": "dev-064", "category": "negation", "question": "Is a backbone absent from its body?", "run_1": "valid: not Q8: backbone = True", "run_2": "valid: not Q8: backbone = True", "run_3": "valid: not Q8: backbone = True", "stable": true}
+{"id": "dev-065", "category": "negation", "question": "Would \"not domesticated\" describe it?", "run_1": "valid: not Q19: domestic = True", "run_2": "valid: not Q19: domestic = True", "run_3": "valid: not Q19: domestic = True", "stable": true}
+{"id": "dev-066", "category": "legs", "question": "Is the total leg count zero?", "run_1": "valid: Q12: legs = 0", "run_2": "valid: Q12: legs = 0", "run_3": "valid: Q12: legs = 0", "stable": true}
+{"id": "dev-067", "category": "legs", "question": "Is its leg count nonzero?", "run_1": "valid: not Q12: legs = 0", "run_2": "valid: not Q12: legs = 0", "run_3": "valid: not Q12: legs = 0", "stable": true}
+{"id": "dev-068", "category": "legs", "question": "Would \"leg-free\" describe its body?", "run_1": "valid: Q12: legs = 0", "run_2": "valid: Q12: legs = 0", "run_3": "valid: Q12: legs = 0", "stable": true}
+{"id": "dev-069", "category": "legs", "question": "Is a count of 0 legs wrong for it?", "run_1": "valid: not Q12: legs = 0", "run_2": "valid: not Q12: legs = 0", "run_3": "valid: not Q12: legs = 0", "stable": true}
+{"id": "dev-070", "category": "legs", "question": "Are there exactly two legs altogether?", "run_1": "valid: Q13: legs = 2", "run_2": "valid: Q13: legs = 2", "run_3": "valid: Q13: legs = 2", "stable": true}
+{"id": "dev-071", "category": "legs", "question": "Would a count of 2 legs be incorrect?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}
+{"id": "dev-072", "category": "legs", "question": "Is it two-legged?", "run_1": "valid: Q13: legs = 2", "run_2": "valid: Q13: legs = 2", "run_3": "valid: Q13: legs = 2", "stable": true}
+{"id": "dev-073", "category": "legs", "question": "Do its legs total four?", "run_1": "valid: Q14: legs = 4", "run_2": "valid: Q14: legs = 4", "run_3": "valid: Q14: legs = 4", "stable": true}
+{"id": "dev-074", "category": "legs", "question": "Is it anything other than four-legged?", "run_1": "ambiguous", "run_2": "valid: not Q14: legs = 4", "run_3": "invalid", "stable": false}
+{"id": "dev-075", "category": "legs", "question": "Leg count equals 4, right?", "run_1": "valid: Q14: legs = 4", "run_2": "valid: Q14: legs = 4", "run_3": "valid: Q14: legs = 4", "stable": true}
+{"id": "dev-076", "category": "legs", "question": "Is five the number of legs on its body?", "run_1": "valid: Q15: legs = 5", "run_2": "valid: Q15: legs = 5", "run_3": "valid: Q15: legs = 5", "stable": true}
+{"id": "dev-077", "category": "legs", "question": "Can you rule out exactly 5 legs?", "run_1": "valid: not Q15: legs = 5", "run_2": "valid: not Q15: legs = 5", "run_3": "valid: not Q15: legs = 5", "stable": true}
+{"id": "dev-078", "category": "legs", "question": "Is it a five-legged animal?", "run_1": "valid: Q15: legs = 5", "run_2": "valid: Q15: legs = 5", "run_3": "valid: Q15: legs = 5", "stable": true}
+{"id": "dev-079", "category": "legs", "question": "Count all the legs: is the answer six?", "run_1": "valid: Q16: legs = 6", "run_2": "valid: Q16: legs = 6", "run_3": "valid: Q16: legs = 6", "stable": true}
+{"id": "dev-080", "category": "legs", "question": "Does its leg total differ from 6?", "run_1": "valid: not Q16: legs = 6", "run_2": "valid: not Q16: legs = 6", "run_3": "valid: not Q16: legs = 6", "stable": true}
+{"id": "dev-081", "category": "legs", "question": "Is six-legged a correct description?", "run_1": "valid: Q16: legs = 6", "run_2": "valid: Q16: legs = 6", "run_3": "valid: Q16: legs = 6", "stable": true}
+{"id": "dev-082", "category": "legs", "question": "Are we talking about an animal with exactly eight legs?", "run_1": "valid: Q17: legs = 8", "run_2": "valid: Q17: legs = 8", "run_3": "valid: Q17: legs = 8", "stable": true}
+{"id": "dev-083", "category": "legs", "question": "Does it have a leg count other than 8?", "run_1": "valid: not Q17: legs = 8", "run_2": "valid: not Q17: legs = 8", "run_3": "valid: not Q17: legs = 8", "stable": true}
+{"id": "dev-084", "category": "legs", "question": "Eight legs altogether, correct?", "run_1": "valid: Q17: legs = 8", "run_2": "valid: Q17: legs = 8", "run_3": "valid: Q17: legs = 8", "stable": true}
+{"id": "dev-085", "category": "legs", "question": "Zero-legged body, is that accurate?", "run_1": "valid: Q12: legs = 0", "run_2": "valid: Q12: legs = 0", "run_3": "valid: Q12: legs = 0", "stable": true}
+{"id": "dev-086", "category": "legs", "question": "Would \"not four-legged\" be true of it?", "run_1": "valid: not Q14: legs = 4", "run_2": "valid: not Q14: legs = 4", "run_3": "valid: not Q14: legs = 4", "stable": true}
+{"id": "dev-087", "category": "legs", "question": "Is its total number of legs exactly three?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-088", "category": "legs", "question": "Does its leg count equel 10?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-089", "category": "legs", "question": "Is there exactly one leg on its body?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-090", "category": "legs", "question": "Is it twelve-legged?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-091", "category": "unsupported", "question": "Would zoologists classify it as a bird?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-092", "category": "unsupported", "question": "Does it belong to the reptile group?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-093", "category": "unsupported", "question": "Is its taxonomic class the insects?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-094", "category": "unsupported", "question": "Would it be classified as a fish?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-095", "category": "unsupported", "question": "Does its skin have black stripes?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-096", "category": "unsupported", "question": "Is its usual colour green?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-097", "category": "unsupported", "question": "Is Africa its native continent?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-098", "category": "unsupported", "question": "Would you find it living naturally in a desert?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-099", "category": "unsupported", "question": "Does it eat only plants?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-100", "category": "unsupported", "question": "Is fruit part of its diet?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-101", "category": "unsupported", "question": "Is it usually active after dark?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-102", "category": "unsupported", "question": "Does it migrate seasonally?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-103", "category": "unsupported", "question": "Can this animal swim through water?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-104", "category": "unsupported", "question": "Can it climb trees?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-105", "category": "unsupported", "question": "Does it breathe through gills?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-106", "category": "ambiguous", "question": "Is this creature poisonous?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-107", "category": "ambiguous", "question": "Can it go in water?", "run_1": "valid: Q5: aquatic = True", "run_2": "valid: Q5: aquatic = True", "run_3": "valid: Q5: aquatic = True", "stable": true}
+{"id": "dev-108", "category": "ambiguous", "question": "Does it have that covering?", "run_1": "ambiguous", "run_2": "ambiguous", "run_3": "ambiguous", "stable": true}
+{"id": "dev-109", "category": "ambiguous", "question": "Is it wild or not?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-110", "category": "ambiguous", "question": "Does its size meet the cutoff?", "run_1": "ambiguous", "run_2": "unsupported", "run_3": "unsupported", "stable": false}
+{"id": "dev-111", "category": "ambiguous", "question": "Is it water-friendly?", "run_1": "valid: Q5: aquatic = True", "run_2": "valid: Q5: aquatic = True", "run_3": "valid: Q5: aquatic = True", "stable": true}
+{"id": "dev-112", "category": "ambiguous", "question": "Can it do the usual thing with its young?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-113", "category": "ambiguous", "question": "Is it one of the air ones?", "run_1": "valid: Q4: airborne = True", "run_2": "valid: Q4: airborne = True", "run_3": "valid: Q4: airborne = True", "stable": true}
+{"id": "dev-114", "category": "ambiguous", "question": "Does it have those things for moving?", "run_1": "ambiguous", "run_2": "ambiguous", "run_3": "ambiguous", "stable": true}
+{"id": "dev-115", "category": "ambiguous", "question": "Is its body covered in that stuff?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-116", "category": "ambiguous", "question": "Does it breathe like that?", "run_1": "ambiguous", "run_2": "ambiguous", "run_3": "ambiguous", "stable": true}
+{"id": "dev-117", "category": "ambiguous", "question": "Is the back part there?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-118", "category": "not-yes-no", "question": "Which of its features should I ask about next?", "run_1": "failed", "run_2": "failed", "run_3": "failed", "stable": true}
+{"id": "dev-119", "category": "not-yes-no", "question": "What sort of covering is on its body?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-120", "category": "not-yes-no", "question": "Where does this animal usually live?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-121", "category": "not-yes-no", "question": "How does it feed its babies?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-122", "category": "not-yes-no", "question": "Name the thing it uses to breathe.", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-123", "category": "not-yes-no", "question": "Tell me its leg count.", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-124", "category": "not-yes-no", "question": "Which foods make up its diet?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-125", "category": "not-yes-no", "question": "Why would it need a tail?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-126", "category": "not-yes-no", "question": "When is this animal most active?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-127", "category": "not-yes-no", "question": "Describe what its teeth look like.", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-128", "category": "comparison", "question": "Is its leg count greater than two?", "run_1": "valid: not Q13: legs = 2", "run_2": "valid: not Q12: legs = 0", "run_3": "invalid", "stable": false}
+{"id": "dev-129", "category": "comparison", "question": "Are there fewer than eight legs in total?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-130", "category": "comparison", "question": "Would you count at least five legs on it?", "run_1": "failed", "run_2": "valid: Q15: legs = 5", "run_3": "valid: Q15: legs = 5", "stable": false}
+{"id": "dev-131", "category": "comparison", "question": "Does the number of legs stay at or below 4?", "run_1": "failed", "run_2": "failed", "run_3": "failed", "stable": true}
+{"id": "dev-132", "category": "comparison", "question": "Are its legs more than zero in number?", "run_1": "valid: not Q12: legs = 0", "run_2": "valid: not Q12: legs = 0", "run_3": "valid: not Q12: legs = 0", "stable": true}
+{"id": "dev-133", "category": "comparison", "question": "Is the leg total under six?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}
+{"id": "dev-134", "category": "comparison", "question": "Is its number of legs no less than 2?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-135", "category": "comparison", "question": "Is the number of legs over 5?", "run_1": "valid: Q16: legs = 6", "run_2": "failed", "run_3": "valid: Q16: legs = 6", "stable": false}
+{"id": "dev-136", "category": "comparison", "question": "Could its leg count be at most eight?", "run_1": "valid: Q17: legs = 8", "run_2": "failed", "run_3": "failed", "stable": false}
+{"id": "dev-137", "category": "comparison", "question": "Does counting its legs give a result strictly above 6?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}
+{"id": "dev-138", "category": "guess-like", "question": "Could the animal be a kangaroo?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-139", "category": "guess-like", "question": "Am I looking for a penguin?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-140", "category": "guess-like", "question": "Is the answer 'platypus'?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-141", "category": "guess-like", "question": "Would octopus be the right guess?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-142", "category": "guess-like", "question": "Could its name be M?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-143", "category": "guess-like", "question": "Am I right to pick animal Q?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-144", "category": "guess-like", "question": "Is 'otter' the animal we're trying to identify?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-145", "category": "guess-like", "question": "Would the hidden creature be a tortoise?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "unsupported", "stable": true}
+{"id": "dev-146", "category": "combined", "question": "Is it feathered and able to fly?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}
+{"id": "dev-147", "category": "combined", "question": "Does it have teeth but no backbone?", "run_1": "valid: Q7: toothed = True", "run_2": "valid: Q7: toothed = True", "run_3": "valid: Q7: toothed = True", "stable": true}
+{"id": "dev-148", "category": "combined", "question": "Is it either venomous or domesticated?", "run_1": "unsupported", "run_2": "unsupported", "run_3": "invalid", "stable": false}
+{"id": "dev-149", "category": "combined", "question": "Are fins and a tail both present?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}
+{"id": "dev-150", "category": "combined", "question": "Is it an egg-laying predator?", "run_1": "invalid", "run_2": "unsupported", "run_3": "unsupported", "stable": false}
+{"id": "dev-151", "category": "combined", "question": "Does it breathe air while living in water?", "run_1": "valid: Q9: breathes = True", "run_2": "failed", "run_3": "valid: Q5: aquatic = True", "stable": false}
+{"id": "dev-152", "category": "combined", "question": "Is it four-legged and smaller than a cat?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}
+{"id": "dev-153", "category": "combined", "question": "Does it produce milk or have feathers?", "run_1": "invalid", "run_2": "invalid", "run_3": "invalid", "stable": true}

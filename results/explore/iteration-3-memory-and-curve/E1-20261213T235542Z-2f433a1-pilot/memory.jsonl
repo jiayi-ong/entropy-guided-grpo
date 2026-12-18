@@ -1,0 +1,24 @@
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "oom": false, "allocated_gb": 8.491296768, "reserved_gb": 9.051308032, "fraction": 0.5788359744009924}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "oom": false, "allocated_gb": 8.491296768, "reserved_gb": 9.053405184, "fraction": 0.5789700883895006}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "oom": false, "allocated_gb": 8.491296768, "reserved_gb": 9.045016576, "fraction": 0.5784336324354682}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "oom": false, "allocated_gb": 8.491296768, "reserved_gb": 9.047113728, "fraction": 0.5785677464239762}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "oom": false, "allocated_gb": 9.368334336, "reserved_gb": 10.242490368, "fraction": 0.6550127198735977}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "oom": false, "allocated_gb": 5.352914432, "reserved_gb": 5.859442688, "fraction": 0.3747144838916526}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "no checkpointing", "oom": true, "allocated_gb": 14.909896704, "reserved_gb": 15.470690304, "fraction": 0.9893588932243098}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "oom": false, "allocated_gb": 6.25252352, "reserved_gb": 7.373586432, "fraction": 0.47154478359450636}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 727", "oom": false, "allocated_gb": 6.18242816, "reserved_gb": 7.763656704, "fraction": 0.4964899854570144}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 842", "oom": false, "allocated_gb": 6.584165376, "reserved_gb": 8.413773824, "fraction": 0.5380653218945277}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 1313", "oom": false, "allocated_gb": 8.391677952, "reserved_gb": 11.205083136, "fraction": 0.716571040598819}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 1360", "oom": false, "allocated_gb": 8.568840192, "reserved_gb": 11.494490112, "fraction": 0.7350787710129378}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "oom": false, "allocated_gb": 3.871773696, "reserved_gb": 4.339007488, "fraction": 0.27748184222327466}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "oom": false, "allocated_gb": 3.871773696, "reserved_gb": 4.357881856, "fraction": 0.2786888681198476}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "oom": false, "allocated_gb": 3.871773696, "reserved_gb": 4.303355904, "fraction": 0.27520190441863684}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "oom": false, "allocated_gb": 3.871773696, "reserved_gb": 4.305453056, "fraction": 0.27533601840714494}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "oom": false, "allocated_gb": 6.78640896, "reserved_gb": 7.249854464, "fraction": 0.463632058272528}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "oom": false, "allocated_gb": 3.24854016, "reserved_gb": 3.53370112, "fraction": 0.22598207063616133}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "no checkpointing", "oom": false, "allocated_gb": 11.364137984, "reserved_gb": 12.316573696, "fraction": 0.787651454508116}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "oom": false, "allocated_gb": 3.918244864, "reserved_gb": 4.674551808, "fraction": 0.29894008038457187}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 727", "oom": false, "allocated_gb": 3.875804672, "reserved_gb": 5.643436032, "fraction": 0.3609007430753176}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 842", "oom": false, "allocated_gb": 4.295664128, "reserved_gb": 6.31242752, "fraction": 0.40368310540940394}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1313", "oom": false, "allocated_gb": 6.050622464, "reserved_gb": 9.147777024, "fraction": 0.5850052178723654}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1360", "oom": false, "allocated_gb": 6.224308224, "reserved_gb": 9.435086848, "fraction": 0.6033788342979761}

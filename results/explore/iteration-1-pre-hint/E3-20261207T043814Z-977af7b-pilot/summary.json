@@ -1,0 +1,75 @@
+{
+  "notebook": "E3",
+  "observed": {
+    "sft_greedy_headroom": 0.7395833333333334,
+    "state_tracking_share_of_failures": 1.0,
+    "chosen_valid_action_rate": 1.0,
+    "chosen_headroom": 0.7395833333333334,
+    "reference_check_max_abs_diff": 0.02814030647277832,
+    "masks_inspected": 0
+  },
+  "predictions": [
+    {
+      "name": "sft_greedy_headroom",
+      "observed": 0.7395833333,
+      "op": "<",
+      "threshold": 0.1,
+      "passed": false
+    },
+    {
+      "name": "state_tracking_share_of_failures",
+      "observed": 1.0,
+      "op": ">",
+      "threshold": 0.5,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "chosen_valid_action_rate",
+      "observed": 1.0,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "name": "chosen_headroom",
+      "observed": 0.7395833333,
+      "op": ">=",
+      "threshold": 0.2,
+      "passed": true
+    },
+    {
+      "name": "reference_check_max_abs_diff",
+      "observed": 0.0281403065,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": false
+    },
+    {
+      "name": "masks_inspected",
+      "observed": 0.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": false
+    }
+  ],
+  "decides": {
+    "sft.start": "greedy",
+    "model.name": "Qwen/Qwen2.5-1.5B-Instruct",
+    "shared_store.artifacts": {
+      "sft_adapter": {
+        "drive_file_id": "<paste the Drive file ID>",
+        "sha256": "be12a4eaa93ccf802d19e9d030359337a5b981042e4040ee59b555044baf5584"
+      },
+      "probe_states": {
+        "drive_file_id": "<paste the Drive file ID>",
+        "sha256": "7e904cce6d24fab17498e6449a8d21d5b609d4dad5f3d81f0fa6527be4ee4871"
+      },
+      "heldout_demos": {
+        "drive_file_id": "<paste the Drive file ID>",
+        "sha256": "59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811"
+      }
+    }
+  }
+}

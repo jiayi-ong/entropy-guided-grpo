@@ -1,0 +1,33 @@
+{
+  "_comment": "UCI Zoo (Forsyth 1990, CC BY 4.0). Copy this file to add a new dataset. The UCI file has no header row, so the columns are listed. 'type' is the class label: kept for the audit, never an attribute. 'legs' may use any integer threshold in its observed min..max.",
+  "name": "uci_zoo",
+  "source": "data/raw/zoo.data",
+  "header": false,
+  "columns": [
+    "animal_name", "hair", "feathers", "eggs", "milk", "airborne", "aquatic", "predator",
+    "toothed", "backbone", "breathes", "venomous", "fins", "legs", "tail", "domestic",
+    "catsize", "type"
+  ],
+  "name_column": "animal_name",
+  "exclude_columns": ["type"],
+  "flag_names": ["girl"],
+  "numeric_thresholds": "integer_range",
+  "attributes": {
+    "hair": {"definition": "has hair or fur"},
+    "feathers": {"definition": "has feathers"},
+    "eggs": {"definition": "lays eggs"},
+    "milk": {"definition": "produces milk for its young"},
+    "airborne": {"definition": "can fly / is airborne"},
+    "aquatic": {"definition": "lives in or around water (habitat, not swimming ability)"},
+    "predator": {"definition": "is a predator"},
+    "toothed": {"definition": "has teeth"},
+    "backbone": {"definition": "has a backbone (vertebrate)"},
+    "breathes": {"definition": "breathes air"},
+    "venomous": {"definition": "is venomous"},
+    "fins": {"definition": "has fins"},
+    "legs": {"type": "numeric", "definition": "number of legs"},
+    "tail": {"definition": "has a tail"},
+    "domestic": {"definition": "is domestic / domesticated"},
+    "catsize": {"definition": "is about the size of a cat or larger"}
+  }
+}

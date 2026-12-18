@@ -1,0 +1,16 @@
+# 2026-12-07: removed the 'Co-Authored-By: Claude' trailer from commit messages with git filter-branch. Only messages changed; the code (tree), author, committer and dates of each old/new pair are identical.
+# old_sha  new_sha  subject
+322c2088f5d2a8816680de3bf253ed9c39a955e2 c1aedbd3b45f62aadb5ca99ca987c158bf78455f feat(notebooks): E7 validates the cached rollout driver against the reference driver
+46c0fd26b1da93e9787fd82fea58b750e69e5f3b a4ecdae5d03640b3968f28a368bca844ed50178c docs(notebooks): run order with E7 after E3; chat format and the kept KV cache
+f94d747faff678c162e898472a192de966f09f8d 75f307d4acc2b4b40c13c52d56797f0c1fd019f0 docs(notebooks): E7 workload holds distinct games; a log-prob gap makes samples off-policy
+3c51f2f1bd5964cb2b62d1994b66731a7c60b718 172b7feab58c0df27414879ae1fe0a954d04d1fa docs(notebooks): explore README as a self-contained overview of the shared context
+7c910f73e39c947d04db5bafcd0b2f2a945b7fdc dd2ff48e38685992cdfe370a0eb7648801cbdb9a docs: drop course-material page references; keep the concepts and papers
+f53bcdfb3015fcbd5314bc4b4cc6bed62fdd7440 0a39f1ee469b76bbcffa838a17d573238d7e8f6d docs(notebooks): opening the notebooks in Colab from GitHub, GIT_REF, and working in parallel
+7148e75392c1700016b82a607d6dfa8e1c95f02d 342e5a795b03d8cd5b1e08293aec41ba0f7f3fb3 fix(setup): support Colab's Python 3.13; stop the setup cell on any failed install
+a584cda2e33e00103188ca9028171c922519f6b4 c4d80a9bbc4eba8abe91fa368db7fcdcf9a051c7 fix(setup): remove Colab's torchvision and torchaudio, built for another torch
+e5523ee28de4bf64982aea36b2ce29925ece513c a92a3fec5100a754d08ecf940a8fe71581382541 docs(notebooks): what TIME_BUDGET_MIN does in each notebook; it is not a hard stop
+a26d06a8c4e6f77029e5b755b77befe6f49de60a 7d1e6da07ac78f61285e3211aca793babccc8ea5 fix(E1): per-stage memory peaks and a worst-case cache grown as in training
+2005d9e29f85fe4540850fe883d5aff1b0eb24f6 5b43cec973f303ee68fdd98038ce4ad7964e3887 fix(E1): accounting counts the real update batch and its fp32 logits
+93f24be8471b8b5e66949da19dd4680ecf96bdad 733c52de9d39474db5b7add6fd5586b2ecba6b7f docs(notebooks): restart the session before every hosted run
+977af7ba72f4366fc2c1a5606536c9c104a80ee3 71bd8d636c3532471467b8b76049fb9f28780337 config(rl): update decisions from E1
+2a72179470ba7230f73a5ae839846e50f61141e4 6fe3baf4c089248942a0c0a9ab404cd6f1a14a21 config(rl): update decisions from E3

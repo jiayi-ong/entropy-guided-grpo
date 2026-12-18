@@ -1,0 +1,14 @@
+{
+  "sft_adapter": {
+    "drive_file_id": "<paste the Drive file ID>",
+    "sha256": "be12a4eaa93ccf802d19e9d030359337a5b981042e4040ee59b555044baf5584"
+  },
+  "probe_states": {
+    "drive_file_id": "<paste the Drive file ID>",
+    "sha256": "7e904cce6d24fab17498e6449a8d21d5b609d4dad5f3d81f0fa6527be4ee4871"
+  },
+  "heldout_demos": {
+    "drive_file_id": "<paste the Drive file ID>",
+    "sha256": "59d778964ad1b944ca5fe54aceb31a708ee236b5cf085c98e56f2c2ad5ad7811"
+  }
+}

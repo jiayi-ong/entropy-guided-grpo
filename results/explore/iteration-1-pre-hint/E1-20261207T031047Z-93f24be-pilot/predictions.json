@@ -1,0 +1,21 @@
+{
+  "predictions": {
+    "rollout_share_of_update": [
+      "<",
+      0.5
+    ],
+    "fits_1p5b_without_checkpointing": [
+      "==",
+      0
+    ],
+    "fits_1p5b_with_checkpointing": [
+      "==",
+      1
+    ],
+    "fp16_mean_abs_logprob_diff": [
+      "<",
+      0.01
+    ]
+  },
+  "limit_gb": 13.2915232768
+}

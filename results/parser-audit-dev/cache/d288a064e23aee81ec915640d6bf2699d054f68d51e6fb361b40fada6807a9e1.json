@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "breathes",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}

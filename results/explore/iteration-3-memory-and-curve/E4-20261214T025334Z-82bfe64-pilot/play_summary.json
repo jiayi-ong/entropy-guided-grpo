@@ -1,0 +1,16 @@
+{
+  "games": 512,
+  "win rate": 0.91796875,
+  "games ended by correct_guess": 470,
+  "games ended by wrong_guess": 40,
+  "games ended by move_limit": 2,
+  "G = 4: share of groups all won": 0.78125,
+  "G = 4: share of groups all lost": 0.0078125,
+  "G = 8: share of groups all won": 0.640625,
+  "G = 8: share of groups all lost": 0.0,
+  "moves per won game": 8.587234042553192,
+  "questions per game": 7.5078125,
+  "zero-EIG questions per game": 3.06640625,
+  "share of questions with zero EIG": 0.4084287200832466,
+  "mean question EIG (bits)": 0.6020022658522061
+}

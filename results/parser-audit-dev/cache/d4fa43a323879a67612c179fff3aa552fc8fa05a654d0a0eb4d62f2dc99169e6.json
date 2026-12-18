@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "eggs",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}

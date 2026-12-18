@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "tail",
+    "operator": "eq",
+    "value": true,
+    "negated": true
+  }
+}

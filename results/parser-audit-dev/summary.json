@@ -1,0 +1,75 @@
+{
+  "settings": {
+    "model_id": "claude-haiku-5-5",
+    "prompt_version": "equality-parser-v2",
+    "schema_version": "s-4b21942276",
+    "thinking": {
+      "type": "disabled"
+    },
+    "max_output_tokens": 192,
+    "git_commit": "c4261f1699922ff772e157eac6d6f517721957c6",
+    "git_dirty": true,
+    "system_prompt_sha256": "4990ba32a854616d070315849d21a1963888cdd64d594e025a23fa6484cb8d73",
+    "catalog_size": 21,
+    "unreviewed_rows": 0,
+    "cache_hits_main_run": 151,
+    "cache_hits_repeat_runs": [
+      0,
+      0,
+      0
+    ]
+  },
+  "summary": {
+    "n": 153,
+    "schema_validity_rate": 1.0,
+    "semantic_accuracy": 0.6535947712418301,
+    "per_category": {
+      "ambiguous": {
+        "n": 12,
+        "accuracy": 0.25
+      },
+      "combined": {
+        "n": 8,
+        "accuracy": 0.5
+      },
+      "comparison": {
+        "n": 10,
+        "accuracy": 0.4
+      },
+      "guess-like": {
+        "n": 8,
+        "accuracy": 0.0
+      },
+      "legs": {
+        "n": 25,
+        "accuracy": 0.92
+      },
+      "negation": {
+        "n": 25,
+        "accuracy": 0.88
+      },
+      "not-yes-no": {
+        "n": 10,
+        "accuracy": 0.0
+      },
+      "paraphrase": {
+        "n": 40,
+        "accuracy": 0.725
+      },
+      "unsupported": {
+        "n": 15,
+        "accuracy": 1.0
+      }
+    },
+    "error_causes": {
+      "wrong_meaning": 53
+    },
+    "passes_gate_g1": false,
+    "semantic_accuracy_repeat_runs": [
+      0.6405228758169934,
+      0.6405228758169934,
+      0.6405228758169934
+    ],
+    "unstable_questions": 11
+  }
+}

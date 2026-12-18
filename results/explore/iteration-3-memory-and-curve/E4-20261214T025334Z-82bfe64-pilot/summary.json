@@ -1,0 +1,81 @@
+{
+  "notebook": "E4",
+  "observed": {
+    "same_outcome_advantage_mass_share_group": 0.7815744067037015,
+    "same_outcome_advantage_mass_share_none": 0.15472637796388133,
+    "invariants_passed": 1,
+    "nonfinite_updates": 0,
+    "sampling_training_logprob_gap_mean": 0.002030563315703319,
+    "sampling_training_logprob_gap_max": 0.07704877853393555,
+    "sibling_win_rate": 0.91796875,
+    "informative_fraction_arm_B": 0.9921875,
+    "informative_groups_per_update_arm_B": 7.9375,
+    "late_mean_kl": 0.003020512993862212,
+    "max_logged_kl": 0.01710088368236029,
+    "gradient_agreement_per_update": 0.1301268609814649,
+    "gradient_noise_scale_groups": 53.47846754821443,
+    "gradient_pseudo_update_cosine": 0.15729609613822362,
+    "gradient_mixed_share_of_squared_norm": 0.9938032791194302,
+    "gradient_groups_finite": 64
+  },
+  "predictions": [
+    {
+      "name": "same_outcome_advantage_mass_share_group",
+      "observed": 0.7815744067,
+      "op": ">",
+      "threshold": 0.5,
+      "passed": true
+    },
+    {
+      "name": "same_outcome_advantage_mass_share_none",
+      "observed": 0.154726378,
+      "op": "<",
+      "threshold": 0.3,
+      "passed": true
+    },
+    {
+      "name": "gradient_agreement_per_update",
+      "observed": 0.130126861,
+      "op": "<",
+      "threshold": 0.5,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "invariants_passed",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "nonfinite_updates",
+      "observed": 0.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "sampling_training_logprob_gap_mean",
+      "observed": 0.0020305633,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": true
+    }
+  ],
+  "decides": {
+    "grpo.group_size": 4,
+    "grpo.scale_rewards": "none",
+    "grpo.loss_type": "dr_grpo",
+    "grpo.beta": 0.04,
+    "grpo.learning_rate": 2e-05,
+    "shared_store.artifacts": {
+      "e4_siblings": {
+        "file_name": "e4_siblings-20261214T025334Z-82bfe64-pilot.zip",
+        "drive_file_id": "<paste the Drive file ID>",
+        "sha256": "14bde463dbccee0f5955546042826ab527c92e5ac8a4cc034853a04a45e98d9d"
+      }
+    }
+  }
+}

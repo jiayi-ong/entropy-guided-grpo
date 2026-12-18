@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "feathers",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}

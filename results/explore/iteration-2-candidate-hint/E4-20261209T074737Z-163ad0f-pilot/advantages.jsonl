@@ -1,0 +1,12 @@
+{"example": "win/loss", "return": 0.0, "group": -0.8658754297607016, "batch": -1.2994434628280258, "none": -0.5}
+{"example": "win/loss", "return": 0.0, "group": -0.8658754297607016, "batch": -1.2994434628280258, "none": -0.5}
+{"example": "win/loss", "return": 1.0, "group": 0.8658754297607016, "batch": 1.2994434628280258, "none": 0.5}
+{"example": "win/loss", "return": 1.0, "group": 0.8658754297607016, "batch": 1.2994434628280258, "none": 0.5}
+{"example": "equal", "return": 0.5, "group": 0.0, "batch": 0.0, "none": 0.0}
+{"example": "equal", "return": 0.5, "group": 0.0, "batch": 0.0, "none": 0.0}
+{"example": "equal", "return": 0.5, "group": 0.0, "batch": 0.0, "none": 0.0}
+{"example": "equal", "return": 0.5, "group": 0.0, "batch": 0.0, "none": 0.0}
+{"example": "all-win, small gaps", "return": 1.0, "group": 1.1529641817131364, "batch": 0.03898330388484109, "none": 0.015000000000000124}
+{"example": "all-win, small gaps", "return": 0.99, "group": 0.38432139390438447, "batch": 0.012994434628280559, "none": 0.0050000000000001155}
+{"example": "all-win, small gaps", "return": 0.98, "group": -0.3843213939043674, "batch": -0.012994434628279981, "none": -0.004999999999999893}
+{"example": "all-win, small gaps", "return": 0.97, "group": -1.1529641817131193, "batch": -0.03898330388484052, "none": -0.014999999999999902}

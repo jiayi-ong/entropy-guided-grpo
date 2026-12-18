@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "toothed",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}

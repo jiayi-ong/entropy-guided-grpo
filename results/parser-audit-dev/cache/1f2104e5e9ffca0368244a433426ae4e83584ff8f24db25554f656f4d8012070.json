@@ -1,0 +1,9 @@
+{
+  "status": "valid",
+  "predicate": {
+    "attribute": "hair",
+    "operator": "eq",
+    "value": true,
+    "negated": false
+  }
+}

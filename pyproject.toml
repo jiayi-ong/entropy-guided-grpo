@@ -2,7 +2,7 @@
 name = "entropy-guided-grpo"
 version = "0.1.0"
 description = "A small, inspectable multi-turn GRPO research starter."
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.14"
 dependencies = [
   "torch==2.8.0",
   "transformers==4.57.1",
@@ -12,6 +12,9 @@ dependencies = [
   "httpx==0.28.1",
   "tensorboard==2.20.0",
   "numpy>=2.2,<3",
+  "pandas>=3.1,<4",
+  "scipy>=1.15,<2",  # t and chi-square quantiles for seed-level intervals (E8, main-run analysis).
+  "python-dotenv>=1.1,<2",  # Loads the parser API key from a local .env file (05_parser_audit).
 ]
 
 [project.optional-dependencies]
@@ -19,8 +22,20 @@ cpu = ["torch==2.8.0"]
 cuda = ["torch==2.8.0"]
 
 [dependency-groups]
-dev = ["ruff==0.14.6", "pytest==8.4.2", "mypy==1.18.2", "nbformat==5.10.4"]
-notebook = ["ipykernel>=6.30,<8"]
+# The web game: art converts the generated artwork (scripts/prepare_art.py); web is the
+# server (src/web_game). Only web is installed in the deployed container.
+art = ["pillow>=13.0.0,<14"]
+dev = [
+    "ruff==0.14.6",
+    "pytest==8.4.2",
+    "mypy==1.18.2",
+    "nbformat==5.10.4",
+    "nbclient>=0.10,<0.11",
+]
+# Hosted runtimes only (Colab/Kaggle): gdown downloads shared artifacts by Drive file ID.
+hosted = ["gdown>=5.2,<6"]
+notebook = ["ipykernel>=6.30,<8", "ipywidgets>=8.1,<9", "matplotlib>=3.9,<4"]
+web = ["fastapi>=0.168.1,<1", "uvicorn>=0.57.0,<1"]
 
 [build-system]
 requires = ["setuptools>=80,<85"]
@@ -35,6 +50,11 @@ where = ["src"]
 
 [tool.uv]
 conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+# A plain `uv sync` removes packages from groups it was not asked for. Making
+# "notebook" a default group keeps ipykernel installed, so the notebook kernel
+# keeps working after any later `uv sync`.
+# web and art are default groups too, so CI's sync installs what the web game's tests import.
+default-groups = ["dev", "notebook", "web", "art"]
 
 [tool.uv.sources]
 torch = [
@@ -56,6 +76,12 @@ explicit = true
 target-version = "py312"
 line-length = 100
 extend-include = ["*.ipynb"]
+# Probe scripts and executed run notebooks are kept exactly as they were run, as part of the
+# recorded results.
+extend-exclude = [
+  "results/context-probes-dev-c16-12-06-26",
+  "results/explore",
+]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

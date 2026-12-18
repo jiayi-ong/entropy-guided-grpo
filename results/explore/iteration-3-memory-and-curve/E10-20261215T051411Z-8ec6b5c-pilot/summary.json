@@ -1,0 +1,108 @@
+{
+  "notebook": "E10",
+  "observed": {
+    "luck_share_B_mixed": 0.2478858315686801,
+    "heldout_mixed_share_selected": 0.475,
+    "distinct_share_ratio_expected_over_sampled": 0.7823125804447453,
+    "stored_returns_reproduced": 1.0,
+    "remaining_counts_whole": 1.0,
+    "known_values_reproduced": 1.0
+  },
+  "known_values": [
+    {
+      "value": "rho8_all",
+      "known": 0.130127,
+      "tolerance": 0.0001,
+      "observed": 0.130126861,
+      "reproduced": true,
+      "source": "E4-20261214T025334Z-82bfe64-pilot decision record"
+    },
+    {
+      "value": "noise_scale_all",
+      "known": 53.5,
+      "tolerance": 0.05,
+      "observed": 53.4784675482,
+      "reproduced": true,
+      "source": "E4-20261214T025334Z-82bfe64-pilot decision record"
+    },
+    {
+      "value": "rho8_mixed",
+      "known": 0.503,
+      "tolerance": 0.001,
+      "observed": 0.5026006419,
+      "reproduced": true,
+      "source": "computed 2026-12-14 from the same Gram matrix"
+    },
+    {
+      "value": "cosine_I_B",
+      "known": 0.9992,
+      "tolerance": 0.0005,
+      "observed": 0.9991811939,
+      "reproduced": true,
+      "source": "docs/findings-2026-12-13-arm-separation.md"
+    },
+    {
+      "value": "rho8_group_scaling",
+      "known": 0.051,
+      "tolerance": 0.001,
+      "observed": 0.0514799131,
+      "reproduced": true,
+      "source": "docs/findings-2026-12-13-arm-separation.md"
+    }
+  ],
+  "luck_share_interval": [
+    0.19883540148967427,
+    0.298158426473589
+  ],
+  "heldout_interval": [
+    0.3157894736842105,
+    0.6389423076923073
+  ],
+  "predictions": [
+    {
+      "name": "luck_share_B_mixed",
+      "observed": 0.2478858316,
+      "op": ">",
+      "threshold": 0.5,
+      "passed": false
+    },
+    {
+      "name": "heldout_mixed_share_selected",
+      "observed": 0.475,
+      "op": ">=",
+      "threshold": 0.35,
+      "passed": true
+    },
+    {
+      "name": "distinct_share_ratio_expected_over_sampled",
+      "observed": 0.7823125804,
+      "op": ">=",
+      "threshold": 2.0,
+      "passed": false
+    }
+  ],
+  "gates": [
+    {
+      "name": "stored_returns_reproduced",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    {
+      "name": "remaining_counts_whole",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    {
+      "name": "known_values_reproduced",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    }
+  ],
+  "decides": {}
+}

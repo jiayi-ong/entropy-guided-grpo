@@ -1,0 +1,11 @@
+{
+  "advantages_match_trl": true,
+  "loss_matches_trl": true,
+  "masks_match_trajectories": true,
+  "trainable_changed": true,
+  "base_unchanged": true,
+  "reference_unchanged": true,
+  "finite_parameters": true,
+  "trainable_fp32": true,
+  "equal_returns_zero_gradient": true
+}
