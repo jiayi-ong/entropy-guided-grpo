@@ -401,7 +401,9 @@ open; marking it decided is left to the final round of documents. The text above
   −0.885, −0.42, +0.02 and −0.745 at update 60, a mean of −0.51 (95% t interval over runs −1.15
   to +0.13).
 - **On the 500 test games, every run improved on the start's 8.98:** to 8.07, 8.25, 8.33 and
-  8.35, mostly by turning 22 to 27 of the start's 30 losses into wins.
+  8.35. Games whose outcome flipped give about half of the fall (36% to 70% by run): each run
+  turned 22 to 27 of the start's 30 losses into wins, and lost 0 to 14 games the start had won.
+  The rest comes from games whose outcome did not change, mostly shorter won games.
 - Credit differs from E12's and E13's runs, so these are not more draws of the same setting. Taken
   with them, c = 0.05 at 2e-5 lowers M on average in every form trained so far, by amounts that
   vary from run to run.
