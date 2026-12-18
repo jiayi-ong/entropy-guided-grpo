@@ -15,8 +15,11 @@ partway check and was closed on 2026-12-17.
 
 E15 is not a pilot. It is the project's main run: it tests H1 and H2 with M4 credit in arms B,
 I and U, in a queue that resumes across sessions as E13's does (section 6). It finished on
-2026-12-18: H1 supported, H2 not, at its setting (its record is in the central history,
-`results/explore/README.md`).
+2026-12-18: H1 supported, just at its bar; H2 no gain as large as its bar, in either half. That
+is at its setting: λ = 1 and 60 updates, with M4 credit. E14 tested H1 with per-game credit and
+found no gain. The record is
+`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`, and the central history,
+`results/explore/README.md`, tells the story.
 
 This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
@@ -432,8 +435,13 @@ for 60 updates at c = 0.05, learning rate 2e-5 and λ = 1. Each hypothesis gets 
   bar: arm I's test M is 0.89 moves below arm B's (95% interval 0.63 to 1.16; bar 0.82), with
   0.8 points more wins. Neither half of H2 reaches its bar: arm B minus arm I in the area is
   +0.13 (−0.15 to +0.41; bar 0.43), and arm U minus arm I is −0.14 (−0.48 to +0.21; bar 0.41).
-  The record explains what it cannot rule out: with no arm S, and with arms I and U moving
-  further from the start than arm B, the gain is not yet traced to information as such.
+  H2's first half is a narrow *no*: under other interval methods it reads *inconclusive*.
+  The verdicts hold at λ = 1 (not the abstract's 0.2), 60 updates (not the planned 150), c = 0.05
+  and learning rate 2e-5. The intervals cover new training seeds on these test games. The record
+  explains what it cannot rule out: with no arm S, and with arms I and U moving further from
+  the start than arm B, the gain is not yet traced to information as such. E14 tested H1 with
+  per-game credit and otherwise this setting, and found no gain (−0.06 moves, −0.32 to +0.21,
+  bar 0.85; on `feat/hyperparameter-tuning`). The two are reported side by side, never pooled.
 
 ## 7. Where the design departs from the abstract
 

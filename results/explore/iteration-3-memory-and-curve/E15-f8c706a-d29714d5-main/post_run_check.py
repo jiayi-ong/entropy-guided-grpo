@@ -23,9 +23,14 @@ H2 were fixed before any data (docs/decision-2026-12-17-main-run.md). This scrip
 6. how far each run moved from the start: KL, entropy and the mean size of the token advantages,
    by window, beside E13's per-game runs and E12's four runs (from their records in this
    repository);
-7. the seed spread of test M, dev M at update 60 and the curve area, and how much of one run's
-   M comes from the choice of games alone;
-8. per run, the time per update and the peak GPU memory.
+7. the seed spread of test M, dev M at update 60 and the curve area, and how much one run's M
+   moves with how it happens to play each game (part of the seed spread on fixed games);
+8. per run, the time per update and the peak GPU memory;
+9. added after the independent review of 2026-12-18: H2 under the methods check 2 applies to H1;
+   how much wider H1's interval is for new test games; the signed and absolute credit per move,
+   split into its task part and its bonus part; how dev M and test M agree within arms; the fall
+   in entropy; the seed spread's own interval; and the dev gap at update 60 as a share of arm B's
+   dev M.
 
 Only check 1 recomputes pre-registered numbers. Everything else describes the runs and decides
 nothing. Intervals over runs are 95% t intervals, with the spread pooled over every run of every
@@ -367,9 +372,13 @@ print(
     "E15 was sized on it: H1's planned interval was about +/-0.60 moves"
 )
 print(f"  H1's interval came out at +/-{h1['high'] - h1['mean']:.3f} moves")
-print("  the part of one run's M that comes from the choice of games alone (an estimate: the sd of")
+# This measures how two runs of one arm differ game by game on the same games: part of the seed
+# spread. It is not the uncertainty from which test games were drawn; check 9b estimates that.
 print(
-    "  per-game differences between two runs of the same arm, divided by sqrt(2) and sqrt(games)):"
+    "  how much one run's M moves with how it plays each game, on the same games (part of the seed"
+)
+print(
+    "  spread; the sd of per-game differences between two runs of one arm, / sqrt(2) and sqrt(games)):"
 )
 for name, games_by_item, count in (
     ("test", {item: test[item]["M"] for item in RUNS}, E15["test_games"]),
@@ -383,9 +392,10 @@ for name, games_by_item, count in (
     print(f"    {name}: {np.mean(sds) / math.sqrt(2) / math.sqrt(count):.3f} moves "
           f"(mean sd of per-game differences {np.mean(sds):.2f}, {len(sds)} pairs)")  # fmt: skip
 
-# 8. Time and memory. The runs share one Python process, and the peak counters are not reset
-# between runs, so a run's "peak reserved" is the session's largest so far.
-print("\n8. Time and memory (runs in queue order; peak reserved is the session's largest so far)")
+# 8. Time and memory. The runs share one Python process, and the trainer never resets either peak
+# counter (src/rl_pipeline/trainer.py reads torch.cuda.max_memory_allocated and
+# max_memory_reserved), so both of a run's peaks are the session's largest so far.
+print("\n8. Time and memory (runs in queue order; both peaks are the session's largest so far)")
 for item in RUNS:
     metrics = [line["metrics"] for line in read_jsonl(archives[item], "trainer/metrics-0.jsonl")]
     seconds = [m["perf/update_seconds"] for m in metrics if "perf/update_seconds" in m]
@@ -401,5 +411,112 @@ print(
     f"  the queue: from {first} to {last}, in session(s) "
     f"{sorted({entry['session'] for entry in progress['runs'].values()})}"
 )
+
+# 9. Added after the independent review of 2026-12-18. Not pre-registered; it decides nothing.
+print("\n9. Added after the independent review (2026-12-18; not pre-registered, decides nothing)")
+
+
+def method_verdict(mean: float, low: float, high: float, bar: float) -> str:
+    """Eq. E15.3 applied to an interval from another method (H2 has no extra condition)."""
+    return bar_verdict({"mean": mean, "low": low, "high": high}, bar=bar)
+
+
+# 9a. H2 read with the methods that check 2 applies to H1.
+print("  a. H2 under the methods check 2 applies to H1 (the verdict of record stays the card's):")
+for name, ref_arm in (("H2 first half", "B"), ("H2 second half", "U")):
+    ref, tre = (runs.loc[runs["arm"] == arm, "area"].to_numpy(float) for arm in (ref_arm, "I"))
+    res, gap = results[name], ref.mean() - tre.mean()
+    var_r, var_t = ref.var(ddof=1) / len(ref), tre.var(ddof=1) / len(tre)
+    welch_df = (var_r + var_t) ** 2 / (var_r**2 / (len(ref) - 1) + var_t**2 / (len(tre) - 1))
+    welch_half = stats.t.ppf((1 + RULE["level"]) / 2, welch_df) * math.sqrt(var_r + var_t)
+    bonferroni_half = t_bonferroni * res["se"]
+    alone = pooled_contrast({ref_arm: list(ref), "I": list(tre)}, reference=ref_arm, treated="I", level=RULE["level"])  # fmt: skip
+    print(f"    {name}: {interval(res)}, bar {res['bar']:.3f}, {res['verdict']}; Welch "
+          f"({welch_df:.1f} degrees of freedom) high end {gap + welch_half:.3f}: "
+          f"{method_verdict(gap, gap - welch_half, gap + welch_half, res['bar'])}; Bonferroni "
+          f"high end {gap + bonferroni_half:.3f}: "
+          f"{method_verdict(gap, gap - bonferroni_half, gap + bonferroni_half, res['bar'])}; arms "
+          f"{ref_arm} and I pooled alone high end {alone['high']:.3f}: "
+          f"{method_verdict(alone['mean'], alone['low'], alone['high'], res['bar'])}")  # fmt: skip
+    left_out = []
+    for item in RUNS:
+        kept = runs[runs["item"] != item]
+        c = pooled_contrast(by_arm(kept, "area"), reference=ref_arm, treated="I", level=RULE["level"])  # fmt: skip
+        verdict = bar_verdict(c, bar=RULE["h2_relative_bar"] * c["reference_mean"])
+        left_out.append(f"{item} {c['high']:.3f} {'no' if verdict == NO else verdict}")
+    print("      each run left out (high end, verdict): " + "; ".join(left_out))
+start_area = curve_area([(step, start_dev_m) for step in POINTS])
+print(f"  arm B's area gain over the start (whose area is its dev M, {start_area:.3f}): "
+      f"{start_area - np.mean(by_arm(runs, 'area')['B']):.3f}, "
+      f"against H2's first bar of {results['H2 first half']['bar']:.3f}")  # fmt: skip
+
+# 9b. H1 for new test games. The arm x game interaction is the same in every run, so the spread
+# over runs does not contain it; adding its share to the standard error gives the interval for a
+# new draw of test games as well as new training seeds.
+by_game = pd.DataFrame({item: test[item]["M"].astype(float) for item in RUNS})  # games x runs
+columns = {arm: [c for c in by_game if c.startswith(arm)] for arm in ("B", "I")}
+per_game_gap = by_game[columns["B"]].mean(axis=1) - by_game[columns["I"]].mean(axis=1)
+run_by_game = sum(
+    (by_game[cols].sub(by_game[cols].mean(axis=0), axis=1).var(axis=1, ddof=1) / len(cols)).mean()
+    for cols in columns.values()
+)
+interaction = max(float(per_game_gap.var(ddof=1) - run_by_game), 0.0)
+se_new = math.sqrt(h1["se"] ** 2 + interaction / len(by_game))
+t_level = stats.t.ppf((1 + RULE["level"]) / 2, h1["df"])
+rng = np.random.default_rng(0)
+draws = []
+for _ in range(4000):
+    games_drawn = rng.integers(0, len(by_game), len(by_game))
+    b_drawn = rng.choice(columns["B"], len(columns["B"]))
+    i_drawn = rng.choice(columns["I"], len(columns["I"]))
+    sample = by_game.iloc[games_drawn]
+    draws.append(sample[b_drawn].to_numpy().mean() - sample[i_drawn].to_numpy().mean())
+print(f"  b. H1 for new test games: the per-game gap B - I varies with variance "
+      f"{per_game_gap.var(ddof=1):.3f}, of which {run_by_game:.3f} is run-by-game noise and "
+      f"{interaction:.3f} an arm-by-game interaction; the standard error grows from {h1['se']:.4f} "
+      f"to {se_new:.4f}; interval {h1['mean'] - t_level * se_new:+.3f} to "
+      f"{h1['mean'] + t_level * se_new:+.3f} ({(h1['mean'] - t_level * se_new) / reference:.1%} to "
+      f"{(h1['mean'] + t_level * se_new) / reference:.1%} of arm B's M); a bootstrap over runs and "
+      f"games (4000 draws, seed 0): {np.percentile(draws, 2.5):+.3f} to {np.percentile(draws, 97.5):+.3f}")  # fmt: skip
+
+# 9c. The credit per move, signed and absolute, split into the task part and the bonus part.
+print(
+    "  c. Credit per move from the trainer's credit log (all 60 updates): signed mean and mean size"
+)
+for item in RUNS:
+    credit = pd.DataFrame(read_jsonl(archives[item], "trainer/credit-0.jsonl"))
+    bonus = credit["bonus"].fillna(0.0).astype(float)
+    task = credit["credit"].astype(float) - bonus
+    print(f"    {item}: {len(credit)} moves; credit {credit['credit'].mean():+.4f} (size "
+          f"{credit['credit'].abs().mean():.4f}); task part {task.mean():+.4f} (size "
+          f"{task.abs().mean():.4f}); bonus part {bonus.mean():+.4f}")  # fmt: skip
+
+# 9d. Dev M and test M at update 60, within arms (each arm's mean removed).
+centred = runs.assign(
+    dev=runs["dev_M_60"] - runs.groupby("arm")["dev_M_60"].transform("mean"),
+    tested=runs["test_M"] - runs.groupby("arm")["test_M"].transform("mean"),
+)
+print(f"  d. dev M and test M at update 60: correlation {r.statistic:.2f} over the 10 runs, "
+      f"{stats.pearsonr(centred['dev'], centred['tested']).statistic:.2f} within arms")  # fmt: skip
+
+# 9e. The fall in entropy from the first window to the last.
+entropy = moved.groupby(["arm", "window"])["entropy"].mean().unstack()
+print("  e. entropy, last window (41-60) minus first (1-20), arm means: "
+      + ", ".join(f"{arm} {entropy.loc[arm, '41-60'] - entropy.loc[arm, '1-20']:+.3f}" for arm in ARMS))  # fmt: skip
+
+# 9f. The seed spread's own 95% interval (chi-square, 7 degrees of freedom).
+print("  f. the seed spread with its own 95% interval (7 degrees of freedom):")
+for column in ("test_M", "dev_M_60", "area"):
+    sd, freedom = pooled_sd([np.asarray(v) for v in by_arm(runs, column).values()])
+    low = sd * math.sqrt(freedom / stats.chi2.ppf(0.975, freedom))
+    high = sd * math.sqrt(freedom / stats.chi2.ppf(0.025, freedom))
+    print(f"    {column}: {sd:.3f} ({low:.3f} to {high:.3f})")
+
+# 9g. The dev gap at update 60 as a share of arm B's dev M, beside the test gap.
+dev_gap = pooled_contrast(by_arm(runs, "dev_M_60"), reference="B", treated="I", level=RULE["level"])
+print(f"  g. arm B minus arm I at update 60: dev {interval(dev_gap)}, {dev_gap['mean'] / dev_gap['reference_mean']:.1%} "
+      f"of arm B's dev M ({dev_gap['reference_mean']:.3f}); test {interval(h1)}, "
+      f"{h1['mean'] / reference:.1%} of arm B's test M")  # fmt: skip
+
 print(f"\nThe verdicts are read by the card's rule: {[(k, v['verdict']) for k, v in results.items()]}; "
       f"'{NO}' rules out gains as large as the bar.")  # fmt: skip

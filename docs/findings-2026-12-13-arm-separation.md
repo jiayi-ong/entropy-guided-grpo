@@ -318,3 +318,22 @@ Hint start, G = 4, no scaling:
 - **Bonus spreads:** standard deviations of each term after removing its group mean, in groups
   of 4. The speed correlation is computed the same way, against −M.
 - The analysis ran as a one-off script and is not committed. Every step is listed above.
+
+## Update (2026-12-18, after E15)
+
+This report found that, at the hint start, arm I's bonus barely separates arms I and B, and it
+listed options for the team. Where they stand after the main run, E15 (`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`):
+- **The team took none of the options listed here.** On 2026-12-17 it kept the abstract's bonus
+  at λ = 1 and credited it per move by M4, the policy's own state values
+  (`docs/decision-2026-12-17-main-run.md`, `docs/decision-2026-12-17-step-level-credit.md`).
+  The average-question-quality bonus and a new start are set aside, superseded by M4. A
+  different bonus form would test a different hypothesis from the abstract's H1.
+- **With M4, the arms separated in training.** After 60 updates at c = 0.05 and 2e-5, arm I
+  asked 0.88 fewer questions per game than arm B and played the 500 test games in 0.89 fewer
+  moves (95% interval 0.63 to 1.16). This report's measures are of single updates at learning
+  rate 0, and they did not predict this.
+- **With per-game credit, the arms did not separate.** E14's ten pairs found arm B minus arm I
+  −0.06 moves (−0.32 to +0.21) on the same test games (record `E14-c43aa2b-f21c0a69-pilot`, on
+  `feat/hyperparameter-tuning`). This agrees with this report's reading for per-game credit.
+
+The text above is unchanged.

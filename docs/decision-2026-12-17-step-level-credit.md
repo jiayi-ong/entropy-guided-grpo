@@ -177,11 +177,19 @@ unchanged.
   and every game's credits added up to its return minus V at its start.
 - **With M4, the bonus separated the arms.** Arm I's test M ended 0.89 moves below arm B's (0.63
   to 1.16), and H1 is *supported* by the main-run rule, just at its bar. Under per-game credit,
-  E13 found no difference between the arms (+0.07 moves).
+  E13's three seeds per arm could not tell the arms apart (arm I minus arm B +0.07 moves, with an
+  interval of about ±1.4). E14's ten pairs, with per-game credit and otherwise E15's setting,
+  found no gain on the same test games: arm B minus arm I −0.06 (−0.32 to +0.21), against a bar
+  of 0.85 (`E14-c43aa2b-f21c0a69-pilot`, on `feat/hyperparameter-tuning`; a description beside
+  E15, never pooled).
 - **M4 against per-game credit is still untested.** As a description only (other seeds, sessions
   and code), greedy dev M at update 60, per-game (E13) minus M4 (E15), is −0.05 for arm B (−0.72
-  to +0.62) and +0.49 for arm I (−0.16 to +1.13). This suggests that M4 helps arm I, by letting
-  its bonus act per move, more than it helps arm B. It does not show it.
+  to +0.62) and +0.49 for arm I (−0.16 to +1.13). With E14, this suggests that M4 helps arm I
+  more than it helps arm B. It does not show it, and it does not show why: credit for information
+  per move, and the push from a bonus that is not centred (next point), are both open readings.
+  M4 was chosen at learning rate 0 for its promise to separate the arms, so H1's support holds
+  for that choice of credit.
 - **Under `sv_task` the bonus is not centred,** and arms I and U moved three to four times
-  further from the start than arm B (KL). The record weighs whether part of the gain comes from
-  that push.
+  further from the start than arm B (KL). In arms I and U the credit per move has a mean of +0.10
+  to +0.12, all of it from the bonus. The record weighs whether part of the gain comes from that
+  push; arm S or a centred bonus under M4 would settle it, and neither was run.

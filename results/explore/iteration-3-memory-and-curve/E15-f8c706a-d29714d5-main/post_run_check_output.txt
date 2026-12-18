@@ -156,12 +156,12 @@ U   1-20    0.0146   0.5499         0.1636
   area: 0.168
   E13 measured 0.36 for dev M at update 60 (per-game credit, 4 degrees of freedom), and E15 was sized on it: H1's planned interval was about +/-0.60 moves
   H1's interval came out at +/-0.267 moves
-  the part of one run's M that comes from the choice of games alone (an estimate: the sd of
-  per-game differences between two runs of the same arm, divided by sqrt(2) and sqrt(games)):
+  how much one run's M moves with how it plays each game, on the same games (part of the seed
+  spread; the sd of per-game differences between two runs of one arm, / sqrt(2) and sqrt(games)):
     test: 0.098 moves (mean sd of per-game differences 3.10, 13 pairs)
     dev at update 60: 0.139 moves (mean sd of per-game differences 2.78, 13 pairs)
 
-8. Time and memory (runs in queue order; peak reserved is the session's largest so far)
+8. Time and memory (runs in queue order; both peaks are the session's largest so far)
   B-s40: 60 updates, 95.5 s each on average (79.6 to 112.1); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 114 minutes
   I-s40: 60 updates, 92.4 s each on average (75.3 to 103.2); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 110 minutes
   U-s40: 60 updates, 94.6 s each on average (78.6 to 103.4); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 112 minutes
@@ -173,5 +173,32 @@ U   1-20    0.0146   0.5499         0.1636
   B-s43: 60 updates, 93.7 s each on average (78.5 to 101.5); peak GPU memory 7.97 GiB allocated, 14.42 GiB reserved; the run took 112 minutes
   I-s43: 60 updates, 93.1 s each on average (76.0 to 102.3); peak GPU memory 7.97 GiB allocated, 14.42 GiB reserved; the run took 110 minutes
   the queue: from 2026-12-17T22:20:01.054479+00:00 to 2026-12-18T17:04:05.258843+00:00, in session(s) ['20261217T221856Z-f8c706a-main']
+
+9. Added after the independent review (2026-12-18; not pre-registered, decides nothing)
+  a. H2 under the methods check 2 applies to H1 (the verdict of record stays the card's):
+    H2 first half: +0.129 (-0.152 to +0.409), bar 0.427, no gain as large as the bar; Welch (3.7 degrees of freedom) high end 0.482: inconclusive; Bonferroni high end 0.500: inconclusive; arms B and I pooled alone high end 0.431: inconclusive
+      each run left out (high end, verdict): B-s40 0.482 inconclusive; I-s40 0.487 inconclusive; U-s40 0.431 inconclusive; B-s41 0.467 inconclusive; I-s41 0.439 inconclusive; U-s41 0.431 inconclusive; B-s42 0.202 no; I-s42 0.483 inconclusive; B-s43 0.490 inconclusive; I-s43 0.437 inconclusive
+    H2 second half: -0.137 (-0.481 to +0.207), bar 0.413, no gain as large as the bar; Welch (1.5 degrees of freedom) high end 0.428: inconclusive; Bonferroni high end 0.318: no gain as large as the bar; arms U and I pooled alone high end 0.085: no gain as large as the bar
+      each run left out (high end, verdict): B-s40 0.184 no; I-s40 0.286 no; U-s40 0.425 inconclusive; B-s41 0.247 no; I-s41 0.239 no; U-s41 0.257 no; B-s42 0.069 no; I-s42 0.283 no; B-s43 0.230 no; I-s43 0.237 no
+  arm B's area gain over the start (whose area is its dev M, 8.840): 0.305, against H2's first bar of 0.427
+  b. H1 for new test games: the per-game gap B - I varies with variance 4.252, of which 2.556 is run-by-game noise and 1.696 an arm-by-game interaction; the standard error grows from 0.1128 to 0.1270; interval +0.593 to +1.193 (7.2% to 14.5% of arm B's M); a bootstrap over runs and games (4000 draws, seed 0): +0.606 to +1.176
+  c. Credit per move from the trainer's credit log (all 60 updates): signed mean and mean size
+    B-s40: 16455 moves; credit +0.0004 (size 0.0694); task part +0.0004 (size 0.0694); bonus part +0.0000
+    I-s40: 15766 moves; credit +0.1064 (size 0.1481); task part +0.0004 (size 0.0686); bonus part +0.1061
+    U-s40: 15781 moves; credit +0.1211 (size 0.1616); task part +0.0004 (size 0.0659); bonus part +0.1207
+    B-s41: 16606 moves; credit -0.0002 (size 0.0670); task part -0.0002 (size 0.0670); bonus part +0.0000
+    I-s41: 16006 moves; credit +0.1041 (size 0.1495); task part -0.0002 (size 0.0697); bonus part +0.1043
+    U-s41: 15685 moves; credit +0.1210 (size 0.1615); task part -0.0003 (size 0.0612); bonus part +0.1213
+    B-s42: 16463 moves; credit -0.0001 (size 0.0740); task part -0.0001 (size 0.0740); bonus part +0.0000
+    I-s42: 15549 moves; credit +0.1090 (size 0.1507); task part +0.0014 (size 0.0682); bonus part +0.1076
+    B-s43: 16297 moves; credit +0.0001 (size 0.0693); task part +0.0001 (size 0.0693); bonus part +0.0000
+    I-s43: 15805 moves; credit +0.1056 (size 0.1478); task part +0.0000 (size 0.0686); bonus part +0.1056
+  d. dev M and test M at update 60: correlation 0.74 over the 10 runs, 0.46 within arms
+  e. entropy, last window (41-60) minus first (1-20), arm means: B -0.026, I -0.053, U -0.048
+  f. the seed spread with its own 95% interval (7 degrees of freedom):
+    test_M: 0.160 (0.106 to 0.325)
+    dev_M_60: 0.297 (0.196 to 0.604)
+    area: 0.168 (0.111 to 0.342)
+  g. arm B minus arm I at update 60: dev +0.471 (-0.025 to +0.967), 5.7% of arm B's dev M (8.332); test +0.893 (+0.626 to +1.160), 10.8% of arm B's test M
 
 The verdicts are read by the card's rule: [('H1', 'supported'), ('H2 first half', 'no gain as large as the bar'), ('H2 second half', 'no gain as large as the bar')]; 'no gain as large as the bar' rules out gains as large as the bar.

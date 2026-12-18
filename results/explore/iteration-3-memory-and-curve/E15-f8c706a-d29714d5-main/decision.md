@@ -255,3 +255,128 @@ The seed spread (check 7):
   10 minutes and each run 109 to 114 minutes. Updates took 92 to 96 s on average, rollout and
   update together. Peak GPU memory allocated was 7.92 to 7.97 GiB, with no memory error; the
   memory reserved by PyTorch's allocator peaked at 14.42 GiB over the session's one process.
+
+## Note added after the review (2026-12-18)
+Three reviewers who had not written this record checked it on 2026-12-18: one checked the analysis
+code and method, one the interpretation, and one the recording. They found no error in the three
+verdicts or in any pre-registered number. A separate recomputation from the run zips, with its own
+code, gave the same numbers. This note corrects some readings above and adds what was missing. The
+text above is unchanged, and the notebook's decision cell holds it as it was filled in. The new
+numbers come from check 9 of `post_run_check.py`, added after the review and not pre-registered.
+
+**H1 has two tests. They are shown side by side and never pooled.**
+- **E15 (this record), with the bonus credited per move by M4:** *supported*, just at the bar. The
+  gain D = M_B − M_I is 0.89 moves (95% interval 0.63 to 1.16), against a bar of 0.82.
+- **E14's test of H1, with per-game credit:** *no gain as large as the bar*. Its 10 pairs give
+  D = −0.06 (−0.32 to +0.21), against a bar of 0.85. Arm B's M is 8.48, and arm I's is 8.53. Arm
+  I's early questions carry 0.002 bits more information than arm B's (−0.014 to +0.018). The record
+  is `E14-c43aa2b-f21c0a69-pilot`, on the branch `feat/hyperparameter-tuning` (commit `9d291a7`).
+- **What they share:** λ = 1 (the abstract's 0.2 was not tested), c = 0.05, learning rate 2e-5,
+  60 updates (the design had planned 150), greedy play, the same start and the same 500 test
+  games, played in the same days. E14's search chose this setting, the default, for arm B.
+- **How they differ:** the credit rule, the seeds, the GPUs (4 of E14's pairs ran on T4s and 6 on
+  an L4), the code and the design (pairs in E14, unpaired arms here). So comparing them is a
+  description, not a test.
+- **What they suggest together:** the bonus lowered M only when it was credited per move. They do
+  not show why. M4 was chosen at learning rate 0 for its promise to separate the arms (the
+  main-run decision says so), so H1's support here holds for that choice of credit.
+- **Correction.** The Interpretation says that under per-game credit "E13 found arms I and B the
+  same (+0.07 moves)". The +0.07 is arm I minus arm B, the reverse of the B − I used everywhere
+  else here. Its interval was about ±1.4 moves, so E13's three seeds could not tell the arms
+  apart. E14's ten pairs are the evidence for per-game credit: they found no gain, and they rule
+  out gains above 0.21 moves.
+
+**How large the H1 gain is.**
+- **What the intervals cover.** Every interval in this record covers new training seeds on these
+  500 test games. It does not cover a new draw of test games. The arms differ by more on some
+  games than on others (an arm-by-game interaction, variance 1.70). Allowing for a new draw of
+  games as well widens H1's interval to 0.59 to 1.19 moves, that is 7.2% to 14.5% of arm B's M. A
+  bootstrap over both runs and games gives 0.61 to 1.18 (check 9b). The verdict does not change.
+- **The dev games give a smaller gain.** On the 200 dev games, the same checkpoints give arm B
+  minus arm I = 0.47 moves (−0.03 to +0.97). That is 5.7% of arm B's dev M, below the 10% bar
+  (check 9g). The dev split held fewer of the start's losses to win back: 9 of 200 games, against
+  30 of 500 test games.
+- **So the size is near the bar, not firmly above it.** The direction of the gain is firm.
+
+**H2's first half is a narrow *no*.**
+- The interval's high end, 0.409, lies only 0.018 below the bar of 0.427. Check 2 tested H1 with
+  other interval methods, but H2 was not tested that way. Under those methods H2's first half
+  reads *inconclusive* (check 9a):
+  - Welch's interval, which does not assume equal spreads: high end 0.48;
+  - a Bonferroni correction for the three hypotheses: high end 0.50;
+  - arms B and I pooled alone: high end 0.43;
+  - leaving out any one of 9 of the 10 runs.
+- Arm U's small spread keeps the pooled interval below the bar, though arm U is not part of this
+  contrast.
+- **The verdict of record stays the card's.** Read it as follows: no gain as large as 5% of the
+  area was found, and gains near the bar are not firmly ruled out.
+- **The second half is firmer.** It still reads *no* under the Bonferroni correction and with any
+  one of 9 runs left out. It reads *inconclusive* under Welch (1.5 degrees of freedom) and without
+  U-s40.
+- Arm B's whole area gain over the start, 0.31, is smaller than the first half's bar of 0.43.
+- **Correction.** "Gains as large as 5% of the area are ruled out at 95%" and "both still lie
+  below their bars" hold by the card's rule only.
+
+**Arm U against arm I: what the interval allows.**
+- **Correction.** The Interpretation says "arm U matches arm I on every measure" and "the gain
+  most likely comes from that per-move credit for information, not from paying more for
+  information gained early". Read instead:
+  - No measure detectably separates arm U from arm I. Arm U has two runs. Its test M minus arm
+    I's is +0.02, with an interval of −0.30 to +0.35.
+  - So the discount's extra weight on early information does not carry most of the gain.
+  - The discount is mild over about six questions: each later question keeps at least 0.77 of
+    its weight. So arms U and I were expected to be close.
+  - Arm U shares arm I's uncentred bonus and its larger push (below). So arm U's match with arm I
+    cannot tell credit for information apart from that push.
+- **Correction.** "Discounting the bonus did not help" means it did not help by 5% of the area. A
+  gain from discounting of up to 0.21 is not ruled out.
+
+**The push from the uncentred bonus is not weakened by the size of the advantages.**
+- **Correction to the second alternative explanation.** That explanation argued that earlier runs
+  had advantages as large without drifting this far. The argument does not hold:
+  - In arms I and U, the credit per move has a positive mean of +0.10 to +0.12, and all of it
+    comes from the bonus. The task part has a mean of about 0 and a size of about 0.07, as in arm
+    B (check 9c).
+  - E13's per-game advantages are centred within each group.
+  - So a mean size of 0.15 here and 0.12 to 0.25 in E13 measure different things.
+- The only evidence left against a pure push is weak: one E12 run of arm B, at five times the
+  learning rate, reached a KL of at most 0.024 and did not gain more.
+- The push stays an open alternative, on an equal footing with the reading that information is
+  what was rewarded. Arm S under M4, or a centred bonus under M4, would settle it.
+- **Correction.** The entropy figures above are levels (0.50 against 0.54). The falls from the
+  first window of updates to the last are −0.053 for arm I, −0.048 for arm U and −0.026 for arm B
+  (check 9e).
+
+**Smaller corrections.**
+- "The number of losses does not differ between the arms" should read "no difference was
+  detected": arm B minus arm I is +4.0, with an interval of −8.9 to +16.9.
+- **The opening question.** Arm I switched to Q7 in 3 of its 4 runs. Arm B switched fully in 1
+  run (B-s42) and partly in another: B-s41 opened with Q7 in 121 of 500 games. I-s40 kept Q0 and
+  still beat every arm B run (check 3). So the switch does not explain arm I's lead.
+- **The probe EIG intervals** in the Interpretation are t intervals over each arm's runs (3
+  degrees of freedom), from the runs' summaries. No B − I contrast was computed for them.
+- **The seed spread has its own uncertainty.** The spread of test M, 0.16, has a 95% interval of
+  0.11 to 0.33 (check 9f). So "less than half of E13's 0.36" holds for the estimates, not firmly.
+- **Check 7 measures something narrower than its label said.** Its 0.10 and 0.14 measure how
+  runs of one arm differ game by game, on the same games. That is part of the seed spread. It is
+  not the uncertainty from which test games were drawn, which check 9b estimates.
+- Dev M and test M at update 60 correlate at 0.74 over the 10 runs, mostly because the arms
+  differ. Within arms the correlation is 0.46 (check 9d).
+- **Memory.** The trainer never resets either peak counter. So the per-run peaks of 7.92 to 7.97
+  GiB allocated are the session's largest so far, as the reserved peaks are. The session's peak
+  of 7.97 GiB allocated stands.
+- **Time.** The start's measurement began at 22:20 UTC and was recorded at 22:30 UTC, and its test
+  games were played between the two. "From 22:30 UTC" in Next step is the time it was recorded.
+- **More dated notes.** Besides those listed in Next step, dated notes went to:
+  - E11's fourth run's record;
+  - and, after this review, `docs/findings-2026-12-16-step-level-credit.md`,
+    `docs/findings-2026-12-13-arm-separation.md` and `docs/decision-2026-12-15-per-move-credit.md`.
+
+**Terms used above:**
+- **c:** the move cost.
+- **λ:** the bonus weight.
+- **δ:** the discount of the bonus per move.
+- **KL:** how far training moved the policy from the start, as TRL logs it per token.
+- **The card:** the notebook's pre-registered design.
+- **The health stop:** the rules read after B40, I40 and U40, which would have stopped the queue
+  if M4 did not train.

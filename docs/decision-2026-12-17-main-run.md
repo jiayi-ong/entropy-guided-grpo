@@ -259,8 +259,8 @@ disconnect loses at most the run in progress.
   - E14's design (branch `feat/hyperparameter-tuning`, `notebooks/explore/README.md` there).
 
 ## Note added after the run (2026-12-18)
-E15 ran as decided here: the start and all 10 runs, in one T4 session (22:20 UTC on 2026-12-17 to
-17:04 UTC on 2026-12-18). Every gate passed in every run, the health stop passed after B40, I40
+E15 ran as decided here: the start and all 10 runs, in one T4 session (the queue ran from 22:20 UTC
+on 2026-12-17 to 17:04 UTC on 2026-12-18). Every gate passed in every run, the health stop passed after B40, I40
 and U40, and every cell's source was the same as at the link commit `3682f35`. The record is
 `results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`. The text above is
 unchanged.
@@ -277,14 +277,27 @@ unchanged.
 - **Precision.** The seed spread of test M came out at 0.16 moves, not the 0.36 that sized the
   run, so H1's interval was ±0.27 instead of ±0.60. The curve area spread more than planned (0.17
   against 0.12), so H2's intervals were ±0.28 and ±0.34 instead of ±0.20 and ±0.25; both still
-  lie below their bars.
+  lie below their bars by the rule above. The first half's lies only 0.018 below: under the other
+  interval methods the record applies to H1 (Welch, Bonferroni, arms B and I alone), or with any
+  one of 9 of the 10 runs left out, it reads *inconclusive*. The verdict of record stays the
+  rule's.
 - **H1 just clears its bar.** The gain is 10.8% of arm B's M, with an interval of 7.6% to 14.1%.
   The interval excludes 0 under every method the record tried, but not gains below 10%. As this
-  record says, at a true gain exactly at the bar *supported* has a 50% chance.
+  record says, at a true gain exactly at the bar *supported* has a 50% chance. The intervals
+  cover new training seeds on these 500 test games. Allowing for a new draw of test games as well
+  gives 0.59 to 1.19. On the dev games the gain at update 60 is 5.7% of arm B's dev M.
 - **What the design could not rule out, as measured:** arms I and U moved three to four times
   further from the start than arm B (KL over the last third 0.054 and 0.045, against 0.014), the
   push this record names under "The bonus is not centred under `sv_task`". There is no arm S.
-  Arm U matched arm I on every measure. The record weighs these readings.
+  No measure separated arm U from arm I (2 runs of arm U), and arm U shares that push, so it
+  cannot tell the two readings apart. The record weighs these readings.
 - **The predictions.** H1's prediction (*no*) failed. Both of H2's held. 2 of the 4 arm B runs
   learned on the dev games (3 were predicted). The KL bound of 0.02 failed in all six runs of arms
   I and U.
+- **E14's test of H1, side by side (a description, never pooled).** With per-game credit and
+  otherwise this setting (λ = 1, c = 0.05, 2e-5, 60 updates, the same 500 test games), E14's 10
+  pairs found no gain as large as the bar: D = −0.06 (−0.32 to +0.21), against a bar of 0.85.
+  Its record is `E14-c43aa2b-f21c0a69-pilot`, on `feat/hyperparameter-tuning`. The two differ in
+  credit, seeds, GPUs, code and design. Side by side they suggest that the bonus lowered M only
+  when credited per move. M4 was adopted by this decision, chosen at learning rate 0 for its
+  promise to separate the arms, so H1's support holds for that choice of credit.
