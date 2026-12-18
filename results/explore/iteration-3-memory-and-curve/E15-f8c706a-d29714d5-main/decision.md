@@ -341,8 +341,10 @@ numbers come from check 9 of `post_run_check.py`, added after the review and not
   - So a mean size of 0.15 here and 0.12 to 0.25 in E13 measure different things.
 - The only evidence left against a pure push is weak: one E12 run of arm B, at five times the
   learning rate, reached a KL of at most 0.024 and did not gain more.
-- The push stays an open alternative, on an equal footing with the reading that information is
-  what was rewarded. Arm S under M4, or a centred bonus under M4, would settle it.
+- The push stays an open alternative. A constant offset in the credit adds nothing to the
+  expected gradient, but it adds to each sampled move's step, and arms I and U did move further
+  from the start. E15 cannot tell this apart from the reading that information is what was
+  rewarded. Arm S under M4, or a centred bonus under M4, would settle it.
 - **Correction.** The entropy figures above are levels (0.50 against 0.54). The falls from the
   first window of updates to the last are −0.053 for arm I, −0.048 for arm U and −0.026 for arm B
   (check 9e).
@@ -350,9 +352,11 @@ numbers come from check 9 of `post_run_check.py`, added after the review and not
 **Smaller corrections.**
 - "The number of losses does not differ between the arms" should read "no difference was
   detected": arm B minus arm I is +4.0, with an interval of −8.9 to +16.9.
-- **The opening question.** Arm I switched to Q7 in 3 of its 4 runs. Arm B switched fully in 1
-  run (B-s42) and partly in another: B-s41 opened with Q7 in 121 of 500 games. I-s40 kept Q0 and
-  still beat every arm B run (check 3). So the switch does not explain arm I's lead.
+- **The opening question** (check 3; test games opened with Q7, of 500). Arm I: 3 of its 4 runs
+  in every game (I-s41, I-s42, I-s43), and I-s40 in none. Arm B: B-s42 in 479, B-s41 in 121,
+  B-s43 in 5 and B-s40 in none. Arm U: U-s41 in every game, U-s40 in none. I-s40 kept Q0 and
+  still played the test games in fewer moves than every arm B run. So the switch does not
+  explain arm I's lead.
 - **The probe EIG intervals** in the Interpretation are t intervals over each arm's runs (3
   degrees of freedom), from the runs' summaries. No B − I contrast was computed for them.
 - **The seed spread has its own uncertainty.** The spread of test M, 0.16, has a 95% interval of
