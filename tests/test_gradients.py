@@ -32,9 +32,9 @@ MASK = [1, 1, 0, 0, 1, 1]
 
 def lora_model(assets: Path) -> torch.nn.Module:
     torch.manual_seed(0)
-    model = AutoModelForCausalLM.from_pretrained(assets)
+    base = AutoModelForCausalLM.from_pretrained(assets)
     config = LoraConfig(r=4, lora_alpha=8, target_modules=["c_attn"], fan_in_fan_out=True)
-    model = get_peft_model(model, config)
+    model = get_peft_model(base, config)
     with torch.no_grad():  # B starts at zero; make the adapter non-trivial
         for name, p in model.named_parameters():
             if "lora_B" in name:
