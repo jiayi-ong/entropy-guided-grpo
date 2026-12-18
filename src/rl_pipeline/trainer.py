@@ -306,7 +306,7 @@ class GameGRPOTrainer(GRPOTrainer):
         the scorer's per-move reward (0 for arm B). They must add up to the game's return.
         """
         task = SpeedReward(move_cost=self.run_config.move_cost).move_rewards(trace, game)
-        full = self.scorer.move_rewards(trace, game)  # type: ignore[attr-defined]
+        full = self.scorer.move_rewards(trace, game)
         assert trace.transitions, "Every sample has at least one move."
         assert abs(sum(full) - total) <= 1e-9, "Per-move rewards must add up to the return."
         return [
@@ -337,6 +337,7 @@ class GameGRPOTrainer(GRPOTrainer):
         "state_value" the window's values to <output_dir>/values.jsonl.
         """
         output = super()._generate_and_score_completions(inputs)
+        assert self.model is not None, "TRL sets the model before it generates."
         if not self.model.training or "moves" not in inputs[0]:
             return output
         run = self.run_config
