@@ -1,0 +1,1969 @@
+{
+  "notebook": "E15",
+  "queue_id": "f8c706a-d29714d5-main",
+  "commit": "f8c706a3f6b0e680a9823ea3d97559d37b298ccc",
+  "status": "finished",
+  "stopped": null,
+  "done_this_session": [
+    "start-s0",
+    "B-s40",
+    "I-s40",
+    "U-s40",
+    "B-s41",
+    "I-s41",
+    "U-s41",
+    "B-s42",
+    "I-s42",
+    "B-s43",
+    "I-s43"
+  ],
+  "progress": {
+    "queue_id": "f8c706a-d29714d5-main",
+    "commit": "f8c706a3f6b0e680a9823ea3d97559d37b298ccc",
+    "fingerprint": "d29714d5cc6e22856b9e20f7e735743512833e3aa9f33e9f60df29dfa58adcd9",
+    "runs": {
+      "start-s0": {
+        "status": "done",
+        "cell": "start",
+        "seed": 0,
+        "zip": "start-s0.zip",
+        "sha256": "acb7e88c6e7b277efb6951ad4d50c01ee4d323d31c36bc2e0e041af17dc0ec6c",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-17T22:20:01.054479+00:00",
+        "ended_utc": "2026-12-17T22:30:28.075869+00:00",
+        "minutes": 10.450356040583332,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "B-s40": {
+        "status": "done",
+        "cell": "B",
+        "seed": 40,
+        "zip": "B-s40.zip",
+        "sha256": "7fa0789b6b50c49c25845bda38d72f6d6068cea5567f2b950df785d9a20799a4",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-17T22:30:29.045152+00:00",
+        "ended_utc": "2026-12-18T00:24:04.847855+00:00",
+        "minutes": 113.59671085149999,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "I-s40": {
+        "status": "done",
+        "cell": "I",
+        "seed": 40,
+        "zip": "I-s40.zip",
+        "sha256": "c58e77fc065055741957cc9afb910280a5212f07e105561ce3193ee4d6cab604",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T00:24:06.003196+00:00",
+        "ended_utc": "2026-12-18T02:14:09.583261+00:00",
+        "minutes": 110.05966717993331,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "U-s40": {
+        "status": "done",
+        "cell": "U",
+        "seed": 40,
+        "zip": "U-s40.zip",
+        "sha256": "9af4e0f7f2c96249128fe268f5ac5cedc09d7d6e9e33239d8085bd16d902f947",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T02:14:11.297784+00:00",
+        "ended_utc": "2026-12-18T04:06:04.261527+00:00",
+        "minutes": 111.88272843146666,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "B-s41": {
+        "status": "done",
+        "cell": "B",
+        "seed": 41,
+        "zip": "B-s41.zip",
+        "sha256": "ad82c8d4bccbbdeeae6a3dbb87aa03ee34c9819be60e0c2c5aebbba42805e8ec",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T04:06:06.381373+00:00",
+        "ended_utc": "2026-12-18T05:58:38.676651+00:00",
+        "minutes": 112.53825401795002,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "I-s41": {
+        "status": "done",
+        "cell": "I",
+        "seed": 41,
+        "zip": "I-s41.zip",
+        "sha256": "117651f43c9ac0773adc369353166e7382e673a8a35855d0eede33dfd01e853e",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T05:58:40.447550+00:00",
+        "ended_utc": "2026-12-18T07:49:14.628356+00:00",
+        "minutes": 110.56967958661662,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "U-s41": {
+        "status": "done",
+        "cell": "U",
+        "seed": 41,
+        "zip": "U-s41.zip",
+        "sha256": "05fe03d2f6e62d37b64f67bd6dcd61a25754c99e607ed10e3092f76e9575aad3",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T07:49:16.742991+00:00",
+        "ended_utc": "2026-12-18T09:38:09.938360+00:00",
+        "minutes": 108.88658892408336,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "B-s42": {
+        "status": "done",
+        "cell": "B",
+        "seed": 42,
+        "zip": "B-s42.zip",
+        "sha256": "4d7cceb820c58a4f4cd7394a37978ce296e76d7c0466b06a7df8f882eb10b211",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T09:38:12.407782+00:00",
+        "ended_utc": "2026-12-18T11:30:39.197305+00:00",
+        "minutes": 112.44649140341669,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "I-s42": {
+        "status": "done",
+        "cell": "I",
+        "seed": 42,
+        "zip": "I-s42.zip",
+        "sha256": "fe0e8d7bfa3e3a82174cf4219d8638ddacb4a084af0051cc1bc9aa1277c2c01d",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T11:30:42.209274+00:00",
+        "ended_utc": "2026-12-18T13:22:12.376570+00:00",
+        "minutes": 111.50278771546667,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "B-s43": {
+        "status": "done",
+        "cell": "B",
+        "seed": 43,
+        "zip": "B-s43.zip",
+        "sha256": "5392db4d6341aaec269fb9c1e61783f93a08fd1f92c93afdac7b2e88b4d8bb02",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T13:22:15.372681+00:00",
+        "ended_utc": "2026-12-18T15:13:52.362266+00:00",
+        "minutes": 111.61649254814996,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      },
+      "I-s43": {
+        "status": "done",
+        "cell": "I",
+        "seed": 43,
+        "zip": "I-s43.zip",
+        "sha256": "a55c05970762ca2a8a12fc131c162c2f565c2d055b3c8dcfe0f2f45c23f3aa6f",
+        "gates_passed": true,
+        "error": null,
+        "started_utc": "2026-12-18T15:13:55.945693+00:00",
+        "ended_utc": "2026-12-18T17:04:05.258843+00:00",
+        "minutes": 110.15521860590003,
+        "session": "20261217T221856Z-f8c706a-main",
+        "gpu": "Tesla T4"
+      }
+    },
+    "lost": []
+  },
+  "start": {
+    "notebook": "E15",
+    "queue_id": "f8c706a-d29714d5-main",
+    "item": "start",
+    "point": {
+      "step": 0,
+      "started_utc": "2026-12-17T22:20:30.701380+00:00",
+      "dev_M": 8.84,
+      "dev_wins": 191,
+      "dev_valid_rate": 1.0,
+      "dev_wasted_two_left": 1.665,
+      "dev_early_eig": 0.7389239101851197,
+      "dev_minutes": 2.2391781034833342,
+      "test_M": 8.976,
+      "test_wins": 470,
+      "test_success": 0.94,
+      "test_games_played": 500,
+      "test_valid_rate": 1.0,
+      "test_minutes": 6.140921909533334,
+      "probe_eig": 0.5865698901039713,
+      "measured_utc": "2026-12-17T22:30:27.760008+00:00"
+    },
+    "observed": {
+      "start_dev_M_difference": 0.0,
+      "start_probe_eig_difference": 3.010989602869607e-05,
+      "test_games_played": 1,
+      "endpoints_finite": 1
+    },
+    "gates": [
+      {
+        "name": "start_dev_M_difference",
+        "observed": 0.0,
+        "op": "<=",
+        "threshold": 0.25,
+        "passed": true
+      },
+      {
+        "name": "start_probe_eig_difference",
+        "observed": 3.010989602869607e-05,
+        "op": "<=",
+        "threshold": 0.005,
+        "passed": true
+      },
+      {
+        "name": "test_games_played",
+        "observed": 1.0,
+        "op": "==",
+        "threshold": 1.0,
+        "passed": true
+      },
+      {
+        "name": "endpoints_finite",
+        "observed": 1.0,
+        "op": "==",
+        "threshold": 1.0,
+        "passed": true
+      }
+    ],
+    "gates_passed": true,
+    "minutes": 10.446705521899998,
+    "decides": {}
+  },
+  "health": {
+    "runs": [
+      "B-s40",
+      "I-s40",
+      "U-s40"
+    ],
+    "rules": [
+      {
+        "run": "B-s40",
+        "name": "gates_passed",
+        "observed": 1.0,
+        "op": "==",
+        "threshold": 1.0,
+        "passed": true
+      },
+      {
+        "run": "B-s40",
+        "name": "dev_valid_rate_last",
+        "observed": 1.0,
+        "op": ">=",
+        "threshold": 0.95,
+        "passed": true
+      },
+      {
+        "run": "B-s40",
+        "name": "dev_M_above_start",
+        "observed": -0.8849999999999998,
+        "op": "<=",
+        "threshold": 1.0,
+        "passed": true
+      },
+      {
+        "run": "I-s40",
+        "name": "gates_passed",
+        "observed": 1.0,
+        "op": "==",
+        "threshold": 1.0,
+        "passed": true
+      },
+      {
+        "run": "I-s40",
+        "name": "dev_valid_rate_last",
+        "observed": 1.0,
+        "op": ">=",
+        "threshold": 0.95,
+        "passed": true
+      },
+      {
+        "run": "I-s40",
+        "name": "dev_M_above_start",
+        "observed": -1.0949999999999998,
+        "op": "<=",
+        "threshold": 1.0,
+        "passed": true
+      },
+      {
+        "run": "U-s40",
+        "name": "gates_passed",
+        "observed": 1.0,
+        "op": "==",
+        "threshold": 1.0,
+        "passed": true
+      },
+      {
+        "run": "U-s40",
+        "name": "dev_valid_rate_last",
+        "observed": 1.0,
+        "op": ">=",
+        "threshold": 0.95,
+        "passed": true
+      },
+      {
+        "run": "U-s40",
+        "name": "dev_M_above_start",
+        "observed": -0.9950000000000001,
+        "op": "<=",
+        "threshold": 1.0,
+        "passed": true
+      }
+    ],
+    "continue": true
+  },
+  "runs": [
+    {
+      "arm": "B",
+      "seed": 40,
+      "test_M": 8.07,
+      "test_success": 0.994,
+      "area": 8.324166666666667,
+      "gates_passed": true
+    },
+    {
+      "arm": "B",
+      "seed": 41,
+      "test_M": 8.246,
+      "test_success": 0.988,
+      "area": 8.536666666666667,
+      "gates_passed": true
+    },
+    {
+      "arm": "B",
+      "seed": 42,
+      "test_M": 8.328,
+      "test_success": 0.956,
+      "area": 8.860000000000001,
+      "gates_passed": true
+    },
+    {
+      "arm": "B",
+      "seed": 43,
+      "test_M": 8.35,
+      "test_success": 0.992,
+      "area": 8.420833333333333,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 40,
+      "test_M": 7.506,
+      "test_success": 0.986,
+      "area": 8.4875,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 41,
+      "test_M": 7.472,
+      "test_success": 0.99,
+      "area": 8.338333333333333,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 42,
+      "test_M": 7.28,
+      "test_success": 0.99,
+      "area": 8.466666666666667,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 43,
+      "test_M": 7.164,
+      "test_success": 0.996,
+      "area": 8.335,
+      "gates_passed": true
+    },
+    {
+      "arm": "U",
+      "seed": 40,
+      "test_M": 7.218,
+      "test_success": 0.992,
+      "area": 8.185833333333333,
+      "gates_passed": true
+    },
+    {
+      "arm": "U",
+      "seed": 41,
+      "test_M": 7.538,
+      "test_success": 0.956,
+      "area": 8.354166666666666,
+      "gates_passed": true
+    }
+  ],
+  "run_checks": [
+    {
+      "item": "B-s40",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.994,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.011674538558236237,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s40",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.988,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.014180598844905034,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s41",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.956,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.01864437395670393,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s42",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.992,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.011504584185604471,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "B-s43",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.986,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.04432813958046609,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": false
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s40",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.99,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.05079455614759354,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": false
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s41",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.99,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.0615927012229804,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": false
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s42",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.996,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.059498654346680266,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": false
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "I-s43",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.992,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.04348642270051641,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": false
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s40",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "predictions",
+      "name": "test_success",
+      "observed": 0.956,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "predictions",
+      "name": "kl_last_third",
+      "observed": 0.04636748961784178,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": false
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "training_rewards_match_arm",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "learning_rate_matches",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "training_seed_matches_run",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "m4_credits_telescope",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "m4_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "U-s41",
+      "kind": "gates",
+      "name": "adapter_saved",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "start-s0",
+      "kind": "gates",
+      "name": "start_dev_M_difference",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.25,
+      "passed": true
+    },
+    {
+      "item": "start-s0",
+      "kind": "gates",
+      "name": "start_probe_eig_difference",
+      "observed": 3.010989602869607e-05,
+      "op": "<=",
+      "threshold": 0.005,
+      "passed": true
+    },
+    {
+      "item": "start-s0",
+      "kind": "gates",
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "item": "start-s0",
+      "kind": "gates",
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "final": {
+    "status": "finished",
+    "results": {
+      "H1": {
+        "mean": 0.8929999999999989,
+        "low": 0.6261564300404303,
+        "high": 1.1598435699595675,
+        "se": 0.11284819132673016,
+        "df": 7,
+        "sd_pooled": 0.15959144266353564,
+        "reference_mean": 8.2485,
+        "treated_mean": 7.355500000000001,
+        "n_reference": 4,
+        "n_treated": 4,
+        "sd_by_arm": {
+          "B": 0.12713640968135986,
+          "I": 0.1618589921299815,
+          "U": 0.2262741699796954
+        },
+        "bar": 0.8248500000000001,
+        "success_change": 0.008000000000000118,
+        "success_ok": true,
+        "verdict": "supported"
+      },
+      "H2 first half": {
+        "mean": 0.12854166666666522,
+        "low": -0.15211334119382008,
+        "high": 0.40919667452715053,
+        "se": 0.1186890507747433,
+        "df": 7,
+        "sd_pooled": 0.16785166531083087,
+        "reference_mean": 8.535416666666666,
+        "treated_mean": 8.406875000000001,
+        "n_reference": 4,
+        "n_treated": 4,
+        "sd_by_arm": {
+          "B": 0.2331750455169939,
+          "I": 0.08152588489190062,
+          "U": 0.11902964149973526
+        },
+        "bar": 0.4267708333333333,
+        "verdict": "no gain as large as the bar"
+      },
+      "H2 second half": {
+        "mean": -0.13687500000000163,
+        "low": -0.4806057815074971,
+        "high": 0.20685578150749384,
+        "se": 0.14536380622670275,
+        "df": 7,
+        "sd_pooled": 0.16785166531083087,
+        "reference_mean": 8.27,
+        "treated_mean": 8.406875000000001,
+        "n_reference": 2,
+        "n_treated": 4,
+        "sd_by_arm": {
+          "B": 0.2331750455169939,
+          "I": 0.08152588489190062,
+          "U": 0.11902964149973526
+        },
+        "bar": 0.4135,
+        "verdict": "no gain as large as the bar"
+      }
+    },
+    "runs": [
+      {
+        "arm": "B",
+        "seed": 40,
+        "test_M": 8.07,
+        "test_success": 0.994,
+        "area": 8.324166666666667,
+        "gates_passed": true
+      },
+      {
+        "arm": "B",
+        "seed": 41,
+        "test_M": 8.246,
+        "test_success": 0.988,
+        "area": 8.536666666666667,
+        "gates_passed": true
+      },
+      {
+        "arm": "B",
+        "seed": 42,
+        "test_M": 8.328,
+        "test_success": 0.956,
+        "area": 8.860000000000001,
+        "gates_passed": true
+      },
+      {
+        "arm": "B",
+        "seed": 43,
+        "test_M": 8.35,
+        "test_success": 0.992,
+        "area": 8.420833333333333,
+        "gates_passed": true
+      },
+      {
+        "arm": "I",
+        "seed": 40,
+        "test_M": 7.506,
+        "test_success": 0.986,
+        "area": 8.4875,
+        "gates_passed": true
+      },
+      {
+        "arm": "I",
+        "seed": 41,
+        "test_M": 7.472,
+        "test_success": 0.99,
+        "area": 8.338333333333333,
+        "gates_passed": true
+      },
+      {
+        "arm": "I",
+        "seed": 42,
+        "test_M": 7.28,
+        "test_success": 0.99,
+        "area": 8.466666666666667,
+        "gates_passed": true
+      },
+      {
+        "arm": "I",
+        "seed": 43,
+        "test_M": 7.164,
+        "test_success": 0.996,
+        "area": 8.335,
+        "gates_passed": true
+      },
+      {
+        "arm": "U",
+        "seed": 40,
+        "test_M": 7.218,
+        "test_success": 0.992,
+        "area": 8.185833333333333,
+        "gates_passed": true
+      },
+      {
+        "arm": "U",
+        "seed": 41,
+        "test_M": 7.538,
+        "test_success": 0.956,
+        "area": 8.354166666666666,
+        "gates_passed": true
+      }
+    ],
+    "failed_gates": [],
+    "readable": true,
+    "computed_utc": "2026-12-18T17:04:10.113369+00:00"
+  },
+  "secondary": {
+    "by_arm": [
+      {
+        "arm": "B",
+        "test_M (mean)": 8.2485,
+        "test_M (std)": 0.1271364096813591,
+        "test_M (count)": 4,
+        "test_success (mean)": 0.9824999999999999,
+        "test_success (std)": 0.017841898254763528,
+        "test_success (count)": 4,
+        "area (mean)": 8.535416666666666,
+        "area (std)": 0.23317504551699428,
+        "area (count)": 4,
+        "dev_M_last (mean)": 8.3325,
+        "dev_M_last (std)": 0.40200538968194555,
+        "dev_M_last (count)": 4,
+        "dev_M_change_last (mean)": -0.5074999999999998,
+        "dev_M_change_last (std)": 0.40200538968194566,
+        "dev_M_change_last (count)": 4,
+        "dev_valid_rate_last (mean)": 1.0,
+        "dev_valid_rate_last (std)": 0.0,
+        "dev_valid_rate_last (count)": 4,
+        "dev_wasted_two_left_last (mean)": 1.66875,
+        "dev_wasted_two_left_last (std)": 0.06536755056346129,
+        "dev_wasted_two_left_last (count)": 4,
+        "dev_early_eig_last (mean)": 0.7586298547997384,
+        "dev_early_eig_last (std)": 0.00947958361662149,
+        "dev_early_eig_last (count)": 4,
+        "probe_eig_last (mean)": 0.5998875167292146,
+        "probe_eig_last (std)": 0.0024288371968872774,
+        "probe_eig_last (count)": 4,
+        "kl_last_third (mean)": 0.014001023886362419,
+        "kl_last_third (std)": 0.003328547841676253,
+        "kl_last_third (count)": 4
+      },
+      {
+        "arm": "I",
+        "test_M (mean)": 7.3555,
+        "test_M (std)": 0.16185899212998206,
+        "test_M (count)": 4,
+        "test_success (mean)": 0.9904999999999999,
+        "test_success (std)": 0.004123105625617637,
+        "test_success (count)": 4,
+        "area (mean)": 8.406875,
+        "area (std)": 0.08152588489190102,
+        "area (count)": 4,
+        "dev_M_last (mean)": 7.86125,
+        "dev_M_last (std)": 0.20364900359851199,
+        "dev_M_last (count)": 4,
+        "dev_M_change_last (mean)": -0.9787499999999998,
+        "dev_M_change_last (std)": 0.2036490035985121,
+        "dev_M_change_last (count)": 4,
+        "dev_valid_rate_last (mean)": 1.0,
+        "dev_valid_rate_last (std)": 0.0,
+        "dev_valid_rate_last (count)": 4,
+        "dev_wasted_two_left_last (mean)": 1.52,
+        "dev_wasted_two_left_last (std)": 0.08669871202426634,
+        "dev_wasted_two_left_last (count)": 4,
+        "dev_early_eig_last (mean)": 0.8048314504066882,
+        "dev_early_eig_last (std)": 0.010838137275977636,
+        "dev_early_eig_last (count)": 4,
+        "probe_eig_last (mean)": 0.6257993187368251,
+        "probe_eig_last (std)": 0.004762934272288363,
+        "probe_eig_last (count)": 4,
+        "kl_last_third (mean)": 0.05405351282443007,
+        "kl_last_third (std)": 0.00799359350275951,
+        "kl_last_third (count)": 4
+      },
+      {
+        "arm": "U",
+        "test_M (mean)": 7.378,
+        "test_M (std)": 0.2262741699796954,
+        "test_M (count)": 2,
+        "test_success (mean)": 0.974,
+        "test_success (std)": 0.02545584412271573,
+        "test_success (count)": 2,
+        "area (mean)": 8.27,
+        "area (std)": 0.11902964149973526,
+        "area (count)": 2,
+        "dev_M_last (mean)": 7.904999999999999,
+        "dev_M_last (std)": 0.0848528137423861,
+        "dev_M_last (count)": 2,
+        "dev_M_change_last (mean)": -0.935,
+        "dev_M_change_last (std)": 0.08485281374238578,
+        "dev_M_change_last (count)": 2,
+        "dev_valid_rate_last (mean)": 1.0,
+        "dev_valid_rate_last (std)": 0.0,
+        "dev_valid_rate_last (count)": 2,
+        "dev_wasted_two_left_last (mean)": 1.4475,
+        "dev_wasted_two_left_last (std)": 0.16617009357883858,
+        "dev_wasted_two_left_last (count)": 2,
+        "dev_early_eig_last (mean)": 0.8059340165762432,
+        "dev_early_eig_last (std)": 0.0028703282280614947,
+        "dev_early_eig_last (count)": 2,
+        "probe_eig_last (mean)": 0.6229089321523711,
+        "probe_eig_last (std)": 0.00373009292982206,
+        "probe_eig_last (count)": 2,
+        "kl_last_third (mean)": 0.0449269561591791,
+        "kl_last_third (std)": 0.0020372219542929915,
+        "kl_last_third (count)": 2
+      }
+    ],
+    "changes_from_start": [
+      {
+        "arm": "B",
+        "measure": "greedy dev M",
+        "runs": 4,
+        "mean": -0.5074999999999998,
+        "low": -1.1471802835487224,
+        "high": 0.1321802835487227
+      },
+      {
+        "arm": "B",
+        "measure": "wasted questions with 2 left",
+        "runs": 4,
+        "mean": 0.0037499999999999756,
+        "low": -0.10026435988806666,
+        "high": 0.10776435988806661
+      },
+      {
+        "arm": "B",
+        "measure": "early question EIG",
+        "runs": 4,
+        "mean": 0.019705944614618692,
+        "low": 0.004621811686446231,
+        "high": 0.034790077542791155
+      },
+      {
+        "arm": "B",
+        "measure": "probe EIG",
+        "runs": 4,
+        "mean": 0.013317626625243245,
+        "low": 0.009452804643558453,
+        "high": 0.01718244860692804
+      },
+      {
+        "arm": "I",
+        "measure": "greedy dev M",
+        "runs": 4,
+        "mean": -0.9787499999999998,
+        "low": -1.3028010095383964,
+        "high": -0.6546989904616032
+      },
+      {
+        "arm": "I",
+        "measure": "wasted questions with 2 left",
+        "runs": 4,
+        "mean": -0.14500000000000002,
+        "low": -0.2829569978772413,
+        "high": -0.0070430021227587125
+      },
+      {
+        "arm": "I",
+        "measure": "early question EIG",
+        "runs": 4,
+        "mean": 0.06590754022156856,
+        "low": 0.04866164525652225,
+        "high": 0.08315343518661486
+      },
+      {
+        "arm": "I",
+        "measure": "probe EIG",
+        "runs": 4,
+        "mean": 0.03922942863285381,
+        "low": 0.031650537344277176,
+        "high": 0.04680831992143044
+      },
+      {
+        "arm": "U",
+        "measure": "greedy dev M",
+        "runs": 2,
+        "mean": -0.935,
+        "low": -1.6973722841704824,
+        "high": -0.17262771582951775
+      },
+      {
+        "arm": "U",
+        "measure": "wasted questions with 2 left",
+        "runs": 2,
+        "mean": -0.21750000000000003,
+        "low": -1.7104790565005257,
+        "high": 1.2754790565005256
+      },
+      {
+        "arm": "U",
+        "measure": "early question EIG",
+        "runs": 2,
+        "mean": 0.06701010639112348,
+        "low": 0.04122123044188465,
+        "high": 0.09279898234036231
+      },
+      {
+        "arm": "U",
+        "measure": "probe EIG",
+        "runs": 2,
+        "mean": 0.03633904204839983,
+        "low": 0.0028254867323657742,
+        "high": 0.06985259736443389
+      }
+    ],
+    "credit_two_left": [
+      {
+        "arm": "B",
+        "kind": "other",
+        "1-20": -0.056995814480809245,
+        "21-40": -0.056429936629046926,
+        "41-60": -0.05184017271613688
+      },
+      {
+        "arm": "B",
+        "kind": "right guess",
+        "1-20": 0.27793228679426313,
+        "21-40": 0.26410121700678685,
+        "41-60": 0.2684550304518385
+      },
+      {
+        "arm": "B",
+        "kind": "separating question",
+        "1-20": 0.19418258214180942,
+        "21-40": 0.21158043485762226,
+        "41-60": 0.19044831413847954
+      },
+      {
+        "arm": "B",
+        "kind": "wasted question",
+        "1-20": -0.051150276145733795,
+        "21-40": -0.05000000000000004,
+        "41-60": -0.05032094996067591
+      },
+      {
+        "arm": "B",
+        "kind": "wrong guess",
+        "1-20": -1.0348434340642512,
+        "21-40": -0.9001736451311461,
+        "41-60": -0.8578723000358585
+      },
+      {
+        "arm": "I",
+        "kind": "other",
+        "1-20": -0.060781890891028534,
+        "21-40": -0.05695430754779286,
+        "41-60": -0.050000000000000044
+      },
+      {
+        "arm": "I",
+        "kind": "right guess",
+        "1-20": 0.2690709691489032,
+        "21-40": 0.28907044638602675,
+        "41-60": 0.24139161160702285
+      },
+      {
+        "arm": "I",
+        "kind": "separating question",
+        "1-20": 0.3953711605437755,
+        "21-40": 0.3898515830108249,
+        "41-60": 0.35476028230847956
+      },
+      {
+        "arm": "I",
+        "kind": "wasted question",
+        "1-20": -0.050893745029959,
+        "21-40": -0.05000000000000004,
+        "41-60": -0.050000000000000044
+      },
+      {
+        "arm": "I",
+        "kind": "wrong guess",
+        "1-20": -1.0649789361827442,
+        "21-40": -0.8143598024109595,
+        "41-60": -0.9029498832693073
+      },
+      {
+        "arm": "U",
+        "kind": "other",
+        "1-20": -0.06098424432196707,
+        "21-40": -0.05000000000000004,
+        "41-60": -0.05472352602108042
+      },
+      {
+        "arm": "U",
+        "kind": "right guess",
+        "1-20": 0.26441977249361265,
+        "21-40": 0.2909754812462743,
+        "41-60": 0.20846539417105203
+      },
+      {
+        "arm": "U",
+        "kind": "separating question",
+        "1-20": 0.43773812260834977,
+        "21-40": 0.4635693267412089,
+        "41-60": 0.38926709226901923
+      },
+      {
+        "arm": "U",
+        "kind": "wasted question",
+        "1-20": -0.05044639475364424,
+        "21-40": -0.050000000000000044,
+        "41-60": -0.050000000000000044
+      },
+      {
+        "arm": "U",
+        "kind": "wrong guess",
+        "1-20": -1.0215508660087773,
+        "21-40": -0.848647200044118,
+        "41-60": -1.090371229708655
+      }
+    ],
+    "e13_comparison_descriptive": [
+      {
+        "arm": "B",
+        "measure": "dev_M_last",
+        "per-game mean (E13)": 8.281666666666666,
+        "M4 mean (E15)": 8.3325,
+        "per-game minus M4": -0.050833333333333286,
+        "low": -0.7232171296182565,
+        "high": 0.6215504629515899
+      },
+      {
+        "arm": "B",
+        "measure": "area",
+        "per-game mean (E13)": 8.47861111111111,
+        "M4 mean (E15)": 8.535416666666666,
+        "per-game minus M4": -0.056805555555556,
+        "low": -0.41823500758926135,
+        "high": 0.30462389647814936
+      },
+      {
+        "arm": "I",
+        "measure": "dev_M_last",
+        "per-game mean (E13)": 8.346666666666666,
+        "M4 mean (E15)": 7.86125,
+        "per-game minus M4": 0.4854166666666657,
+        "low": -0.16166469505214176,
+        "high": 1.132498028385473
+      },
+      {
+        "arm": "I",
+        "measure": "area",
+        "per-game mean (E13)": 8.512777777777778,
+        "M4 mean (E15)": 8.406875000000001,
+        "per-game minus M4": 0.10590277777777679,
+        "low": -0.12834746138513767,
+        "high": 0.3401530169406912
+      }
+    ]
+  },
+  "queue_predictions": [
+    {
+      "name": "h1_no_gain",
+      "observed": 0.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": false
+    },
+    {
+      "name": "h2_first_half_no_gain",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "h2_second_half_no_gain",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "arm_b_runs_learning",
+      "observed": 2.0,
+      "op": ">=",
+      "threshold": 3.0,
+      "passed": false
+    },
+    {
+      "name": "sd_test_M",
+      "observed": 0.15959144266353564,
+      "op": "<=",
+      "threshold": 0.5,
+      "passed": true
+    }
+  ],
+  "decides": {}
+}

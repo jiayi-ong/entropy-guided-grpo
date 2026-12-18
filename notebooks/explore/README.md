@@ -14,7 +14,9 @@ training seeds per cell, in a queue of 12 runs that resumes across sessions. E13
 partway check and was closed on 2026-12-17.
 
 E15 is not a pilot. It is the project's main run: it tests H1 and H2 with M4 credit in arms B,
-I and U, in a queue that resumes across sessions as E13's does (section 6).
+I and U, in a queue that resumes across sessions as E13's does (section 6). It finished on
+2026-12-18: H1 supported, H2 not, at its setting (its record is in the central history,
+`results/explore/README.md`).
 
 This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
@@ -426,6 +428,12 @@ for 60 updates at c = 0.05, learning rate 2e-5 and λ = 1. Each hypothesis gets 
 - **The intervals** are 95% t intervals whose spread is pooled over all runs. They are not
   paired by seed: in E13, runs with the same seed parted from their second update.
 - **Not tested:** the control (arm S is not run), and M4 against per-game credit.
+- **Outcome (2026-12-18;** record `E15-f8c706a-d29714d5-main`**).** H1 is supported, just at its
+  bar: arm I's test M is 0.89 moves below arm B's (95% interval 0.63 to 1.16; bar 0.82), with
+  0.8 points more wins. Neither half of H2 reaches its bar: arm B minus arm I in the area is
+  +0.13 (−0.15 to +0.41; bar 0.43), and arm U minus arm I is −0.14 (−0.48 to +0.21; bar 0.41).
+  The record explains what it cannot rule out: with no arm S, and with arms I and U moving
+  further from the start than arm B, the gain is not yet traced to information as such.
 
 ## 7. Where the design departs from the abstract
 
@@ -476,7 +484,7 @@ needed it.
 | `E11_signal_screen_gpu` | GPU (Colab) | ~80 min; the second run ~3 h; the third run ~1 h; the fourth run ~1 h | E10 (the first run read nothing from it; the second takes its methods and predictions from E10's second run; the third reads nothing from it; the fourth reads the state values of E10's sixth run) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0; second run: per-move credit against the bar; third run: one more draw for E10 (T = 1.0, 96 games, per-game gradients only); fourth run: M4, state-value credit (`sv_own`, `sv_task`), against the bar read in two halves (T = 1.0, 48 games) |
 | `E12_arm_b_learning_probe` | GPU (Colab) | ~1 h 45 min to 2 h 5 min per setting (all four runs); four settings, one per fresh runtime | E10's fourth run (it names c = 0.05); E3's artifacts and E4's update settings | no key: a diagnostic probe; arm B trained for 60 updates at c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}, with greedy dev M, sampled endgame waste, probe EIG and KL measured at updates 0, 20, 40 and 60 |
 | `E13_per_move_credit_in_training` | GPU (Colab) | ~1 h 50 min per run (stage 1's six runs: 110 to 112 min each on a T4); a queue of 12 runs, about 22 T4-hours over several sessions (6 runs, 11 h 10 min in one session, when its partway check stopped it) | E12 (its third run: c = 0.05 at 2e-5, and the reference run its first run must reproduce); E3's artifacts and E4's update settings; E11's fourth run (M4) | no key: a diagnostic; arms B and I × per-game credit and M4, 3 training seeds each, 60 updates at c = 0.05 and 2e-5; verdicts on learning (moves saved) and separation (early question EIG) from t intervals over seeds; its outcome goes to a team decision on the trainer's credit rule |
-| `E15_main_run_h1_h2` | GPU (Colab, T4 only) | ~1 h 45 min per run; the start and 10 runs, about 18 T4-hours (one Colab Pro+ session, or several) | E13 (its setting, its seed spread, and the start its first item must reproduce); E3's artifacts and E4's update settings; the M4 decision (`docs/decision-2026-12-17-step-level-credit.md`) | no key: the main run; verdicts on H1 and H2 from arms B, I and U with M4 credit, 4, 4 and 2 seeds, 60 updates at c = 0.05 and 2e-5, by the rule in `docs/decision-2026-12-17-main-run.md` |
+| `E15_main_run_h1_h2` | GPU (Colab, T4 only) | ~1 h 45 min per run; the start and 10 runs, about 18 T4-hours (one Colab Pro+ session, or several). Measured: 109 to 114 min per run, 18 h 44 min for the whole queue in one session | E13 (its setting, its seed spread, and the start its first item must reproduce); E3's artifacts and E4's update settings; the M4 decision (`docs/decision-2026-12-17-step-level-credit.md`) | no key: the main run; verdicts on H1 and H2 from arms B, I and U with M4 credit, 4, 4 and 2 seeds, 60 updates at c = 0.05 and 2e-5, by the rule in `docs/decision-2026-12-17-main-run.md` |
 
 **Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
 plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
@@ -494,7 +502,8 @@ screen goes E10's fifth run, its sixth run (rare states pooled), then E11's four
 reads the sixth run's `state_value_sums.csv`. E13 runs after E12's four runs and E11's fourth
 run: Run all in a fresh session, and again in a new session after any end, until it reports its
 queue finished or stopped at its partway check. E13 stopped there and was closed. E15 runs after
-it, in the same way, from the link in the central history. They change no setting;
+it, in the same way, from the link in the central history; it finished in one session on
+2026-12-18. They change no setting;
 each record names the next step and the notebook that owns it. One later read is optional: E7's coverage section uses E4's
 sibling samples (`e4_siblings`) once they are registered. A notebook that needs an
 undecided value stops in its "required values" cell and names the notebook to run first

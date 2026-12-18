@@ -1,0 +1,177 @@
+Queue f8c706a-d29714d5-main: the 11 zips match the sha256 in progress.json, and every item passed its gates.
+
+1. The pre-registered numbers, recomputed from the per-game rows
+  the start: dev M 8.840 (191 of 200 won), test M 8.976 (470 of 500 won)
+ item arm  seed  test_M  test_success   area  dev_M_20  dev_M_40  dev_M_60
+B-s40   B    40   8.070         0.994 8.3242     8.435     8.140     7.955
+I-s40   I    40   7.506         0.986 8.4875     9.140     8.030     7.745
+U-s40   U    40   7.218         0.992 8.1858     8.695     7.520     7.845
+B-s41   B    41   8.246         0.988 8.5367     8.375     8.605     8.420
+I-s41   I    41   7.472         0.990 8.3383     8.670     7.855     8.140
+U-s41   U    41   7.538         0.956 8.3542     8.590     8.070     7.965
+B-s42   B    42   8.328         0.956 8.8600     9.090     8.640     8.860
+I-s42   I    42   7.280         0.990 8.4667     8.760     8.280     7.880
+B-s43   B    43   8.350         0.992 8.4208     8.430     8.365     8.095
+I-s43   I    43   7.164         0.996 8.3350     8.315     8.430     7.680
+  H1: D = +0.893 (+0.626 to +1.160), bar 0.825, verdict: supported (equal to final.json)
+  H2 first half: D = +0.129 (-0.152 to +0.409), bar 0.427, verdict: no gain as large as the bar (equal to final.json)
+  H2 second half: D = -0.137 (-0.481 to +0.207), bar 0.413, verdict: no gain as large as the bar (equal to final.json)
+  H1 from test_games.csv alone: +0.893 (+0.626 to +1.160), win share I minus B +0.008, supported (162,329 bytes)
+  the health stop: every rule passes for B-s40, I-s40 and U-s40 (equal to health.json)
+  queue predictions: arm B runs whose greedy dev M fell by at least 0.5 by update 60: 2 of 4 (predicted at least 3); pooled seed spread of test M 0.160 (predicted at most 0.5)
+    B-s40: test success 0.994, KL over the last third 0.0117; failed predictions: none
+    I-s40: test success 0.986, KL over the last third 0.0443; failed predictions: ['kl_last_third']
+    U-s40: test success 0.992, KL over the last third 0.0435; failed predictions: ['kl_last_third']
+    B-s41: test success 0.988, KL over the last third 0.0142; failed predictions: none
+    I-s41: test success 0.990, KL over the last third 0.0508; failed predictions: ['kl_last_third']
+    U-s41: test success 0.956, KL over the last third 0.0464; failed predictions: ['kl_last_third']
+    B-s42: test success 0.956, KL over the last third 0.0186; failed predictions: none
+    I-s42: test success 0.990, KL over the last third 0.0616; failed predictions: ['kl_last_third']
+    B-s43: test success 0.992, KL over the last third 0.0115; failed predictions: none
+    I-s43: test success 0.996, KL over the last third 0.0595; failed predictions: ['kl_last_third']
+
+2. H1 under other interval methods (not pre-registered; the verdict stays the card's)
+  Welch (unequal spreads, 5.7 degrees of freedom): +0.893 (+0.638 to +1.148)
+  arms B and I pooled alone (6 degrees of freedom): +0.893 (+0.641 to +1.145)
+  Bonferroni for 3 hypotheses (0.9833 each): +0.893 (+0.540 to +1.246)
+  over seed pairs (B minus I at seeds [40, 41, 42, 43]: [0.564, 0.774, 1.048, 1.186]; 3 degrees of freedom): +0.893 (+0.450 to +1.336); the design does not pair runs (E13)
+  exact permutation test over run labels (arms B and I): 2 of 70 splits are as extreme, two-sided p = 0.029; every arm I run is below every arm B run: True
+  the gain as a share of arm B's M: 10.8% (interval 7.6% to 14.1%); the bar is 10%; (D - bar) / se = 0.60
+    without B-s40: D +0.952 (+0.671 to +1.234), bar 0.831: supported
+    without I-s40: D +0.943 (+0.650 to +1.237), bar 0.825: supported
+    without U-s40: D +0.893 (+0.641 to +1.145), bar 0.825: supported
+    without B-s41: D +0.894 (+0.572 to +1.216), bar 0.825: supported
+    without I-s41: D +0.932 (+0.626 to +1.237), bar 0.825: supported
+    without U-s41: D +0.893 (+0.641 to +1.145), bar 0.825: supported
+    without B-s42: D +0.867 (+0.552 to +1.181), bar 0.822: supported
+    without I-s42: D +0.868 (+0.553 to +1.183), bar 0.825: supported
+    without B-s43: D +0.859 (+0.550 to +1.169), bar 0.821: supported
+    without I-s43: D +0.829 (+0.555 to +1.104), bar 0.825: supported
+
+3. Each run's change in test M from the start, split by whether the game's outcome flipped
+  the start: 30 losses, won games 8.209 moves, 7.564 questions per game, wasted questions with 2 left 1.774, early question EIG 0.7287, openers {'Q0': 500}, causes of losses {'early_guess': 30}
+ item arm  losses  lost_then_won  won_then_lost  change  from_flipped  from_others  won_both_change  questions  wasted_two_left  early_eig                openers                         loss_causes
+B-s40   B       3             27              0  -0.906        -0.468       -0.438           -0.466      7.064            1.558      0.770            {'Q0': 500}                  {'early_guess': 3}
+I-s40   I       7             26              3  -1.470        -0.456       -1.014           -1.086      6.492            1.444      0.817            {'Q0': 500}                  {'early_guess': 7}
+U-s40   U       4             27              1  -1.758        -0.554       -1.204           -1.284      6.190            1.290      0.815            {'Q0': 500}                  {'early_guess': 4}
+B-s41   B       6             26              2  -0.730        -0.456       -0.274           -0.293      7.234            1.638      0.758 {'Q0': 379, 'Q7': 121}                  {'early_guess': 6}
+I-s41   I       5             26              1  -1.504        -0.654       -0.850           -0.906      6.398            1.354      0.820            {'Q7': 500}                  {'early_guess': 5}
+U-s41   U      22             24             16  -1.438        -0.292       -1.146           -1.262      5.948            1.092      0.823            {'Q7': 500}                 {'early_guess': 22}
+B-s42   B      22             22             14  -0.648        -0.234       -0.414           -0.454      7.102            1.544      0.777  {'Q7': 479, 'Q0': 21}                 {'early_guess': 22}
+I-s42   I       5             27              2  -1.696        -0.654       -1.042           -1.113      6.156            1.230      0.825            {'Q7': 500}                  {'early_guess': 5}
+B-s43   B       4             27              1  -0.626        -0.436       -0.190           -0.203      7.342            1.612      0.760   {'Q0': 495, 'Q7': 5}                  {'early_guess': 4}
+I-s43   I       2             29              1  -1.812        -0.710       -1.102           -1.175      6.162            1.154      0.831            {'Q7': 500} {'early_guess': 1, 'move_limit': 1}
+  arm means:
+     change  from_flipped  from_others  won_both_change  questions  wasted_two_left  early_eig  losses
+arm                                                                                                   
+B    -0.728        -0.398       -0.329           -0.354      7.186            1.588      0.766    8.75
+I    -1.620        -0.618       -1.002           -1.070      6.302            1.296      0.823    4.75
+U    -1.598        -0.423       -1.175           -1.273      6.069            1.191      0.819   13.00
+  contrasts (reference minus arm I; a positive value means arm I has less):
+    change: B - I +0.893 (+0.626 to +1.160); U - I +0.023 (-0.304 to +0.349)
+    from_flipped: B - I +0.220 (+0.012 to +0.428); U - I +0.196 (-0.059 to +0.450)
+    from_others: B - I +0.673 (+0.497 to +0.849); U - I -0.173 (-0.389 to +0.043)
+    won_both_change: B - I +0.716 (+0.527 to +0.905); U - I -0.203 (-0.434 to +0.029)
+    questions: B - I +0.883 (+0.627 to +1.140); U - I -0.233 (-0.547 to +0.081)
+    wasted_two_left: B - I +0.292 (+0.119 to +0.466); U - I -0.105 (-0.317 to +0.108)
+    early_eig: B - I -0.057 (-0.069 to -0.045); U - I -0.005 (-0.020 to +0.011)
+    losses: B - I +4.000 (-8.851 to +16.851); U - I +8.250 (-7.489 to +23.989)
+
+4. Greedy dev M by point, and how the curve area reads it
+  update 20: arm means {'B': 8.582, 'I': 8.721, 'U': 8.643}; B - I -0.139 (-0.666 to +0.388); U - I -0.079 (-0.724 to +0.567)
+  update 40: arm means {'B': 8.438, 'I': 8.149, 'U': 7.795}; B - I +0.289 (-0.163 to +0.740); U - I -0.354 (-0.907 to +0.199)
+  update 60: arm means {'B': 8.332, 'I': 7.861, 'U': 7.905}; B - I +0.471 (-0.025 to +0.967); U - I +0.044 (-0.564 to +0.651)
+  the area gives updates 0 and 60 half the weight of 20 and 40 (Eq. E15.1); update 0 is the same for every run
+  dev M and test M at update 60, over the 10 runs: correlation 0.74; arm B minus arm I is +0.471 (-0.025 to +0.967) on dev and +0.893 (+0.626 to +1.160) on test
+
+5. Arm U against arm I
+  test M, U - I: +0.022 (-0.304 to +0.349); win share U - I: -0.0165
+  the bonus summed over each training game (all 60 updates), by the game's end:
+    I-s40: 1920 games; won: mean bonus 0.875 (min 0.555, max 1.000); won with one candidate left at the guess: 1858 of 1883; lost: 37 games, mean bonus 0.673
+    U-s40: 1920 games; won: mean bonus 0.997 (min 0.750, max 1.000); won with one candidate left at the guess: 1860 of 1886; lost: 34 games, mean bonus 0.756
+    I-s41: 1920 games; won: mean bonus 0.874 (min 0.578, max 0.988); won with one candidate left at the guess: 1856 of 1882; lost: 38 games, mean bonus 0.653
+    U-s41: 1920 games; won: mean bonus 0.995 (min 0.750, max 1.000); won with one candidate left at the guess: 1850 of 1890; lost: 30 games, mean bonus 0.762
+    I-s42: 1920 games; won: mean bonus 0.876 (min 0.600, max 0.988); won with one candidate left at the guess: 1853 of 1883; lost: 37 games, mean bonus 0.643
+    I-s43: 1920 games; won: mean bonus 0.874 (min 0.542, max 0.988); won with one candidate left at the guess: 1844 of 1876; lost: 44 games, mean bonus 0.668
+  mean credit by kind of move with 2 candidates left, by window (from each run's summary):
+                          1-20  21-40  41-60
+arm kind                                    
+B   other               -0.057 -0.056 -0.052
+    right guess          0.278  0.264  0.268
+    separating question  0.194  0.212  0.190
+    wasted question     -0.051 -0.050 -0.050
+    wrong guess         -1.035 -0.900 -0.858
+I   other               -0.061 -0.057 -0.050
+    right guess          0.269  0.289  0.241
+    separating question  0.395  0.390  0.355
+    wasted question     -0.051 -0.050 -0.050
+    wrong guess         -1.065 -0.814 -0.903
+U   other               -0.061 -0.050 -0.055
+    right guess          0.264  0.291  0.208
+    separating question  0.438  0.464  0.389
+    wasted question     -0.050 -0.050 -0.050
+    wrong guess         -1.022 -0.849 -1.090
+
+6. KL to the start, entropy and the mean size of the token advantages, by window
+            kl                 entropy                 abs_advantage                
+window    1-20   21-40   41-60    1-20   21-40   41-60          1-20   21-40   41-60
+item                                                                                
+B-s40   0.0052  0.0118  0.0117  0.5723  0.5485  0.5369        0.0698  0.0799  0.0618
+B-s41   0.0038  0.0132  0.0142  0.5635  0.5374  0.5431        0.0811  0.0622  0.0602
+B-s42   0.0080  0.0109  0.0186  0.5674  0.5457  0.5465        0.0842  0.0747  0.0641
+B-s43   0.0074  0.0087  0.0115  0.5664  0.5482  0.5386        0.0722  0.0632  0.0756
+I-s40   0.0130  0.0481  0.0443  0.5502  0.5108  0.5064        0.1492  0.1519  0.1441
+I-s41   0.0097  0.0344  0.0508  0.5549  0.5167  0.4942        0.1504  0.1515  0.1484
+I-s42   0.0099  0.0400  0.0616  0.5509  0.5060  0.4900        0.1510  0.1499  0.1503
+I-s43   0.0184  0.0304  0.0595  0.5383  0.5141  0.4917        0.1513  0.1432  0.1493
+U-s40   0.0174  0.0357  0.0435  0.5465  0.5091  0.5044        0.1656  0.1623  0.1590
+U-s41   0.0119  0.0321  0.0464  0.5533  0.5188  0.4989        0.1616  0.1595  0.1641
+  arm means:
+                kl  entropy  abs_advantage
+arm window                                
+B   1-20    0.0061   0.5674         0.0768
+    21-40   0.0111   0.5450         0.0700
+    41-60   0.0140   0.5413         0.0654
+I   1-20    0.0127   0.5486         0.1505
+    21-40   0.0382   0.5119         0.1491
+    41-60   0.0541   0.4956         0.1480
+U   1-20    0.0146   0.5499         0.1636
+    21-40   0.0339   0.5140         0.1609
+    41-60   0.0449   0.5017         0.1615
+  for comparison, per-game credit (description only: other seeds, sessions and code):
+    E13 B_game-s0: 1-20 KL 0.0067, |A| 0.184; 21-40 KL 0.0051, |A| 0.153; 41-60 KL 0.0135, |A| 0.147
+    E13 B_game-s1: 1-20 KL 0.0050, |A| 0.166; 21-40 KL 0.0112, |A| 0.174; 41-60 KL 0.0074, |A| 0.124
+    E13 B_game-s2: 1-20 KL 0.0051, |A| 0.197; 21-40 KL 0.0110, |A| 0.172; 41-60 KL 0.0146, |A| 0.158
+    E13 I_game-s0: 1-20 KL 0.0044, |A| 0.244; 21-40 KL 0.0135, |A| 0.166; 41-60 KL 0.0143, |A| 0.196
+    E13 I_game-s1: 1-20 KL 0.0097, |A| 0.204; 21-40 KL 0.0191, |A| 0.192; 41-60 KL 0.0151, |A| 0.181
+    E13 I_game-s2: 1-20 KL 0.0040, |A| 0.246; 21-40 KL 0.0190, |A| 0.173; 41-60 KL 0.0161, |A| 0.195
+    E12 c0.01_lr2e-5 (arm B): 1-20 KL 0.0073; 21-40 KL 0.0082; 41-60 KL 0.0049
+    E12 c0.01_lr1e-4 (arm B): 1-20 KL 0.0223; 21-40 KL 0.0096; 41-60 KL 0.0120
+    E12 c0.05_lr2e-5 (arm B): 1-20 KL 0.0025; 21-40 KL 0.0041; 41-60 KL 0.0071
+    E12 c0.05_lr1e-4 (arm B): 1-20 KL 0.0147; 21-40 KL 0.0235; 41-60 KL 0.0205
+
+7. The seed spread, pooled over the three arms (7 degrees of freedom)
+  test_M: 0.160
+  dev_M_60: 0.297
+  area: 0.168
+  E13 measured 0.36 for dev M at update 60 (per-game credit, 4 degrees of freedom), and E15 was sized on it: H1's planned interval was about +/-0.60 moves
+  H1's interval came out at +/-0.267 moves
+  the part of one run's M that comes from the choice of games alone (an estimate: the sd of
+  per-game differences between two runs of the same arm, divided by sqrt(2) and sqrt(games)):
+    test: 0.098 moves (mean sd of per-game differences 3.10, 13 pairs)
+    dev at update 60: 0.139 moves (mean sd of per-game differences 2.78, 13 pairs)
+
+8. Time and memory (runs in queue order; peak reserved is the session's largest so far)
+  B-s40: 60 updates, 95.5 s each on average (79.6 to 112.1); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 114 minutes
+  I-s40: 60 updates, 92.4 s each on average (75.3 to 103.2); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 110 minutes
+  U-s40: 60 updates, 94.6 s each on average (78.6 to 103.4); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 112 minutes
+  B-s41: 60 updates, 94.7 s each on average (82.2 to 105.3); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 113 minutes
+  I-s41: 60 updates, 93.4 s each on average (75.6 to 122.4); peak GPU memory 7.92 GiB allocated, 13.85 GiB reserved; the run took 111 minutes
+  U-s41: 60 updates, 91.9 s each on average (76.6 to 101.4); peak GPU memory 7.92 GiB allocated, 14.42 GiB reserved; the run took 109 minutes
+  B-s42: 60 updates, 94.3 s each on average (74.7 to 103.9); peak GPU memory 7.92 GiB allocated, 14.42 GiB reserved; the run took 112 minutes
+  I-s42: 60 updates, 94.3 s each on average (79.1 to 136.5); peak GPU memory 7.97 GiB allocated, 14.42 GiB reserved; the run took 112 minutes
+  B-s43: 60 updates, 93.7 s each on average (78.5 to 101.5); peak GPU memory 7.97 GiB allocated, 14.42 GiB reserved; the run took 112 minutes
+  I-s43: 60 updates, 93.1 s each on average (76.0 to 102.3); peak GPU memory 7.97 GiB allocated, 14.42 GiB reserved; the run took 110 minutes
+  the queue: from 2026-12-17T22:20:01.054479+00:00 to 2026-12-18T17:04:05.258843+00:00, in session(s) ['20261217T221856Z-f8c706a-main']
+
+The verdicts are read by the card's rule: [('H1', 'supported'), ('H2 first half', 'no gain as large as the bar'), ('H2 second half', 'no gain as large as the bar')]; 'no gain as large as the bar' rules out gains as large as the bar.

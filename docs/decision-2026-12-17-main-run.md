@@ -257,3 +257,34 @@ disconnect loses at most the run in progress.
   - `docs/decision-2026-12-17-step-level-credit.md`;
   - `docs/findings-2026-12-16-step-level-credit.md`;
   - E14's design (branch `feat/hyperparameter-tuning`, `notebooks/explore/README.md` there).
+
+## Note added after the run (2026-12-18)
+E15 ran as decided here: the start and all 10 runs, in one T4 session (22:20 UTC on 2026-12-17 to
+17:04 UTC on 2026-12-18). Every gate passed in every run, the health stop passed after B40, I40
+and U40, and every cell's source was the same as at the link commit `3682f35`. The record is
+`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`. The text above is
+unchanged.
+
+**The verdicts, by the rule above:**
+
+| Hypothesis | D (95% interval) | Bar | Verdict |
+|---|---|---|---|
+| H1 | M_B − M_I = 8.25 − 7.36 = 0.89 (0.63 to 1.16); arm I wins 0.8 points more | 0.82 | *supported* |
+| H2, first half | A_B − A_I = 8.54 − 8.41 = 0.13 (−0.15 to +0.41) | 0.43 | *no gain as large as the bar* |
+| H2, second half | A_U − A_I = 8.27 − 8.41 = −0.14 (−0.48 to +0.21) | 0.41 | *no gain as large as the bar* |
+
+**How the design held up:**
+- **Precision.** The seed spread of test M came out at 0.16 moves, not the 0.36 that sized the
+  run, so H1's interval was ±0.27 instead of ±0.60. The curve area spread more than planned (0.17
+  against 0.12), so H2's intervals were ±0.28 and ±0.34 instead of ±0.20 and ±0.25; both still
+  lie below their bars.
+- **H1 just clears its bar.** The gain is 10.8% of arm B's M, with an interval of 7.6% to 14.1%.
+  The interval excludes 0 under every method the record tried, but not gains below 10%. As this
+  record says, at a true gain exactly at the bar *supported* has a 50% chance.
+- **What the design could not rule out, as measured:** arms I and U moved three to four times
+  further from the start than arm B (KL over the last third 0.054 and 0.045, against 0.014), the
+  push this record names under "The bonus is not centred under `sv_task`". There is no arm S.
+  Arm U matched arm I on every measure. The record weighs these readings.
+- **The predictions.** H1's prediction (*no*) failed. Both of H2's held. 2 of the 4 arm B runs
+  learned on the dev games (3 were predicted). The KL bound of 0.02 failed in all six runs of arms
+  I and U.

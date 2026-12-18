@@ -167,3 +167,21 @@ spread shows that 10 runs can answer it (`docs/decision-2026-12-17-main-run.md`)
   - `docs/findings-2026-12-16-step-level-credit.md` (the case for M4);
   - E10's fifth and sixth runs and E11's fourth run (M4 at the advantage level and in real
     gradients at learning rate 0).
+
+## Note added after E15 (2026-12-18)
+E15, the main run, trained every arm with M4 (`sv_task`), the first training with M4 (record:
+`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). The text above is
+unchanged.
+- **M4 trains stably at this setting.** In all ten runs (arms B, I and U, 60 updates at c = 0.05
+  and 2e-5), every gate passed, M4's own gates included: every value rested on at least 30 moves,
+  and every game's credits added up to its return minus V at its start.
+- **With M4, the bonus separated the arms.** Arm I's test M ended 0.89 moves below arm B's (0.63
+  to 1.16), and H1 is *supported* by the main-run rule, just at its bar. Under per-game credit,
+  E13 found no difference between the arms (+0.07 moves).
+- **M4 against per-game credit is still untested.** As a description only (other seeds, sessions
+  and code), greedy dev M at update 60, per-game (E13) minus M4 (E15), is −0.05 for arm B (−0.72
+  to +0.62) and +0.49 for arm I (−0.16 to +1.13). This suggests that M4 helps arm I, by letting
+  its bonus act per move, more than it helps arm B. It does not show it.
+- **Under `sv_task` the bonus is not centred,** and arms I and U moved three to four times
+  further from the start than arm B (KL). The record weighs whether part of the gain comes from
+  that push.

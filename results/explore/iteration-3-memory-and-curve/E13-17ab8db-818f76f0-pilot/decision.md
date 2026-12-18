@@ -218,3 +218,16 @@ What this means for comparisons of single runs (an interpretation):
 - **What E15 reads from this run:** section 5 of E15 compares its M4 runs with this run's six
   per-game runs, from their `summary.json` files in this folder, as a description only.
 - **The text above is unchanged.**
+
+## Note added after E15 (2026-12-18)
+- **E15 measured the seed spread again, with M4 credit** (record
+  `E15-f8c706a-d29714d5-main`, pooled over arms B, I and U, 7 degrees of freedom). Greedy dev M at
+  update 60 spreads 0.30 moves, close to the 0.36 measured here. Test M over the 500 test games
+  spreads 0.16 moves, less than half as much. Part of the difference is the number of games: the
+  choice of games alone moves one run's M by about 0.14 moves on the 200 dev games and about 0.10
+  on the 500 test games. So the spread measured here, on the dev games, overstated the spread of
+  M on the test games, and E15's H1 interval came out at ±0.27 moves instead of the planned ±0.60.
+- **E15 compared its M4 runs with this run's per-game runs,** as a description only: greedy dev M
+  at update 60, per-game minus M4, is −0.05 for arm B (−0.72 to +0.62) and +0.49 for arm I (−0.16
+  to +1.13).
+- **The text above is unchanged.**

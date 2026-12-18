@@ -391,3 +391,17 @@ None of this was pre-registered for this decision; the numbers come from E13's p
   two single runs then varies with an sd of about 0.51. "The four runs together" compares single
   runs, so the effect of c there (about −0.56) is about one such sd. The control at c = 0.01
   still has one run, so the effect of c has no interval over runs.
+
+## Note added after E15 (2026-12-18)
+E15, the main run, trained arm B at c = 0.05 and 2e-5 four more times (seeds 40 to 43), with M4
+credit instead of per-game credit (record:
+`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). This decision stays
+open; marking it decided is left to the final round of documents. The text above is unchanged.
+- **On the dev games, 2 of the 4 runs learn by Eq. E12.3's bar of 0.5:** greedy dev M changed by
+  −0.885, −0.42, +0.02 and −0.745 at update 60, a mean of −0.51 (95% t interval over runs −1.15
+  to +0.13).
+- **On the 500 test games, every run improved on the start's 8.98:** to 8.07, 8.25, 8.33 and
+  8.35, mostly by turning 22 to 27 of the start's 30 losses into wins.
+- Credit differs from E12's and E13's runs, so these are not more draws of the same setting. Taken
+  with them, c = 0.05 at 2e-5 lowers M on average in every form trained so far, by amounts that
+  vary from run to run.
