@@ -10,9 +10,9 @@ machine with one worker per GPU.
 ## Colab or Kaggle setup
 
 1. Place this repository in the runtime, with pyproject.toml at the project root.
-2. Use a Python 3.12 kernel and a clean runtime. If your hosted image uses another
-   Python version, select a compatible runtime/kernel rather than installing
-   incompatible wheels into it. The package intentionally targets 3.12.
+2. Use a Python 3.12 or 3.13 kernel and a clean runtime. If your hosted image uses
+   another Python version, select a compatible runtime/kernel rather than installing
+   incompatible wheels into it. uv.lock is resolved for 3.12 and 3.13 only.
 3. Run the bootstrap cell below before importing Torch. It uses uv.lock as the
    source of truth and installs into the actual current kernel, not an unused
    .venv. Choose cpu when no NVIDIA GPU is available.
@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-assert sys.version_info[:2] == (3, 12), "Select a Python 3.12 kernel."
+assert sys.version_info[:2] in [(3, 12), (3, 13)], "Select a Python 3.12 or 3.13 kernel."
 PROJECT = Path("/path/to/entropy-guided-grpo").resolve()
 os.chdir(PROJECT)
 EXTRA = "cuda"  # Use "cpu" for a CPU runtime.

@@ -1,0 +1,79 @@
+{
+  "notebook": "E5",
+  "observed": {
+    "probe_eig_change_I_minus_B": 0.03634587453886329,
+    "abs_probe_eig_change_S_minus_B_over_I_minus_B": 0.06243119781882041,
+    "invalid_repeat_rate_change_max": 0.0,
+    "informative_fraction_B": 0.22115384615384615,
+    "informative_fraction_I": 1.0,
+    "exploit_flags": 1,
+    "matrix_fits_budget": 1,
+    "matrix_t4_hours": 32.01229109811643,
+    "measured_seconds_per_update": 58.479491690846174,
+    "arm_I_gpu_minutes": 12.867409750116659,
+    "probe_eig_change_I": 0.031126769401238596
+  },
+  "predictions": [
+    {
+      "name": "probe_eig_change_I_minus_B",
+      "observed": 0.0363458745,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "abs_probe_eig_change_S_minus_B_over_I_minus_B",
+      "observed": 0.0624311978,
+      "op": "<",
+      "threshold": 0.5,
+      "passed": true
+    },
+    {
+      "name": "invalid_repeat_rate_change_max",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "informative_fraction_B",
+      "observed": 0.2211538462,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "informative_fraction_I",
+      "observed": 1.0,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "exploit_flags",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "matrix_fits_budget",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "decides": {
+    "reward.move_cost": 0.01,
+    "reward.information_weight": 0.2,
+    "reward.information_discount": 0.95,
+    "eval.dev_games": 200,
+    "eval.decoding": "greedy",
+    "exploits": [
+      "I"
+    ]
+  }
+}

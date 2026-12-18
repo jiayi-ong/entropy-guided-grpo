@@ -66,7 +66,7 @@ uv run --locked --extra cpu pytest
 uv run --locked --extra cpu python -m rl_pipeline.train --output-dir runs/smoke
 ```
 
-Use Python 3.12. Direct dependencies and the complete resolution are pinned in
+Use Python 3.12 or 3.13 (Colab runs 3.13). Direct dependencies and the complete resolution are pinned in
 pyproject.toml and uv.lock. The CPU extra uses the ordinary macOS Torch wheel on
 Apple Silicon. CUDA training is intended for Linux hosts such as Colab/Kaggle;
 local development does not require CUDA or MPS.

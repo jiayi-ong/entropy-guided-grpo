@@ -113,8 +113,18 @@ def default_trainer_options(output_dir: str) -> dict[str, Any]:
 def validate_options(options: dict[str, Any]) -> None:
     """Reject unsupported combinations rather than quietly changing the experiment."""
     group_size = options["num_generations"]
-    if group_size < 2 or options["per_device_train_batch_size"] % group_size:
-        raise ValueError("Per-worker microbatches must be a multiple of group size, at least two.")
+    # TRL 0.29 plays one generation batch per update (microbatch x steps_per_generation
+    # rows per worker), computes advantages over its whole groups, then shuffles the rows
+    # and splits them into microbatches. So a microbatch need not hold whole groups, and
+    # under dr_grpo the update does not depend on its size
+    # (test_dr_grpo_update_does_not_depend_on_the_microbatch). The generation batch must:
+    # the trainer plays and labels whole groups, and arm S shuffles within them.
+    steps = options.get("steps_per_generation") or options["gradient_accumulation_steps"]
+    if group_size < 2 or options["per_device_train_batch_size"] * steps % group_size:
+        raise ValueError(
+            "Each worker's generation batch (microbatch x steps per generation) must hold "
+            "whole groups, of at least two."
+        )
     if options.get("num_iterations", 1) != 1:
         raise ValueError("The starter supports one update pass per fresh rollout batch.")
     if options.get("use_vllm", False) or options.get("use_transformers_paged", False):
@@ -133,6 +143,156 @@ def validate_options(options: dict[str, Any]) -> None:
         raise ValueError("The initial supported distributed configuration is DDP.")
 
 
+def build_parser(
+    run: RunConfig,
+    catalog: list[Predicate] | None,
+    definitions: dict[str, str] | None,
+    *,
+    cache_dir: Path,
+    num_processes: int,
+) -> Any:
+    """The action parser: local Q/G IDs, or the API parser when run.parser_model is set.
+
+    The parser, the prompts and the trainer's rollouts share one catalog, so a Q-number
+    means the same question everywhere (None on the fixture: column order).
+
+    Args:
+        run: The run settings.
+        catalog: The question catalog.
+        definitions: Attribute definitions given to the API parser.
+        cache_dir: This worker's API response cache.
+        num_processes: Workers sharing the API limits.
+
+    Raises:
+        ValueError: If the API concurrency cannot give each worker one request.
+    """
+    from parser.api import ApiParserConfig, ApiQuestionParser
+    from parser.deterministic import QuestionIDParser
+
+    if not run.parser_model:
+        return QuestionIDParser(catalog)
+    if run.parser_concurrency < num_processes:
+        raise ValueError("Shared API concurrency must allow at least one request per worker.")
+    return ApiQuestionParser(
+        ApiParserConfig(
+            model=run.parser_model,
+            cache_dir=str(cache_dir),
+            max_concurrency=run.parser_concurrency // num_processes,
+            requests_per_minute=run.parser_requests_per_minute / num_processes,
+            max_attempts=run.parser_max_attempts,
+        ),
+        catalog=catalog,
+        definitions=definitions,
+    )
+
+
+def build_scorer(run: RunConfig) -> Any:
+    """The complete-game reward named by run.reward.
+
+    "shuffled" scores exactly like "information"; the trainer then permutes the
+    information term within each group (arm S).
+    """
+    from reward_design.rewards import (
+        EIGReward,
+        FixtureReward,
+        InformationReward,
+        SpeedReward,
+        SuccessReward,
+        TaskReward,
+    )
+
+    if run.reward == "fixture":
+        return FixtureReward()
+    if run.reward == "task":
+        return TaskReward(move_cost=run.move_cost)
+    if run.reward == "eig":
+        return EIGReward(move_cost=run.move_cost, weight=run.information_weight)
+    if run.reward == "success":
+        return SuccessReward()
+    if run.reward == "speed":
+        return SpeedReward(move_cost=run.move_cost)
+    assert run.reward in {"information", "shuffled"}, run.reward
+    return InformationReward(
+        move_cost=run.move_cost, weight=run.information_weight, discount=run.information_discount
+    )
+
+
+def build_trainer(
+    run: RunConfig,
+    args: Any,
+    *,
+    model: Any,
+    tokenizer: Any,
+    games: list[GameSpec],
+    catalog: list[Predicate] | None,
+    definitions: dict[str, str] | None,
+    parser: Any,
+    scorer: Any,
+) -> Any:
+    """The GRPO trainer over the games, with the run callback attached.
+
+    Each game's rendered prompt is one dataset row; the trainer looks the game up by prompt.
+
+    Args:
+        run: The run settings.
+        args: The native GRPOConfig.
+        model: The policy with its RL adapter.
+        tokenizer: Its tokenizer.
+        games: The training games.
+        catalog: The question catalog shown in prompts.
+        definitions: Attribute definitions shown in free-form prompts.
+        parser: From `build_parser`.
+        scorer: From `build_scorer`.
+
+    Raises:
+        ValueError: If a token limit is below the worst-case game (check_token_limits).
+    """
+    from datasets import Dataset
+
+    from rl_pipeline.rollout import check_token_limits, render_prompt
+    from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
+
+    # train_worker checks this too, before it writes the run's files; notebooks build the
+    # trainer directly, so the check also lives here.
+    check_token_limits(
+        games,
+        tokenizer,
+        max_action_tokens=run.max_action_tokens,
+        max_context_tokens=run.max_context_tokens,
+        max_completion_tokens=args.max_completion_length,
+        free_form=run.free_form_questions,
+        catalog=catalog,
+        definitions=definitions,
+        show_remaining=run.show_remaining,
+    )
+    # The dataset's prompt strings are only lookup keys for the games: rollouts rebuild
+    # the exact prompt token IDs themselves (play_games), so TRL never tokenizes them.
+    mapping = {
+        render_prompt(
+            game,
+            tokenizer,
+            free_form=run.free_form_questions,
+            catalog=catalog,
+            definitions=definitions,
+        ): game
+        for game in games
+    }
+    trainer = GameGRPOTrainer(
+        model=model,
+        processing_class=tokenizer,
+        args=args,
+        train_dataset=Dataset.from_dict({"prompt": list(mapping)}),
+        games_by_prompt=mapping,
+        parser=parser,
+        scorer=scorer,
+        run=run,
+        catalog=catalog,
+        definitions=definitions,
+    )
+    trainer.add_callback(RunCallback(trainer))
+    return trainer
+
+
 def train_worker(
     run: RunConfig,
     trainer_options: dict[str, Any],
@@ -146,15 +306,15 @@ def train_worker(
     import torch
     from accelerate import PartialState
     from accelerate.utils import set_seed
-    from datasets import Dataset
     from trl import GRPOConfig
 
-    from parser.api import ApiParserConfig, ApiQuestionParser
-    from parser.deterministic import QuestionIDParser
-    from reward_design.rewards import EIGReward, FixtureReward, TaskReward
     from rl_pipeline.models import create_tiny_assets, load_training_policy
-    from rl_pipeline.rollout import TRANSCRIPT_VERSION, check_token_limits, render_prompt
-    from rl_pipeline.trainer import GameGRPOTrainer, RunCallback
+    from rl_pipeline.rollout import (
+        REMAINING_TRANSCRIPT_VERSION,
+        TRANSCRIPT_VERSION,
+        check_token_limits,
+    )
+    from rl_pipeline.trainer import RunCallback
 
     options = dict(trainer_options)
     validate_options(options)
@@ -169,6 +329,7 @@ def train_worker(
     set_seed(options["seed"])
     args = GRPOConfig(**options)
     games, catalog, definitions = load_training_games(run)
+    contract = REMAINING_TRANSCRIPT_VERSION if run.show_remaining else TRANSCRIPT_VERSION
     identity_options = {k: v for k, v in options.items() if k not in {"output_dir", "logging_dir"}}
     identity_run = {k: v for k, v in asdict(run).items() if k not in {"backup_dir", "hub_repo"}}
     source_root = Path(__file__).resolve().parents[1]
@@ -194,7 +355,7 @@ def train_worker(
             "trainer": identity_options,
             "games": games,
             "world_size": state.num_processes,
-            "contract": TRANSCRIPT_VERSION,
+            "contract": contract,
             "source_version": source_version,
             "versions": versions,
         }
@@ -228,6 +389,7 @@ def train_worker(
         free_form=run.free_form_questions,
         catalog=catalog,
         definitions=definitions,
+        show_remaining=run.show_remaining,
     )
     resolved_revision = getattr(model.config, "_commit_hash", None)
     if (
@@ -242,12 +404,12 @@ def train_worker(
             metadata_path,
             {
                 "identity": identity,
-                "contract_version": TRANSCRIPT_VERSION,
+                "contract_version": contract,
                 "run": run,
                 "trainer_options": options,
                 "world_size": state.num_processes,
                 "resolved_model_revision": resolved_revision,
-                "reference": "initial base policy with the new RL adapter disabled",
+                "reference": "initial policy (base, with start_adapter merged if set) with the new RL adapter disabled",
                 "source_version": source_version,
                 "versions": {
                     name: importlib.metadata.version(name)
@@ -263,53 +425,24 @@ def train_worker(
         )
         write_json(root / "games.json", games)
     state.wait_for_everyone()
-    # The parser, the prompts below and the trainer's rollouts share one catalog, so a
-    # Q-number means the same question everywhere (None on the fixture: column order).
-    parser: Any = QuestionIDParser(catalog)
-    if run.parser_model:
-        if run.parser_concurrency < state.num_processes:
-            raise ValueError("Shared API concurrency must allow at least one request per worker.")
-        parser = ApiQuestionParser(
-            ApiParserConfig(
-                model=run.parser_model,
-                cache_dir=str(root / "parser_cache" / f"rank-{state.process_index}"),
-                max_concurrency=run.parser_concurrency // state.num_processes,
-                requests_per_minute=run.parser_requests_per_minute / state.num_processes,
-                max_attempts=run.parser_max_attempts,
-            ),
-            catalog=catalog,
-            definitions=definitions,
-        )
-    # The dataset's prompt strings are only lookup keys for the games: rollouts rebuild
-    # the exact prompt token IDs themselves (play_games), so TRL never tokenizes them.
-    mapping = {
-        render_prompt(
-            game,
-            tokenizer,
-            free_form=run.free_form_questions,
-            catalog=catalog,
-            definitions=definitions,
-        ): game
-        for game in games
-    }
-    scorers = {
-        "fixture": FixtureReward(),
-        "task": TaskReward(move_cost=run.move_cost),
-        "eig": EIGReward(move_cost=run.move_cost, weight=run.information_weight),
-    }
-    trainer = GameGRPOTrainer(
+    parser = build_parser(
+        run,
+        catalog,
+        definitions,
+        cache_dir=root / "parser_cache" / f"rank-{state.process_index}",
+        num_processes=state.num_processes,
+    )
+    trainer = build_trainer(
+        run,
+        args,
         model=model,
-        processing_class=tokenizer,
-        args=args,
-        train_dataset=Dataset.from_dict({"prompt": list(mapping)}),
-        games_by_prompt=mapping,
-        parser=parser,
-        scorer=scorers[run.reward],
-        run=run,
+        tokenizer=tokenizer,
+        games=games,
         catalog=catalog,
         definitions=definitions,
+        parser=parser,
+        scorer=build_scorer(run),
     )
-    trainer.add_callback(RunCallback(trainer))
     # Native trainer construction seeds model setup; offset only the later sampling stream.
     set_seed(options["seed"] + state.process_index)
     resume = resume_from_checkpoint

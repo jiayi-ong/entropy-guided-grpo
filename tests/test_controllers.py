@@ -1,19 +1,25 @@
 """Tests for the random and greedy controllers."""
 
 import inspect
+import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from baselines_sft.catalog import catalog_from_candidates
 from baselines_sft.controllers import (
     ControllerGame,
+    EpsilonGreedyController,
     GreedyController,
     RandomController,
     play_controller_game,
 )
 from contracts import Action, GameSpec, Observation, ParseResult, Predicate, Scalar
 from game_environment.environment import TableGameEnvironment
+from game_environment.fixtures import load_games
+from rl_pipeline.config import RunConfig
+from rl_pipeline.train import load_training_games
 
 CONTROLLERS = (RandomController, GreedyController)
 
@@ -200,3 +206,83 @@ def test_controller_survivors_match_environment_every_step(game: GameSpec) -> No
                 observation = step.observation
                 if step.transition.done:
                     break
+
+
+def fixture_games(count: int = 20) -> list[GameSpec]:
+    return load_games(Path("tests/fixtures/animals.json"), seed=5, count=count, max_moves=6)
+
+
+def test_default_controllers_reproduce_recorded_dev_baseline(zoo_root: Path) -> None:
+    run = RunConfig(
+        dataset_path=str(zoo_root / "data/manifests/uci_zoo/games.jsonl"),
+        profile_audit_path=str(zoo_root / "data/processed/uci_zoo/profile_audit.json"),
+        split="dev",
+        candidate_count=16,
+        variant="anonymous",
+        game_count=200,
+        max_moves=20,
+    )
+    games, catalog, _ = load_training_games(run)
+    assert catalog is not None
+    greedy = [play_controller_game(GreedyController(catalog, 0), g) for g in games]
+    assert sum(g.failure_penalized_moves for g in greedy) / len(greedy) == 5.03
+    recorded = {
+        row["game_id"]: row["failure_penalized_moves"]
+        for row in map(json.loads, Path("results/controller-baselines-dev/rows.jsonl").open())
+        if row["controller"] == "random" and row["seed"] == 0 and row["candidate_count"] == 16
+    }
+    replayed = {
+        g.game_id: play_controller_game(RandomController(catalog, 0), g).failure_penalized_moves
+        for g in games
+    }
+    assert replayed == recorded
+
+
+def test_epsilon_zero_equals_greedy() -> None:
+    games = fixture_games()
+    catalog = catalog_from_candidates(games[0].candidates)
+    for spec in games:
+        greedy = play_controller_game(GreedyController(catalog, 1), spec)
+        epsilon = play_controller_game(EpsilonGreedyController(catalog, 1, epsilon=0.0), spec)
+        assert epsilon.actions == greedy.actions
+
+
+def test_epsilon_one_differs_from_greedy_and_asks_only_splitting_questions(
+    four_table: GameSpec,
+) -> None:
+    games = fixture_games(40)
+    catalog = catalog_from_candidates(games[0].candidates)
+    differ = 0
+    for spec in games:
+        greedy = play_controller_game(GreedyController(catalog, 1), spec)
+        played = play_controller_game(EpsilonGreedyController(catalog, 1, epsilon=1.0), spec)
+        differ += played.actions != greedy.actions
+        for move in played.transitions:
+            if move.information_eligible:
+                assert move.surviving_after < move.surviving_before
+    assert differ > 0
+    # In the four-row table, z cannot split {a, b} after "x: yes"; it must never be asked.
+    four_catalog = catalog_from_candidates(four_table.candidates)
+    for seed in range(50):
+        played = play_controller_game(
+            EpsilonGreedyController(four_catalog, seed, epsilon=1.0), four_table
+        )
+        for move in played.transitions:
+            if move.information_eligible:
+                assert move.surviving_after < move.surviving_before
+
+
+def test_epsilon_must_be_a_probability() -> None:
+    with pytest.raises(ValueError, match="epsilon"):
+        EpsilonGreedyController([Predicate("x", True)], 0, epsilon=1.5)
+
+
+def test_guess_at_k_guesses_early() -> None:
+    games = fixture_games(40)
+    catalog = catalog_from_candidates(games[0].candidates)
+    lost = 0
+    for spec in games:
+        played = play_controller_game(GreedyController(catalog, 2, guess_at=4), spec)
+        assert played.transitions[-1].surviving_before <= 4 or len(played.transitions) == 6
+        lost += not played.success
+    assert lost > 0

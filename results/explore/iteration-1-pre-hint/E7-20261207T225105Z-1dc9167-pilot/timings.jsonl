@@ -1,0 +1,9 @@
+{"stage": "play, reference", "repeat": 0, "seconds": 67.72548807399994}
+{"stage": "play, reference", "repeat": 1, "seconds": 68.96278055700009}
+{"stage": "play, reference", "repeat": 2, "seconds": 69.93449912799997}
+{"stage": "play, cached", "repeat": 0, "seconds": 17.134866495000097}
+{"stage": "play, cached", "repeat": 1, "seconds": 16.872145104999845}
+{"stage": "play, cached", "repeat": 2, "seconds": 16.921382502999904}
+{"stage": "prompt read, cached", "repeat": 0, "seconds": 12.800327268999808}
+{"stage": "prompt read, cached", "repeat": 1, "seconds": 12.873693157000162}
+{"stage": "prompt read, cached", "repeat": 2, "seconds": 12.87670153199997}

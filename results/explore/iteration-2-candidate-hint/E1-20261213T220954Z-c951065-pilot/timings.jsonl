@@ -1,0 +1,60 @@
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "repeat": 0, "seconds": 11.574466775000474, "tokens": 39181}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "repeat": 1, "seconds": 11.593801236999752, "tokens": 39181}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "greedy, read", "repeat": 2, "seconds": 11.674598925000282, "tokens": 39181}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "repeat": 0, "seconds": 16.25419847500052, "tokens": 46608}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "repeat": 1, "seconds": 16.341516254999988, "tokens": 46608}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "random, read", "repeat": 2, "seconds": 16.398119712999687, "tokens": 46608}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 0, "seconds": 10.040653119000126, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 1, "seconds": 10.049619198000073, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 2, "seconds": 10.03510752999955, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 0, "seconds": 10.518249723000736, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 1, "seconds": 10.52857169300023, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 2, "seconds": 10.630767382999693, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "repeat": 0, "seconds": 31.911509045999992, "tokens": 78080}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "repeat": 1, "seconds": 32.081909292999626, "tokens": 78080}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "worst-case cache", "repeat": 2, "seconds": 32.360179463999884, "tokens": 78080}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "repeat": 0, "seconds": 1.6689025669993498, "tokens": 6954}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "repeat": 1, "seconds": 1.6706827360003444, "tokens": 6954}
+{"stage": "reference", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "adapter disabled", "repeat": 2, "seconds": 1.6798031979997177, "tokens": 6954}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "repeat": 0, "seconds": 7.659924895000586, "tokens": 6954}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "repeat": 1, "seconds": 7.668098879999889, "tokens": 6954}
+{"stage": "update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "checkpointing", "repeat": 2, "seconds": 7.6584315079999215, "tokens": 6954}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 727", "repeat": 0, "seconds": 13.548159144000238, "tokens": 7160}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 727", "repeat": 1, "seconds": 13.5993798720001, "tokens": 7160}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 727", "repeat": 2, "seconds": 13.668118564999531, "tokens": 7160}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 842", "repeat": 0, "seconds": 15.861010940999222, "tokens": 7620}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 842", "repeat": 1, "seconds": 15.581796830999338, "tokens": 7620}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-1.5B-Instruct", "setting": "width 842", "repeat": 2, "seconds": 15.043651719999616, "tokens": 7620}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "repeat": 0, "seconds": 5.163428288999967, "tokens": 39181}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "repeat": 1, "seconds": 5.2213680330005445, "tokens": 39181}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "greedy, read", "repeat": 2, "seconds": 5.265244789999997, "tokens": 39181}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "repeat": 0, "seconds": 7.661904833000335, "tokens": 46608}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "repeat": 1, "seconds": 7.757424733999869, "tokens": 46608}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "random, read", "repeat": 2, "seconds": 7.777961241999947, "tokens": 46608}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 0, "seconds": 4.286227931000212, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 1, "seconds": 4.255860145999577, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 1 token(s)", "repeat": 2, "seconds": 4.217313300000569, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 0, "seconds": 4.375013713999579, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 1, "seconds": 4.417940059000102, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "first turn, 4 token(s)", "repeat": 2, "seconds": 4.385856416999559, "tokens": 34105}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "repeat": 0, "seconds": 15.940366256999368, "tokens": 78080}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "repeat": 1, "seconds": 15.98947663800027, "tokens": 78080}
+{"stage": "rollout", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "worst-case cache", "repeat": 2, "seconds": 15.968021436000527, "tokens": 78080}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "repeat": 0, "seconds": 0.6746109050000086, "tokens": 6954}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "repeat": 1, "seconds": 0.6779331190000448, "tokens": 6954}
+{"stage": "reference", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "adapter disabled", "repeat": 2, "seconds": 0.6879409650000525, "tokens": 6954}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "repeat": 0, "seconds": 3.3524164800001017, "tokens": 6954}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "repeat": 1, "seconds": 3.363608325000314, "tokens": 6954}
+{"stage": "update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "checkpointing", "repeat": 2, "seconds": 3.371723815000223, "tokens": 6954}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 727", "repeat": 0, "seconds": 7.983413585000562, "tokens": 7160}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 727", "repeat": 1, "seconds": 7.99615438300043, "tokens": 7160}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 727", "repeat": 2, "seconds": 8.02070880700012, "tokens": 7160}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 842", "repeat": 0, "seconds": 8.858916168000178, "tokens": 7620}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 842", "repeat": 1, "seconds": 8.829257049999796, "tokens": 7620}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 842", "repeat": 2, "seconds": 8.791849674999867, "tokens": 7620}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1313", "repeat": 0, "seconds": 13.171051718999479, "tokens": 9504}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1313", "repeat": 1, "seconds": 13.177935925000384, "tokens": 9504}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1313", "repeat": 2, "seconds": 13.175990588999412, "tokens": 9504}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1360", "repeat": 0, "seconds": 13.70853672999965, "tokens": 9692}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1360", "repeat": 1, "seconds": 13.685706913000104, "tokens": 9692}
+{"stage": "grpo update", "model": "Qwen/Qwen2.5-0.5B-Instruct", "setting": "width 1360", "repeat": 2, "seconds": 13.659455003000403, "tokens": 9692}

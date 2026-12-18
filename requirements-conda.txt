@@ -122,11 +122,14 @@ jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
     # via jsonschema
 jupyter-client==8.10.0
-    # via ipykernel
+    # via
+    #   ipykernel
+    #   nbclient
 jupyter-core==5.9.1
     # via
     #   ipykernel
     #   jupyter-client
+    #   nbclient
     #   nbformat
 jupyterlab-widgets==3.0.17
     # via ipywidgets
@@ -154,7 +157,9 @@ multiprocess==0.70.19
 mypy==1.18.2
 mypy-extensions==1.2.0
     # via mypy
+nbclient==0.10.4
 nbformat==5.10.4
+    # via nbclient
 nest-asyncio2==1.7.4
     # via ipykernel
 networkx==3.7
@@ -168,6 +173,7 @@ numpy==2.5.5
     #   matplotlib
     #   pandas
     #   peft
+    #   scipy
     #   tensorboard
     #   transformers
 packaging==26.4
@@ -270,6 +276,8 @@ safetensors==0.8.0
     #   accelerate
     #   peft
     #   transformers
+scipy==1.18.1
+    # via entropy-guided-grpo
 setuptools==84.2.1
     # via
     #   tensorboard
@@ -313,6 +321,7 @@ traitlets==5.16.1
     #   jupyter-client
     #   jupyter-core
     #   matplotlib-inline
+    #   nbclient
     #   nbformat
 transformers==4.57.1
     # via

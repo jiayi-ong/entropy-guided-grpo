@@ -1,0 +1,182 @@
+{
+  "notebook": "E12",
+  "setting": {
+    "name": "c0.05_lr2e-5",
+    "move_cost": 0.05,
+    "learning_rate": 2e-05
+  },
+  "observed": {
+    "learns": 1.0,
+    "fewer_wasted": 0.0,
+    "drifting": 0.0,
+    "dev_M_change_last": -0.74,
+    "wasted_change_last": 0.585,
+    "kl_last_third": 0.007074231052865798,
+    "start_dev_M": 8.84,
+    "start_dev_M_difference": 0.0,
+    "start_probe_eig_difference": 3.010989602869607e-05,
+    "all_updates_ran": 1.0,
+    "training_rewards_match_setting": 1.0,
+    "learning_rate_matches_setting": 1.0
+  },
+  "predictions": [
+    {
+      "name": "learns",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "kl_last_third",
+      "observed": 0.0070742311,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "start_dev_M_difference",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.25,
+      "passed": true
+    },
+    {
+      "name": "start_probe_eig_difference",
+      "observed": 3.01099e-05,
+      "op": "<=",
+      "threshold": 0.005,
+      "passed": true
+    },
+    {
+      "name": "all_updates_ran",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "training_rewards_match_setting",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "learning_rate_matches_setting",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "points": [
+    {
+      "step": 0,
+      "dev_M": 8.84,
+      "dev_wins": 191,
+      "dev_valid_rate": 1.0,
+      "dev_wasted_two_left": 1.665,
+      "sampled_M": 9.395,
+      "sampled_wins": 182,
+      "sampled_valid_rate": 0.9890426759,
+      "sampled_questions_two_left": 2.13,
+      "sampled_wasted_two_left": 1.525,
+      "probe_eig": 0.5865698901
+    },
+    {
+      "step": 20,
+      "dev_M": 8.52,
+      "dev_wins": 194,
+      "dev_valid_rate": 1.0,
+      "dev_wasted_two_left": 1.81,
+      "sampled_M": 9.375,
+      "sampled_wins": 193,
+      "sampled_valid_rate": 0.9880823402,
+      "sampled_questions_two_left": 2.645,
+      "sampled_wasted_two_left": 2.03,
+      "probe_eig": 0.5896707207
+    },
+    {
+      "step": 40,
+      "dev_M": 8.1,
+      "dev_wins": 196,
+      "dev_valid_rate": 1.0,
+      "dev_wasted_two_left": 1.595,
+      "sampled_M": 8.955,
+      "sampled_wins": 197,
+      "sampled_valid_rate": 1.0,
+      "sampled_questions_two_left": 2.6,
+      "sampled_wasted_two_left": 1.915,
+      "probe_eig": 0.5941780929
+    },
+    {
+      "step": 60,
+      "dev_M": 8.1,
+      "dev_wins": 197,
+      "dev_valid_rate": 1.0,
+      "dev_wasted_two_left": 1.73,
+      "sampled_M": 9.145,
+      "sampled_wins": 196,
+      "sampled_valid_rate": 0.9989041096,
+      "sampled_questions_two_left": 2.795,
+      "sampled_wasted_two_left": 2.11,
+      "probe_eig": 0.594366897
+    }
+  ],
+  "changes": [
+    {
+      "update": 20,
+      "dev_M_change": -0.32,
+      "dev_M_low": -0.7,
+      "dev_M_high": 0.08,
+      "wasted_change": 0.505,
+      "wasted_low": 0.004875,
+      "wasted_high": 1.005
+    },
+    {
+      "update": 40,
+      "dev_M_change": -0.74,
+      "dev_M_low": -1.175,
+      "dev_M_high": -0.33,
+      "wasted_change": 0.39,
+      "wasted_low": 0.0,
+      "wasted_high": 0.790125
+    },
+    {
+      "update": 60,
+      "dev_M_change": -0.74,
+      "dev_M_low": -1.185,
+      "dev_M_high": -0.3,
+      "wasted_change": 0.585,
+      "wasted_low": 0.139875,
+      "wasted_high": 1.040125
+    }
+  ],
+  "training": [
+    {
+      "window": "1-20",
+      "kl": 0.0024912452,
+      "entropy": 0.5719081224,
+      "reward": 0.517578128,
+      "grad_norm": 0.0023712213
+    },
+    {
+      "window": "21-40",
+      "kl": 0.0041431257,
+      "entropy": 0.5600968671,
+      "reward": 0.5480468735,
+      "grad_norm": 0.0019840639
+    },
+    {
+      "window": "41-60",
+      "kl": 0.0070742311,
+      "entropy": 0.5551778272,
+      "reward": 0.524218747,
+      "grad_norm": 0.0018842474
+    }
+  ],
+  "decides": {}
+}

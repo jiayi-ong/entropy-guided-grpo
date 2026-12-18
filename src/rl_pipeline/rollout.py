@@ -16,6 +16,9 @@ from rl_pipeline.models import PolicyBackend
 # Q-ID mode renders the prompt and feedback with the model's chat template (v2).
 # Free-form mode keeps the plain transcript of plain-transcript-v1.
 TRANSCRIPT_VERSION = "chat-transcript-v2"
+# The same transcript, except each feedback turn also lists the candidates still possible
+# (the show_remaining option). Runs record it so the two protocols are never mixed up.
+REMAINING_TRANSCRIPT_VERSION = "chat-transcript-v2-remaining"
 
 # Measured as format C2 in docs/findings-2026-12-06-policy-context.md; do not reword
 # without a new probe, because the wording changes how often the base model answers
@@ -160,7 +163,13 @@ def _chat_user_turn(body: str) -> str:
     return f"\n<|im_start|>user\n{body}<|im_end|>\n<|im_start|>assistant\n"
 
 
-def feedback_text(feedback: str, moves_remaining: int, *, chat: bool) -> str:
+def feedback_text(
+    feedback: str,
+    moves_remaining: int,
+    *,
+    chat: bool,
+    still_possible: list[str] | None = None,
+) -> str:
     """The environment's text after a non-final move.
 
     The wording is the same in both modes. In chat mode it is a user turn that follows
@@ -170,11 +179,17 @@ def feedback_text(feedback: str, moves_remaining: int, *, chat: bool) -> str:
         feedback: The environment's feedback word, such as "yes" or "repeated".
         moves_remaining: Moves left after this move.
         chat: Wrap the text as a chat turn (Q-ID mode).
+        still_possible: The G labels of the candidates still consistent with the answers,
+            in table order, shown on their own line. None shows no list (the default
+            protocol).
 
     Returns:
         The text appended to the transcript, with mask 0.
     """
-    body = f"Environment: {feedback}. Moves remaining: {moves_remaining}.\nNext action:"
+    body = f"Environment: {feedback}. Moves remaining: {moves_remaining}.\n"
+    if still_possible is not None:
+        body += f"Still possible: {' '.join(still_possible)}.\n"
+    body += "Next action:"
     if chat:
         return _chat_user_turn(body)
     return f"\n{body}\n"
@@ -232,6 +247,7 @@ def check_token_limits(
     free_form: bool = False,
     catalog: list[Predicate] | None = None,
     definitions: dict[str, str] | None = None,
+    show_remaining: bool = False,
 ) -> tuple[int, int]:
     """Stop before playing if the longest possible game would hit a token limit.
 
@@ -250,6 +266,10 @@ def check_token_limits(
     one, "rephrase", answers only an ambiguous action, which the Q-ID parser never reports,
     so in Q-ID mode the bound can be up to max_moves - 1 tokens larger than needed.
 
+    With show_remaining, each feedback turn of the worst case lists every candidate of
+    the game. That happens when no action filters anything (repeats, invalid actions, or
+    questions every candidate answers the same way), and no list can be longer.
+
     Args:
         games: The games to be played.
         tokenizer: The policy's tokenizer.
@@ -259,6 +279,8 @@ def check_token_limits(
         free_form: Free-form mode (plain prompt and feedback).
         catalog: Q-ID mode only. Passed to render_prompt.
         definitions: Free-form mode only. Passed to render_prompt.
+        show_remaining: Feedback turns list the candidates still possible (as in
+            play_games).
 
     Returns:
         The worst case over the games, as (completion tokens, context tokens).
@@ -270,11 +292,13 @@ def check_token_limits(
     worst_completion = 0
     worst_context = 0
     for game in games:
+        everyone = [f"G{i}" for i in range(len(game.candidates))] if show_remaining else None
         feedback_tokens = sum(
             max(
                 len(
                     tokenizer.encode(
-                        feedback_text(word, remaining, chat=chat), add_special_tokens=False
+                        feedback_text(word, remaining, chat=chat, still_possible=everyone),
+                        add_special_tokens=False,
                     )
                 )
                 for word in NON_FINAL_FEEDBACK
@@ -320,7 +344,8 @@ def play_games(
     free_form: bool = False,
     catalog: list[Predicate] | None = None,
     definitions: dict[str, str] | None = None,
-    environment_factory: Callable[[], GameEnvironment] = TableGameEnvironment,
+    show_remaining: bool = False,
+    environment_factory: Callable[[], GameEnvironment] | None = None,
 ) -> list[Trajectory]:
     """Play a batch of independent games; evaluation may pass one game per group.
 
@@ -335,16 +360,29 @@ def play_games(
     sampled and trained (mask 1). When the policy stops at the action-token cap without
     it, the environment closes the turn by appending <|im_end|> with mask 0 before the
     feedback turn. Nothing is appended after a game's final move.
+
+    With show_remaining, every feedback turn also lists the G labels of the candidates
+    still consistent with the answers (REMAINING_TRANSCRIPT_VERSION). The list comes from
+    the environment's public observation. The default environment is
+    TableGameEnvironment(show_remaining=show_remaining); a custom environment_factory must
+    agree with show_remaining, which is checked at reset.
     """
     if not (len(games) == len(group_ids) == len(rollout_ids)):
         raise ValueError("Each game needs a group and rollout ID.")
     chat = not free_form
     if chat:
         check_chat_template(tokenizer)
-    environments = [environment_factory() for _ in games]
+    environments = [
+        environment_factory()
+        if environment_factory is not None
+        else TableGameEnvironment(show_remaining=show_remaining)
+        for _ in games
+    ]
     observations: list[Observation] = [
         env.reset(game) for env, game in zip(environments, games, strict=True)
     ]
+    if any((observation.remaining is not None) != show_remaining for observation in observations):
+        raise ValueError("The environment and show_remaining disagree on showing survivors.")
     traces = [
         Trajectory(
             game.game_id,
@@ -440,11 +478,23 @@ def play_games(
                         if chat and turn.token_ids[-1] != tokenizer.eos_token_id
                         else []
                     )
+                    shown = step.observation.remaining
+                    # G labels number the candidates in table order, as in the prompt.
+                    still_possible = (
+                        None
+                        if shown is None
+                        else [
+                            f"G{i}"
+                            for i, candidate in enumerate(games[index].candidates)
+                            if candidate in shown
+                        ]
+                    )
                     feedback = closing + tokenizer.encode(
                         feedback_text(
                             step.transition.feedback,
                             step.observation.moves_remaining,
                             chat=chat,
+                            still_possible=still_possible,
                         ),
                         add_special_tokens=False,
                     )

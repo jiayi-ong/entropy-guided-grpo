@@ -294,8 +294,8 @@ Also settled with these decisions:
 - Code discussed: `src/rl_pipeline/rollout.py` (`public_prompt`, `play_games`),
   `src/rl_pipeline/models.py` (`TransformersPolicy`), `src/rl_pipeline/trainer.py`,
   `src/rl_pipeline/train.py`, `notebooks/06_train.ipynb`.
-- Related checklist items in `docs/entropy_grpo_course_checklist.md`: E7 (rollout
-  caching and batching benchmark), E3 (SFT), P17, P19.
+- Related exploratory notebooks in `notebooks/explore/`: E7 (rollout driver benchmark) and
+  E3 (SFT warm start).
 - The design and the implementation plan are working documents on branch
   `context-management`, under `docs/superpowers/`, and are not committed.
 

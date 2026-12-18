@@ -1,0 +1,220 @@
+{
+  "notebook": "E10",
+  "observed": {
+    "anchor_share_two_left_T1": 0.9775862068965517,
+    "distinct_share_I_B_m1_T1": 0.00596149624875475,
+    "distinct_share_I_B_m2_T1": 0.0014755393665504268,
+    "luck_share_B_mixed": 0.2478858315686801,
+    "heldout_mixed_share_selected": 0.475,
+    "distinct_share_ratio_expected_over_sampled": 0.7823125804447453,
+    "stored_returns_reproduced": 1.0,
+    "remaining_counts_whole": 1.0,
+    "known_values_reproduced": 1.0,
+    "move_rewards_sum_to_returns": 1.0,
+    "replay_matches_log": 1.0
+  },
+  "known_values": [
+    {
+      "value": "rho8_all",
+      "known": 0.130127,
+      "tolerance": 0.0001,
+      "observed": 0.130126861,
+      "reproduced": true,
+      "source": "E4-20261214T025334Z-82bfe64-pilot decision record"
+    },
+    {
+      "value": "noise_scale_all",
+      "known": 53.5,
+      "tolerance": 0.05,
+      "observed": 53.4784675482,
+      "reproduced": true,
+      "source": "E4-20261214T025334Z-82bfe64-pilot decision record"
+    },
+    {
+      "value": "rho8_mixed",
+      "known": 0.503,
+      "tolerance": 0.001,
+      "observed": 0.5026006419,
+      "reproduced": true,
+      "source": "computed 2026-12-14 from the same Gram matrix"
+    },
+    {
+      "value": "cosine_I_B",
+      "known": 0.9992,
+      "tolerance": 0.0005,
+      "observed": 0.9991811939,
+      "reproduced": true,
+      "source": "docs/findings-2026-12-13-arm-separation.md"
+    },
+    {
+      "value": "rho8_group_scaling",
+      "known": 0.051,
+      "tolerance": 0.001,
+      "observed": 0.0514799131,
+      "reproduced": true,
+      "source": "docs/findings-2026-12-13-arm-separation.md"
+    },
+    {
+      "value": "luck_share_B_mixed",
+      "known": 0.2478858316,
+      "tolerance": 1e-06,
+      "observed": 0.2478858316,
+      "reproduced": true,
+      "source": "E10-20261215T051411Z-8ec6b5c-pilot summary.json"
+    },
+    {
+      "value": "heldout_mixed_share_selected",
+      "known": 0.475,
+      "tolerance": 1e-06,
+      "observed": 0.475,
+      "reproduced": true,
+      "source": "E10-20261215T051411Z-8ec6b5c-pilot summary.json"
+    },
+    {
+      "value": "distinct_share_ratio_expected_over_sampled",
+      "known": 0.7823125804,
+      "tolerance": 1e-06,
+      "observed": 0.7823125804,
+      "reproduced": true,
+      "source": "E10-20261215T051411Z-8ec6b5c-pilot summary.json"
+    }
+  ],
+  "luck_share_interval": [
+    0.19883540148967427,
+    0.298158426473589
+  ],
+  "heldout_interval": [
+    0.3157894736842105,
+    0.6389423076923073
+  ],
+  "anchor_census": {
+    "T = 1.0": {
+      "moves after the first": 3052.0,
+      "anchored share": 0.8168414155,
+      "  shared with a sibling game": 0.6372870249,
+      "  only repeats in its own game": 0.1795543906,
+      "moves with 2 left": 1160.0,
+      "anchored share, 2 left": 0.9775862069
+    },
+    "T = 1.3": {
+      "moves after the first": 3098.0,
+      "anchored share": 0.8202065849,
+      "  shared with a sibling game": 0.5987734022,
+      "  only repeats in its own game": 0.2214331827,
+      "moves with 2 left": 1119.0,
+      "anchored share, 2 left": 0.9571045576
+    }
+  },
+  "per_move_screen": [
+    {
+      "temperature": 1.0,
+      "credit": "game",
+      "cos_I_B": 0.9991473513,
+      "distinct_share_I_B": 0.0017045703,
+      "two_left_share_B": 0.5119317582,
+      "two_left_share_I": 0.510930398
+    },
+    {
+      "temperature": 1.0,
+      "credit": "m1",
+      "cos_I_B": 0.9970147962,
+      "distinct_share_I_B": 0.0059614962,
+      "two_left_share_B": 0.3720301016,
+      "two_left_share_I": 0.3707835176
+    },
+    {
+      "temperature": 1.0,
+      "credit": "m2",
+      "cos_I_B": 0.999261958,
+      "distinct_share_I_B": 0.0014755394,
+      "two_left_share_B": 0.5734626742,
+      "two_left_share_I": 0.5725097129
+    },
+    {
+      "temperature": 1.3,
+      "credit": "game",
+      "cos_I_B": 0.9992289394,
+      "distinct_share_I_B": 0.0015415266,
+      "two_left_share_B": 0.4388874236,
+      "two_left_share_I": 0.4277125682
+    },
+    {
+      "temperature": 1.3,
+      "credit": "m1",
+      "cos_I_B": 0.9983829157,
+      "distinct_share_I_B": 0.0032315536,
+      "two_left_share_B": 0.353796733,
+      "two_left_share_I": 0.3490725827
+    },
+    {
+      "temperature": 1.3,
+      "credit": "m2",
+      "cos_I_B": 0.9993878356,
+      "distinct_share_I_B": 0.0012239542,
+      "two_left_share_B": 0.5058047701,
+      "two_left_share_I": 0.4970687208
+    }
+  ],
+  "e11_keeps_m2": true,
+  "predictions": [
+    {
+      "name": "anchor_share_two_left_T1",
+      "observed": 0.9775862069,
+      "op": ">=",
+      "threshold": 0.5,
+      "passed": true
+    },
+    {
+      "name": "distinct_share_I_B_m1_T1",
+      "observed": 0.0059614962,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": false
+    },
+    {
+      "name": "distinct_share_I_B_m2_T1",
+      "observed": 0.0014755394,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": false
+    }
+  ],
+  "gates": [
+    {
+      "name": "stored_returns_reproduced",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    {
+      "name": "remaining_counts_whole",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    {
+      "name": "known_values_reproduced",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    {
+      "name": "move_rewards_sum_to_returns",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    },
+    {
+      "name": "replay_matches_log",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1,
+      "passed": true
+    }
+  ],
+  "decides": {}
+}

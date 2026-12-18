@@ -1,0 +1,70 @@
+{
+  "notebook": "E2",
+  "observed": {
+    "T_informative_fraction_good_players": 0.0,
+    "I_bonus_rank_corr_negM_wins": 0.2147556066638708,
+    "S_to_I_alignment_ratio_abs": 0.1295377917851833,
+    "exact_cases_match": 1.0,
+    "min_win_minus_max_loss": 0.805,
+    "max_bonus_on_wasted_moves": 0.0,
+    "I_nonconstant_group_fraction_eps05": 0.997
+  },
+  "predictions": [
+    {
+      "name": "T_informative_fraction_good_players",
+      "observed": 0.0,
+      "op": "<",
+      "threshold": 0.3,
+      "passed": true
+    },
+    {
+      "name": "I_bonus_rank_corr_negM_wins",
+      "observed": 0.2147556067,
+      "op": ">=",
+      "threshold": 0.8,
+      "passed": false
+    },
+    {
+      "name": "S_to_I_alignment_ratio_abs",
+      "observed": 0.1295377918,
+      "op": "<",
+      "threshold": 0.1,
+      "passed": false
+    }
+  ],
+  "gates": [
+    {
+      "name": "exact_cases_match",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "min_win_minus_max_loss",
+      "observed": 0.805,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "max_bonus_on_wasted_moves",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "I_nonconstant_group_fraction_eps05",
+      "observed": 0.997,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    }
+  ],
+  "decides": {
+    "reward.move_cost": 0.01,
+    "reward.information_weight": 0.2,
+    "reward.information_discount": 0.95
+  }
+}
