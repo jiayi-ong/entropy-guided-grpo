@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can you out-think the AI? · Twenty Questions</title>
+  <meta name="description" content="Twenty Questions, animal edition: play against our trained model.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Can you out-think the AI?">
+  <meta property="og:description" content="Twenty Questions, animal edition: play against our trained model.">
+  <meta property="og:image" content="img/og-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <link rel="stylesheet" href="css/site.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="landing" class="view landing" hidden>
+    <div class="landing-card">
+      <h1>Can you out-think the AI?</h1>
+      <p class="sub">Twenty Questions, animal edition</p>
+      <ol class="rules">
+        <li>I'm thinking of one of <b>16 animals</b>.</li>
+        <li>Ask yes/no questions from the list. Each one uses <b>1 move</b>.</li>
+        <li>You get <b>one guess</b>. It also uses a move and ends the game.</li>
+        <li>You have <b>20 moves</b>. Fewer moves is better.</li>
+        <li>Then see how the AI did on the <b>same animals</b>.</li>
+      </ol>
+      <div class="select-row">
+        <label for="opponent">Your opponent:</label>
+        <select id="opponent"></select>
+      </div>
+      <p id="opponent-description" class="description"></p>
+      <button id="start" class="btn btn-big" type="button">Start game!</button>
+    </div>
+  </main>
+
+  <main id="game" class="view gamepage" hidden>
+    <header class="tracker">
+      <div class="moves">
+        <div class="num"><span id="moves-used">0</span> <small>/ <span id="max-moves">20</span> moves</small></div>
+        <div id="move-bar" class="bar" aria-hidden="true"></div>
+      </div>
+      <div id="stats" class="stats">
+        <div class="bits-line"><span id="bits-left" class="big"></span> left
+          <button id="info-button" class="info-btn" type="button" aria-label="What are bits?">i</button>
+          · <span id="animals-left"></span></div>
+        <div class="unc-bar" aria-hidden="true"><div id="uncertainty-fill"></div></div>
+        <div id="last-question" class="last"></div>
+      </div>
+      <div class="tools">
+        <div class="tools-text">
+          <div id="timer" class="timer"></div>
+          <div id="vs" class="vs"></div>
+        </div>
+      </div>
+    </header>
+    <nav class="tabs" aria-label="Panels">
+      <button id="tab-ask" class="tab" type="button">Ask</button>
+      <button id="tab-animals" class="tab" type="button">Animals</button>
+    </nav>
+    <div class="body">
+      <section id="questions-panel" class="qpanel">
+        <h2 class="panel-h">Ask a question</h2>
+        <div class="qcols">
+          <div><div class="qgroup">Body</div><div id="q-body"></div></div>
+          <div><div class="qgroup">Life</div><div id="q-life"></div></div>
+        </div>
+        <div class="qgroup legs-title">Has exactly … legs?</div>
+        <div id="q-legs" class="legs"></div>
+        <div id="nudge" class="nudge" hidden><div id="nudge-answer" class="nudge-answer"></div><button id="nudge-hint" class="nudge-hint" type="button">See who's out in the Animals tab ↑</button></div>
+      </section>
+      <section id="animals-panel" class="apanel">
+        <h2 class="panel-h">Animals <span>· click one to guess · "facts" shows what the table says about it</span></h2>
+        <div id="animal-grid" class="grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="details" class="view details-view" hidden>
+    <header class="details-head">
+      <p id="details-outcome" class="outcome"></p>
+      <h1>How the two games went</h1>
+      <p class="muted">Expected: the bits a question wins on average, before its answer is known.
+        Actual: the bits it won. Best: the most any question could have won on average at that point.
+        <button id="details-info" class="info-btn" type="button" aria-label="What are bits?">i</button></p>
+      <div class="row">
+        <button id="details-again" class="btn btn-primary" type="button">Play again</button>
+        <button id="details-home" class="btn btn-ghost" type="button">Home</button>
+      </div>
+    </header>
+    <div class="details">
+      <section id="log-opponent" class="log"></section>
+      <section id="log-player" class="log"></section>
+    </div>
+  </main>
+
+  <dialog id="confirm" class="modal">
+    <h3 id="confirm-title"></h3>
+    <p class="muted">This uses your one guess and ends the game.</p>
+    <div class="row">
+      <button id="confirm-no" class="btn btn-ghost" type="button">No, back to the game</button>
+      <button id="confirm-yes" class="btn btn-primary" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog id="result" class="modal">
+    <div class="result-icon"><img id="result-icon" alt=""></div>
+    <h3 id="result-message" class="center"></h3>
+    <p id="result-answer" class="muted center"></p>
+    <div class="versus">
+      <div><div class="who">You</div><div id="result-player" class="what"></div></div>
+      <div><div id="result-opponent-name" class="who"></div><div id="result-opponent" class="what"></div></div>
+    </div>
+    <div id="result-verdict" class="verdict"></div>
+    <div class="row center">
+      <button id="result-again" class="btn btn-ghost" type="button">Play again</button>
+      <button id="result-details" class="btn btn-primary" type="button">See details</button>
+    </div>
+  </dialog>
+
+  <dialog id="info" class="modal info-card">
+    <h3>How much does a question tell you?</h3>
+    <p><b>Uncertainty is measured in bits.</b> One bit is one halving of the animals that are still possible:</p>
+    <div class="halving"><span>16 animals = 4 bits</span>→<span>8 = 3 bits</span>→<span>4 = 2 bits</span>→<span>2 = 1 bit</span>→<span>1 = 0 bits: you know it!</span></div>
+    <p>This is <b>entropy</b>: with N equally likely animals it is log₂(N) bits.</p>
+    <p><b>A yes/no question gives at most 1 bit on average.</b> You get the full bit when the question splits the animals that are left in half. A question that every animal left answers the same way gives 0 bits, so the move is wasted.</p>
+    <p>So 16 animals need <b>at least 4 questions</b> on average, plus a guess. That's why the greedy algorithm usually takes about 5 moves.</p>
+    <div class="row"><button id="info-close" class="btn btn-primary" type="button">Got it</button></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="error" class="error" role="alert" hidden></div>
+</body>
+</html>

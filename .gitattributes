@@ -5,3 +5,5 @@
 *.yml text eol=lf
 # Raw data tables are hashed into the game manifests, so their bytes must match on every OS.
 data/raw/*.data text eol=lf
+# The container runs the Dockerfile's CMD in a Linux shell; a CR would end up in its arguments.
+webapp/Dockerfile text eol=lf

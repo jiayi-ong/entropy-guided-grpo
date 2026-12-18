@@ -12,6 +12,7 @@ notebook; the reusable logic lives in `src/` and is imported.
 | 05_parser_audit.ipynb | Person B | Score the API question parser on labelled dev questions (gate G1); overall tables and a question-by-question browser |
 | 06_train.ipynb | Training | GRPO training and profiling |
 | 07_evaluation.ipynb | Evaluation | Load a saved policy; evaluation sections still to be written |
+| 08_web_replays.ipynb | Web game | Record a model's games on the 200 dev games for the web game (Colab, T4); see `webapp/README.md` |
 
 01, 02 and 04 need only the CPU environment and make no API calls. 03 downloads the base
 model from Hugging Face on first run (only when `PLAY_NEW_RUN = True`). 05 calls the
