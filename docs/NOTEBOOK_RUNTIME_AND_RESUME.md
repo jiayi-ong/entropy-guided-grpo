@@ -2,7 +2,7 @@
 
 ## Local notebook environment
 
-Run the uv commands in README_STARTER.md and select the registered Python 3.12
+Run the uv commands in README.md and select the registered Python 3.12
 kernel. Confirm the kernel version before importing project modules. macOS and
 Windows are supported for CPU development; the GPU/DDP target is a single Linux
 machine with one worker per GPU.
@@ -53,9 +53,11 @@ subprocess.check_call([
    Verify the locked Torch/Transformers/TRL versions after restarting. Preinstalled
    optional vision/audio packages can conflict with a changed Torch version;
    a clean project kernel avoids those unrelated dependencies.
-5. Configure persistent output before the expensive run. Open 06_train.ipynb,
-   set USE_CPU=False, NUM_PROCESSES to the allocated GPU count, and choose fp16 or
-   bf16 only when supported by the GPU. T4 profiling should use fp16.
+5. Configure persistent output before the expensive run. The notebooks in
+   notebooks/experiments do this in their first cells, and they use fp16 on a T4.
+   For a run of your own, pass --config to `python -m rl_pipeline.train`: a JSON
+   file with "run" (RunConfig) and "trainer_options". There, set use_cpu to false,
+   and choose fp16 or bf16 only when supported by the GPU.
 6. Run configuration cells before launching. GPU model loading happens inside
    train_worker. For multiple GPUs, avoid initializing CUDA in the parent kernel
    first; restart it if you have already run interactive GPU code.
@@ -124,14 +126,15 @@ trailing incomplete line rather than inventing a result.
    after your local run directory into the intended local output path.
 3. Restore the same code, uv.lock, configuration, planned max_steps, and worker
    count. Do not substitute a different model revision or seed.
-4. Set RESUME=True in the training notebook, or use the CLI --resume flag.
+4. Use the CLI --resume flag, or pass "latest" to train_worker. E13, E14 and E15
+   resume by themselves: open the same commit and run the notebook again.
 5. The driver selects the latest checksum-verified complete checkpoint. A partial
    newer checkpoint is ignored. Native Trainer restores core training state and
    sampler progress; cached batches restore their post-generation RNG position.
 
 If the checkpoint already meets the planned step budget, no additional update is
 run. If a crash happened before final/ was exported, that completed checkpoint
-itself is a valid inference adapter; select it in the evaluation notebook.
+itself is a valid inference adapter; load it with load_inference_policy.
 
 A batch is reused only if its prompts, configuration, and exact trainable policy
 weights match. Cache files from other policy states remain diagnostic evidence.
