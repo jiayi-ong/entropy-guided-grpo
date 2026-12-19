@@ -407,3 +407,17 @@ open; marking it decided is left to the final round of documents. The text above
 - Credit differs from E12's and E13's runs, so these are not more draws of the same setting. Taken
   with them, c = 0.05 at 2e-5 lowers M on average in every form trained so far, by amounts that
   vary from run to run.
+
+## Note added after E14 (2026-12-18)
+
+E14 adds evidence for option B (c = 0.05 at 2e-5) at more seeds, with per-game credit (record
+`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`; search findings
+`docs/findings-2026-12-18-e14-search.md`). This decision stays open; marking it decided is left to
+the final round of documents. The text above is unchanged.
+- **The search did not find a better price.** 17 runs of arm B over c from 0.02 to 0.20, with the
+  learning rate, β and the temperature, found no setting that its model judged better than c = 0.05
+  at 2e-5: a 39% chance, where 80% was needed.
+- **At c = 0.05 and 2e-5, ten more arm B runs** (E14's own code and seeds; 4 on T4s, 6 on an L4):
+  on the 500 test games, M fell by 0.50 from the start's 8.98 (95% t interval over runs −0.69 to
+  −0.31). On the dev games the fall is less clear (−0.20, −0.47 to +0.06), and 2 of the 10 runs
+  pass Eq. E12.3's bar. With E12's and E13's runs, 5 of 14 arm B runs at this setting pass it.

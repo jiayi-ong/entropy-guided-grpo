@@ -1,0 +1,1300 @@
+{
+  "search": "c43aa2b-f21c0a69-pilot",
+  "run_commit": "c43aa2b6f54bf942f6043dd401c135b14eeb9b27",
+  "official_analysis": "results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/analysis/20261218T211251Z-c43aa2b-pilot",
+  "packages": [
+    "{\"accelerate\": \"1.11.0\", \"numpy\": \"2.5.5\", \"pandas\": \"3.1.1\", \"peft\": \"0.17.1\", \"torch\": \"2.8.0+cu126\", \"transformers\": \"4.57.1\", \"trl\": \"0.29.0\"}"
+  ],
+  "rules": {
+    "relative_gain": 0.1,
+    "success_margin": 0.02,
+    "level": 0.95
+  },
+  "h1": {
+    "verdict": "no gain as large as 10%",
+    "pairs": 10,
+    "mean": -0.05559999999999983,
+    "low": -0.323041706823966,
+    "high": 0.21184170682396636,
+    "threshold": 0.8478399999999999,
+    "success_change": -0.003399999999999992
+  },
+  "h1_sentence": "**no gain as large as 10%** (10 complete pairs; the bonus saved -0.056 moves, 95% interval -0.323 to +0.212; 10% of arm B's M is 0.848; success changed by -0.3 percentage points)",
+  "mean_M": {
+    "B": 8.478399999999999,
+    "I": 8.534
+  },
+  "pairs": [
+    {
+      "pair": 1,
+      "gpu": "T4",
+      "M_B": 8.218,
+      "M_I": 8.218,
+      "success_B": 0.978,
+      "success_I": 0.956,
+      "moves_saved": 0.0,
+      "success_change": -0.02200000000000002,
+      "resumed_run": false
+    },
+    {
+      "pair": 2,
+      "gpu": "T4",
+      "M_B": 8.568,
+      "M_I": 8.388,
+      "success_B": 0.962,
+      "success_I": 0.99,
+      "moves_saved": 0.17999999999999972,
+      "success_change": 0.028000000000000025,
+      "resumed_run": true
+    },
+    {
+      "pair": 3,
+      "gpu": "T4",
+      "M_B": 8.456,
+      "M_I": 8.216,
+      "success_B": 0.978,
+      "success_I": 0.97,
+      "moves_saved": 0.2400000000000002,
+      "success_change": -0.008000000000000007,
+      "resumed_run": true
+    },
+    {
+      "pair": 4,
+      "gpu": "T4",
+      "M_B": 8.676,
+      "M_I": 8.316,
+      "success_B": 0.956,
+      "success_I": 0.976,
+      "moves_saved": 0.35999999999999943,
+      "success_change": 0.020000000000000018,
+      "resumed_run": true
+    },
+    {
+      "pair": 51,
+      "gpu": "L4",
+      "M_B": 8.336,
+      "M_I": 9.254,
+      "success_B": 0.966,
+      "success_I": 0.922,
+      "moves_saved": -0.9179999999999993,
+      "success_change": -0.04399999999999993,
+      "resumed_run": false
+    },
+    {
+      "pair": 52,
+      "gpu": "L4",
+      "M_B": 8.744,
+      "M_I": 8.654,
+      "success_B": 0.944,
+      "success_I": 0.958,
+      "moves_saved": 0.08999999999999986,
+      "success_change": 0.014000000000000012,
+      "resumed_run": false
+    },
+    {
+      "pair": 53,
+      "gpu": "L4",
+      "M_B": 8.554,
+      "M_I": 8.932,
+      "success_B": 0.97,
+      "success_I": 0.962,
+      "moves_saved": -0.3780000000000001,
+      "success_change": -0.008000000000000007,
+      "resumed_run": false
+    },
+    {
+      "pair": 54,
+      "gpu": "L4",
+      "M_B": 8.488,
+      "M_I": 8.482,
+      "success_B": 0.956,
+      "success_I": 0.96,
+      "moves_saved": 0.006000000000000227,
+      "success_change": 0.0040000000000000036,
+      "resumed_run": false
+    },
+    {
+      "pair": 55,
+      "gpu": "L4",
+      "M_B": 8.826,
+      "M_I": 8.712,
+      "success_B": 0.958,
+      "success_I": 0.952,
+      "moves_saved": 0.11400000000000077,
+      "success_change": -0.006000000000000005,
+      "resumed_run": true
+    },
+    {
+      "pair": 56,
+      "gpu": "L4",
+      "M_B": 7.918,
+      "M_I": 8.168,
+      "success_B": 0.986,
+      "success_I": 0.974,
+      "moves_saved": -0.2499999999999991,
+      "success_change": -0.01200000000000001,
+      "resumed_run": false
+    }
+  ],
+  "robustness": {
+    "by_rule": [
+      {
+        "pairs used": "all (the verdict)",
+        "n": 10,
+        "mean": -0.05559999999999983,
+        "low": -0.323041706823966,
+        "high": 0.21184170682396636,
+        "10% of M_B": 0.8478399999999999,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "T4 pairs only",
+        "n": 4,
+        "mean": 0.19499999999999984,
+        "low": -0.04368347289627797,
+        "high": 0.4336834728962776,
+        "10% of M_B": 0.84795,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "L4 pairs only",
+        "n": 6,
+        "mean": -0.22266666666666626,
+        "low": -0.634964629990228,
+        "high": 0.1896312966568954,
+        "10% of M_B": 0.8477666666666667,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without the pairs that hold a resumed run",
+        "n": 6,
+        "mean": -0.2416666666666664,
+        "low": -0.6359605530393585,
+        "high": 0.15262721970602575,
+        "10% of M_B": 0.8376333333333333,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 1",
+        "n": 9,
+        "mean": -0.061777777777777584,
+        "low": -0.36616590224162765,
+        "high": 0.24261034668607245,
+        "10% of M_B": 0.8507333333333333,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 2",
+        "n": 9,
+        "mean": -0.08177777777777756,
+        "low": -0.37901629851874175,
+        "high": 0.21546074296318662,
+        "10% of M_B": 0.8468444444444446,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 3",
+        "n": 9,
+        "mean": -0.08844444444444427,
+        "low": -0.38125024991593964,
+        "high": 0.2043613610270511,
+        "10% of M_B": 0.848088888888889,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 4",
+        "n": 9,
+        "mean": -0.10177777777777752,
+        "low": -0.38236945805065065,
+        "high": 0.1788139024950956,
+        "10% of M_B": 0.8456444444444445,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 51",
+        "n": 9,
+        "mean": 0.04022222222222233,
+        "low": -0.1383081824660721,
+        "high": 0.21875262691051675,
+        "10% of M_B": 0.8494222222222224,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 52",
+        "n": 9,
+        "mean": -0.07177777777777757,
+        "low": -0.37371509105223155,
+        "high": 0.23015953549667645,
+        "10% of M_B": 0.844888888888889,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 53",
+        "n": 9,
+        "mean": -0.019777777777777575,
+        "low": -0.310253398908972,
+        "high": 0.2706978433534169,
+        "10% of M_B": 0.8470000000000001,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 54",
+        "n": 9,
+        "mean": -0.062444444444444275,
+        "low": -0.36673776331553654,
+        "high": 0.24184887442664801,
+        "10% of M_B": 0.8477333333333334,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 55",
+        "n": 9,
+        "mean": -0.07444444444444434,
+        "low": -0.37535199528911145,
+        "high": 0.22646310640022274,
+        "10% of M_B": 0.8439777777777778,
+        "verdict by the rule": "no gain as large as 10%"
+      },
+      {
+        "pairs used": "without pair 56",
+        "n": 9,
+        "mean": -0.033999999999999905,
+        "low": -0.3336740877166745,
+        "high": 0.26567408771667467,
+        "10% of M_B": 0.8540666666666665,
+        "verdict by the rule": "no gain as large as 10%"
+      }
+    ],
+    "welch_t4_vs_l4": {
+      "t": 2.358899023164859,
+      "p": 0.051052881356247554
+    },
+    "wilcoxon_p": 1.0,
+    "sign_test": {
+      "positive": 6,
+      "pairs": 10,
+      "p": 0.5078125
+    },
+    "relative_saving": {
+      "mean": -0.007108781347321615,
+      "low": -0.038934493458627546,
+      "high": 0.024716930763984315
+    },
+    "success_change": {
+      "mean": -0.003399999999999992,
+      "low": -0.018496874547417694,
+      "high": 0.01169687454741771
+    },
+    "intervals": [
+      {
+        "interval": "t over pairs (the verdict)",
+        "mean": -0.05559999999999983,
+        "low": -0.323041706823966,
+        "high": 0.21184170682396636,
+        "width": 0.5348834136479323
+      },
+      {
+        "interval": "bootstrap over pairs, games fixed",
+        "mean": -0.05559999999999983,
+        "low": -0.2955999999999997,
+        "high": 0.1370099999999993,
+        "width": 0.432609999999999
+      },
+      {
+        "interval": "bootstrap over pairs and target animals",
+        "mean": -0.0556,
+        "low": -0.360641605394272,
+        "high": 0.21915953886564826,
+        "width": 0.5798011442599202
+      }
+    ]
+  },
+  "precision": {
+    "sd_D": 0.3738577269497045,
+    "se_D": 0.11822419380143803,
+    "p_no_saving": 0.6493336891146679,
+    "p_saving_at_least_bar": 1.5928784468781686e-05,
+    "one_sided_high": 0.16111829861027355,
+    "planned_sd_D": 0.5091168824543142,
+    "detectable_80": 0.37236280877112793,
+    "detectable_80_planned_sd": 0.5070811131556271,
+    "power_of_test_of_no_saving_at_bar": 0.9999925011578351,
+    "verdict_rule_at_bar": {
+      "supported": 0.50143,
+      "no gain as large as 10%": 0.02442,
+      "inconclusive": 0.47414999999999996
+    },
+    "verdict_rule_at_zero": {
+      "supported": 0.0,
+      "no gain as large as 10%": 1.0,
+      "inconclusive": 0.0
+    },
+    "pairing": [
+      {
+        "pairs": "all pairs",
+        "n": 10,
+        "correlation of M_B and M_I": 0.30320958424567085,
+        "sd of M_B": 0.2680974947041965,
+        "sd of M_I": 0.35423909063418363,
+        "paired se": 0.11822419380143803,
+        "unpaired se": 0.1404854440858554
+      },
+      {
+        "pairs": "L4",
+        "n": 6,
+        "correlation of M_B and M_I": 0.3732983657596523,
+        "sd of M_B": 0.3260366032620673,
+        "sd of M_I": 0.3724371982853845,
+        "paired se": 0.16039091135237193,
+        "unpaired se": 0.20207644318150722
+      },
+      {
+        "pairs": "T4",
+        "n": 4,
+        "correlation of M_B and M_I": 0.7008430647734294,
+        "sd of M_B": 0.196111362920833,
+        "sd of M_I": 0.08330466173430337,
+        "paired se": 0.07499999999999991,
+        "unpaired se": 0.10653559655501697
+      }
+    ]
+  },
+  "learning": [
+    {
+      "arm": "B",
+      "runs": "T4 runs (the start's GPU)",
+      "n": 4,
+      "test M": 8.4795,
+      "test change": -0.49650000000000105,
+      "low": -0.8085569411757797,
+      "high": -0.1844430588242224,
+      "success change": 0.02850000000000008,
+      "dev change": -0.20999999999999996,
+      "dev low": -0.8705972069204683,
+      "dev high": 0.45059720692046834
+    },
+    {
+      "arm": "B",
+      "runs": "all runs",
+      "n": 10,
+      "test M": 8.478399999999999,
+      "test change": -0.4976000000000009,
+      "low": -0.6893853943100815,
+      "high": -0.30581460568992025,
+      "success change": 0.02540000000000009,
+      "dev change": -0.20200000000000012,
+      "dev low": -0.4645044705108601,
+      "dev high": 0.06050447051085983
+    },
+    {
+      "arm": "I",
+      "runs": "T4 runs (the start's GPU)",
+      "n": 4,
+      "test M": 8.284500000000001,
+      "test change": -0.6915000000000009,
+      "low": -0.8240563064746222,
+      "high": -0.5589436935253795,
+      "success change": 0.03300000000000003,
+      "dev change": -0.3124999999999998,
+      "dev low": -1.1336518346702928,
+      "dev high": 0.5086518346702934
+    },
+    {
+      "arm": "I",
+      "runs": "all runs",
+      "n": 10,
+      "test M": 8.534,
+      "test change": -0.44200000000000106,
+      "low": -0.6954073798499325,
+      "high": -0.1885926201500696,
+      "success change": 0.02200000000000002,
+      "dev change": -0.11499999999999985,
+      "dev low": -0.5216747909800533,
+      "dev high": 0.29167479098005356
+    }
+  ],
+  "curve_areas": {
+    "pairs": [
+      {
+        "pair": 1,
+        "B": 8.4625,
+        "I": 8.490833333333333,
+        "B \u2212 I": -0.028333333333332433
+      },
+      {
+        "pair": 2,
+        "B": 8.860000000000001,
+        "I": 9.438333333333333,
+        "B \u2212 I": -0.5783333333333314
+      },
+      {
+        "pair": 3,
+        "B": 8.3675,
+        "I": 8.200833333333332,
+        "B \u2212 I": 0.16666666666666785
+      },
+      {
+        "pair": 4,
+        "B": 8.956666666666667,
+        "I": 8.806666666666668,
+        "B \u2212 I": 0.14999999999999858
+      },
+      {
+        "pair": 51,
+        "B": 8.738333333333333,
+        "I": 8.966666666666667,
+        "B \u2212 I": -0.2283333333333335
+      },
+      {
+        "pair": 52,
+        "B": 8.9725,
+        "I": 8.938333333333333,
+        "B \u2212 I": 0.03416666666666757
+      },
+      {
+        "pair": 53,
+        "B": 8.74,
+        "I": 8.764999999999999,
+        "B \u2212 I": -0.02499999999999858
+      },
+      {
+        "pair": 54,
+        "B": 9.054166666666667,
+        "I": 8.968333333333332,
+        "B \u2212 I": 0.0858333333333352
+      },
+      {
+        "pair": 55,
+        "B": 8.904166666666667,
+        "I": 9.319166666666668,
+        "B \u2212 I": -0.4150000000000009
+      },
+      {
+        "pair": 56,
+        "B": 8.3325,
+        "I": 8.507499999999999,
+        "B \u2212 I": -0.17499999999999893
+      }
+    ],
+    "B_minus_I": {
+      "mean": -0.10133333333333265,
+      "low": -0.2776931763929074,
+      "high": 0.07502650972624213
+    }
+  },
+  "split": [
+    {
+      "pair": 1,
+      "gpu": "T4",
+      "D": 0.0,
+      "from fewer losses": -0.2875296523517383,
+      "from shorter wins": 0.287529652351738,
+      "losses B": 11,
+      "losses I": 22,
+      "moves per win B": 7.930470347648262,
+      "moves per win I": 7.629707112970712,
+      "won by I only": 7,
+      "won by B only": 18,
+      "same M": 0.518
+    },
+    {
+      "pair": 2,
+      "gpu": "T4",
+      "D": 0.17999999999999972,
+      "from fewer losses": 0.3618461538461539,
+      "from shorter wins": -0.18184615384615335,
+      "losses B": 19,
+      "losses I": 5,
+      "moves per win B": 8.076923076923077,
+      "moves per win I": 8.26060606060606,
+      "won by I only": 15,
+      "won by B only": 1,
+      "same M": 0.118
+    },
+    {
+      "pair": 3,
+      "gpu": "T4",
+      "D": 0.2400000000000002,
+      "from fewer losses": -0.10260940695296523,
+      "from shorter wins": 0.3426094069529661,
+      "losses B": 11,
+      "losses I": 15,
+      "moves per win B": 8.173824130879346,
+      "moves per win I": 7.820618556701031,
+      "won by I only": 7,
+      "won by B only": 11,
+      "same M": 0.476
+    },
+    {
+      "pair": 4,
+      "gpu": "T4",
+      "D": 0.35999999999999943,
+      "from fewer losses": 0.2578242677824268,
+      "from shorter wins": 0.10217573221757431,
+      "losses B": 22,
+      "losses I": 12,
+      "moves per win B": 8.108786610878662,
+      "moves per win I": 8.004098360655737,
+      "won by I only": 13,
+      "won by B only": 3,
+      "same M": 0.506
+    },
+    {
+      "pair": 51,
+      "gpu": "L4",
+      "D": -0.9179999999999993,
+      "from fewer losses": -0.5768281573498965,
+      "from shorter wins": -0.3411718426501039,
+      "losses B": 17,
+      "losses I": 39,
+      "moves per win B": 7.890269151138717,
+      "moves per win I": 8.260303687635576,
+      "won by I only": 5,
+      "won by B only": 27,
+      "same M": 0.474
+    },
+    {
+      "pair": 52,
+      "gpu": "L4",
+      "D": 0.08999999999999986,
+      "from fewer losses": 0.18176271186440676,
+      "from shorter wins": -0.0917627118644068,
+      "losses B": 28,
+      "losses I": 21,
+      "moves per win B": 8.016949152542374,
+      "moves per win I": 8.112734864300627,
+      "won by I only": 14,
+      "won by B only": 7,
+      "same M": 0.508
+    },
+    {
+      "pair": 53,
+      "gpu": "L4",
+      "D": -0.3780000000000001,
+      "from fewer losses": -0.10264742268041238,
+      "from shorter wins": -0.27535257731958845,
+      "losses B": 15,
+      "losses I": 19,
+      "moves per win B": 8.169072164948453,
+      "moves per win I": 8.455301455301456,
+      "won by I only": 9,
+      "won by B only": 13,
+      "same M": 0.128
+    },
+    {
+      "pair": 54,
+      "gpu": "L4",
+      "D": 0.006000000000000227,
+      "from fewer losses": 0.05235146443514644,
+      "from shorter wins": -0.046351464435146,
+      "losses B": 22,
+      "losses I": 20,
+      "moves per win B": 7.912133891213389,
+      "moves per win I": 7.960416666666666,
+      "won by I only": 14,
+      "won by B only": 12,
+      "same M": 0.3
+    },
+    {
+      "pair": 55,
+      "gpu": "L4",
+      "D": 0.11400000000000077,
+      "from fewer losses": -0.0762463465553236,
+      "from shorter wins": 0.19024634655532338,
+      "losses B": 21,
+      "losses I": 24,
+      "moves per win B": 8.292275574112734,
+      "moves per win I": 8.092436974789916,
+      "won by I only": 8,
+      "won by B only": 11,
+      "same M": 0.384
+    },
+    {
+      "pair": 56,
+      "gpu": "L4",
+      "D": -0.2499999999999991,
+      "from fewer losses": -0.15921298174442192,
+      "from shorter wins": -0.09078701825557849,
+      "losses B": 7,
+      "losses I": 13,
+      "moves per win B": 7.732251521298174,
+      "moves per win I": 7.825462012320329,
+      "won by I only": 3,
+      "won by B only": 9,
+      "same M": 0.446
+    }
+  ],
+  "play": [
+    {
+      "run": "start",
+      "arm": "start",
+      "losses": 30,
+      "early_guess": 30,
+      "move_limit": 0,
+      "moves per win": 8.208510638297872,
+      "repeats per game": 0.368,
+      "questions at 2 left per game": 2.322,
+      "share useless": 0.7639965546942291,
+      "early EIG": 0.7286616459713261,
+      "mean question EIG": 0.6077347129310297
+    },
+    {
+      "run": "B-p01",
+      "arm": "B",
+      "losses": 11,
+      "early_guess": 11,
+      "move_limit": 0,
+      "moves per win": 7.930470347648262,
+      "repeats per game": 0.174,
+      "questions at 2 left per game": 2.324,
+      "share useless": 0.729776247848537,
+      "early EIG": 0.7587353390714157,
+      "mean question EIG": 0.6504723439062697
+    },
+    {
+      "run": "I-p01",
+      "arm": "I",
+      "losses": 22,
+      "early_guess": 22,
+      "move_limit": 0,
+      "moves per win": 7.629707112970712,
+      "repeats per game": 0.196,
+      "questions at 2 left per game": 2.116,
+      "share useless": 0.7315689981096408,
+      "early EIG": 0.7585410744169258,
+      "mean question EIG": 0.6532562705860369
+    },
+    {
+      "run": "B-p02",
+      "arm": "B",
+      "losses": 19,
+      "early_guess": 19,
+      "move_limit": 0,
+      "moves per win": 8.076923076923077,
+      "repeats per game": 0.332,
+      "questions at 2 left per game": 2.314,
+      "share useless": 0.7407087294727744,
+      "early EIG": 0.7531296343452938,
+      "mean question EIG": 0.6382142023794577
+    },
+    {
+      "run": "I-p02",
+      "arm": "I",
+      "losses": 5,
+      "early_guess": 4,
+      "move_limit": 1,
+      "moves per win": 8.26060606060606,
+      "repeats per game": 0.126,
+      "questions at 2 left per game": 2.244,
+      "share useless": 0.7156862745098039,
+      "early EIG": 0.7201515064947851,
+      "mean question EIG": 0.6101278556688912
+    },
+    {
+      "run": "B-p03",
+      "arm": "B",
+      "losses": 11,
+      "early_guess": 11,
+      "move_limit": 0,
+      "moves per win": 8.173824130879346,
+      "repeats per game": 0.39,
+      "questions at 2 left per game": 2.354,
+      "share useless": 0.7374681393372983,
+      "early EIG": 0.7635421445130155,
+      "mean question EIG": 0.6495369696157619
+    },
+    {
+      "run": "I-p03",
+      "arm": "I",
+      "losses": 15,
+      "early_guess": 15,
+      "move_limit": 0,
+      "moves per win": 7.820618556701031,
+      "repeats per game": 0.336,
+      "questions at 2 left per game": 2.116,
+      "share useless": 0.7088846880907372,
+      "early EIG": 0.7710373455940068,
+      "mean question EIG": 0.6690454565381496
+    },
+    {
+      "run": "B-p04",
+      "arm": "B",
+      "losses": 22,
+      "early_guess": 16,
+      "move_limit": 6,
+      "moves per win": 8.108786610878662,
+      "repeats per game": 0.474,
+      "questions at 2 left per game": 2.226,
+      "share useless": 0.7205750224618149,
+      "early EIG": 0.7226532394198811,
+      "mean question EIG": 0.6128558514711997
+    },
+    {
+      "run": "I-p04",
+      "arm": "I",
+      "losses": 12,
+      "early_guess": 12,
+      "move_limit": 0,
+      "moves per win": 8.004098360655737,
+      "repeats per game": 0.198,
+      "questions at 2 left per game": 2.288,
+      "share useless": 0.7106643356643356,
+      "early EIG": 0.7418022997250187,
+      "mean question EIG": 0.625570828601064
+    },
+    {
+      "run": "B-p51",
+      "arm": "B",
+      "losses": 17,
+      "early_guess": 17,
+      "move_limit": 0,
+      "moves per win": 7.890269151138717,
+      "repeats per game": 0.232,
+      "questions at 2 left per game": 2.144,
+      "share useless": 0.7182835820895522,
+      "early EIG": 0.7634833872700374,
+      "mean question EIG": 0.6604636999786951
+    },
+    {
+      "run": "I-p51",
+      "arm": "I",
+      "losses": 39,
+      "early_guess": 39,
+      "move_limit": 0,
+      "moves per win": 8.260303687635576,
+      "repeats per game": 1.244,
+      "questions at 2 left per game": 2.028,
+      "share useless": 0.7435897435897436,
+      "early EIG": 0.7461410576017659,
+      "mean question EIG": 0.6344828224513872
+    },
+    {
+      "run": "B-p52",
+      "arm": "B",
+      "losses": 28,
+      "early_guess": 28,
+      "move_limit": 0,
+      "moves per win": 8.016949152542374,
+      "repeats per game": 0.556,
+      "questions at 2 left per game": 2.214,
+      "share useless": 0.7407407407407407,
+      "early EIG": 0.7540192743428908,
+      "mean question EIG": 0.6429214903358811
+    },
+    {
+      "run": "I-p52",
+      "arm": "I",
+      "losses": 21,
+      "early_guess": 21,
+      "move_limit": 0,
+      "moves per win": 8.112734864300627,
+      "repeats per game": 0.48,
+      "questions at 2 left per game": 2.208,
+      "share useless": 0.7346014492753623,
+      "early EIG": 0.7469850533809251,
+      "mean question EIG": 0.6311778139111016
+    },
+    {
+      "run": "B-p53",
+      "arm": "B",
+      "losses": 15,
+      "early_guess": 15,
+      "move_limit": 0,
+      "moves per win": 8.169072164948453,
+      "repeats per game": 0.476,
+      "questions at 2 left per game": 2.154,
+      "share useless": 0.6991643454038997,
+      "early EIG": 0.7300716291700626,
+      "mean question EIG": 0.6202975932874928
+    },
+    {
+      "run": "I-p53",
+      "arm": "I",
+      "losses": 19,
+      "early_guess": 19,
+      "move_limit": 0,
+      "moves per win": 8.455301455301456,
+      "repeats per game": 0.448,
+      "questions at 2 left per game": 2.394,
+      "share useless": 0.7518796992481203,
+      "early EIG": 0.7372377661178102,
+      "mean question EIG": 0.6087489395984537
+    },
+    {
+      "run": "B-p54",
+      "arm": "B",
+      "losses": 22,
+      "early_guess": 4,
+      "move_limit": 18,
+      "moves per win": 7.912133891213389,
+      "repeats per game": 0.406,
+      "questions at 2 left per game": 2.16,
+      "share useless": 0.7185185185185186,
+      "early EIG": 0.718074081294332,
+      "mean question EIG": 0.6117250717361901
+    },
+    {
+      "run": "I-p54",
+      "arm": "I",
+      "losses": 20,
+      "early_guess": 20,
+      "move_limit": 0,
+      "moves per win": 7.960416666666666,
+      "repeats per game": 0.612,
+      "questions at 2 left per game": 2.162,
+      "share useless": 0.7160037002775208,
+      "early EIG": 0.7628264882399128,
+      "mean question EIG": 0.6382972392955175
+    },
+    {
+      "run": "B-p55",
+      "arm": "B",
+      "losses": 21,
+      "early_guess": 21,
+      "move_limit": 0,
+      "moves per win": 8.292275574112734,
+      "repeats per game": 0.628,
+      "questions at 2 left per game": 2.292,
+      "share useless": 0.7443280977312391,
+      "early EIG": 0.7311330964666832,
+      "mean question EIG": 0.6167822095190796
+    },
+    {
+      "run": "I-p55",
+      "arm": "I",
+      "losses": 24,
+      "early_guess": 24,
+      "move_limit": 0,
+      "moves per win": 8.092436974789916,
+      "repeats per game": 0.608,
+      "questions at 2 left per game": 2.31,
+      "share useless": 0.7489177489177489,
+      "early EIG": 0.7482160332269029,
+      "mean question EIG": 0.6270269152825969
+    },
+    {
+      "run": "B-p56",
+      "arm": "B",
+      "losses": 7,
+      "early_guess": 7,
+      "move_limit": 0,
+      "moves per win": 7.732251521298174,
+      "repeats per game": 0.108,
+      "questions at 2 left per game": 2.034,
+      "share useless": 0.6922320550639135,
+      "early EIG": 0.768227057874864,
+      "mean question EIG": 0.6673455571969387
+    },
+    {
+      "run": "I-p56",
+      "arm": "I",
+      "losses": 13,
+      "early_guess": 13,
+      "move_limit": 0,
+      "moves per win": 7.825462012320329,
+      "repeats per game": 0.198,
+      "questions at 2 left per game": 2.09,
+      "share useless": 0.7043062200956938,
+      "early EIG": 0.748869086131451,
+      "mean question EIG": 0.6468329117925289
+    }
+  ],
+  "play_change": [
+    {
+      "measure": "losses",
+      "start": 30.0,
+      "arm B, mean": 17.3,
+      "arm I, mean": 19.0,
+      "I \u2212 B": 1.7,
+      "low": -5.848437273708853,
+      "high": 9.248437273708852
+    },
+    {
+      "measure": "early_guess",
+      "start": 30.0,
+      "arm B, mean": 14.9,
+      "arm I, mean": 18.9,
+      "I \u2212 B": 4.0,
+      "low": -3.7926854386981033,
+      "high": 11.792685438698104
+    },
+    {
+      "measure": "move_limit",
+      "start": 0.0,
+      "arm B, mean": 2.4,
+      "arm I, mean": 0.1,
+      "I \u2212 B": -2.3,
+      "low": -6.485500215023131,
+      "high": 1.8855002150231313
+    },
+    {
+      "measure": "moves per win",
+      "start": 8.208510638297872,
+      "arm B, mean": 8.030295562158319,
+      "arm I, mean": 8.042168575194811,
+      "I \u2212 B": 0.011873013036492085,
+      "low": -0.1629443432701349,
+      "high": 0.18669036934311906
+    },
+    {
+      "measure": "repeats per game",
+      "start": 0.368,
+      "arm B, mean": 0.37760000000000005,
+      "arm I, mean": 0.4446,
+      "I \u2212 B": 0.06699999999999998,
+      "low": -0.1896839073937903,
+      "high": 0.32368390739379027
+    },
+    {
+      "measure": "questions at 2 left per game",
+      "start": 2.322,
+      "arm B, mean": 2.2216,
+      "arm I, mean": 2.1955999999999998,
+      "I \u2212 B": -0.025999999999999933,
+      "low": -0.12616359175491879,
+      "high": 0.07416359175491893
+    },
+    {
+      "measure": "share useless",
+      "start": 0.7639965546942291,
+      "arm B, mean": 0.7241795478668289,
+      "arm I, mean": 0.7266102857778708,
+      "I \u2212 B": 0.0024307379110418805,
+      "low": -0.01462429298201887,
+      "high": 0.01948576880410263
+    },
+    {
+      "measure": "early EIG",
+      "start": 0.7286616459713261,
+      "arm B, mean": 0.7463068883768477,
+      "arm I, mean": 0.7481807710929506,
+      "I \u2212 B": 0.0018738827161028037,
+      "low": -0.014204011520414552,
+      "high": 0.01795177695262016
+    },
+    {
+      "measure": "mean question EIG",
+      "start": 0.6077347129310297,
+      "arm B, mean": 0.6370614989426967,
+      "arm I, mean": 0.6344567053725727,
+      "I \u2212 B": -0.0026047935701238867,
+      "low": -0.016608846490640684,
+      "high": 0.011399259350392911
+    }
+  ],
+  "late_kl": {
+    "per_pair": [
+      {
+        "pair": 1,
+        "B": 0.004554310933599481,
+        "I": 0.004875757813351811,
+        "largest single KL, B": 0.03949327361260657,
+        "at update, B": 59,
+        "largest single KL, I": 0.079982499799371,
+        "at update, I": 13,
+        "I / B": 1.0705807935468024
+      },
+      {
+        "pair": 2,
+        "B": 0.011172804752277443,
+        "I": 0.011918179006897844,
+        "largest single KL, B": 0.04906632842903491,
+        "at update, B": 46,
+        "largest single KL, I": 0.022872129075039993,
+        "at update, I": 19,
+        "I / B": 1.066713262349677
+      },
+      {
+        "pair": 3,
+        "B": 0.010481029821676202,
+        "I": 0.01501253266906133,
+        "largest single KL, B": 0.025173878282657824,
+        "at update, B": 33,
+        "largest single KL, I": 0.049053266950068064,
+        "at update, I": 51,
+        "I / B": 1.4323528245300248
+      },
+      {
+        "pair": 4,
+        "B": 0.00800958260515472,
+        "I": 0.009192001169139985,
+        "largest single KL, B": 0.1226307787001133,
+        "at update, B": 23,
+        "largest single KL, I": 0.03183243278908776,
+        "at update, I": 55,
+        "I / B": 1.1476254908994006
+      },
+      {
+        "pair": 51,
+        "B": 0.0072293116209039,
+        "I": 0.011658216335490579,
+        "largest single KL, B": 0.024934028617281,
+        "at update, B": 49,
+        "largest single KL, I": 0.06920647357037524,
+        "at update, I": 9,
+        "I / B": 1.612631595763598
+      },
+      {
+        "pair": 52,
+        "B": 0.007588340326037724,
+        "I": 0.0075714594258897705,
+        "largest single KL, B": 0.10080479975704293,
+        "at update, B": 9,
+        "largest single KL, I": 0.043516093675862066,
+        "at update, I": 13,
+        "I / B": 0.9977754160432117
+      },
+      {
+        "pair": 53,
+        "B": 0.01034513078047894,
+        "I": 0.011557508805708494,
+        "largest single KL, B": 0.03841001091495855,
+        "at update, B": 58,
+        "largest single KL, I": 0.038976126663328614,
+        "at update, I": 15,
+        "I / B": 1.1171931076518906
+      },
+      {
+        "pair": 54,
+        "B": 0.0037574441703327466,
+        "I": 0.018066346157866064,
+        "largest single KL, B": 0.13484094914019806,
+        "at update, B": 20,
+        "largest single KL, I": 0.9276922452118015,
+        "at update, I": 59,
+        "I / B": 4.808147596845377
+      },
+      {
+        "pair": 55,
+        "B": 0.007895196657045744,
+        "I": 0.008575408297474496,
+        "largest single KL, B": 0.3741729934554314,
+        "at update, B": 24,
+        "largest single KL, I": 0.02386277902405709,
+        "at update, I": 46,
+        "I / B": 1.0861551231686832
+      },
+      {
+        "pair": 56,
+        "B": 0.012412428528477903,
+        "I": 0.008767058345256373,
+        "largest single KL, B": 0.028598190598131623,
+        "at update, B": 48,
+        "largest single KL, I": 0.033007672464009374,
+        "at update, I": 54,
+        "I / B": 0.7063128963959038
+      }
+    ],
+    "log_ratio": {
+      "mean": 0.25215156453267573,
+      "low": -0.11380347486915099,
+      "high": 0.6181066039345025
+    }
+  },
+  "separation": [
+    {
+      "run": "I-p01",
+      "first update": 0.008854020083960301,
+      "updates 1-20": 0.01618449971407443,
+      "updates 21-40": 0.013556803378549032,
+      "updates 41-60": 0.013945338447991174,
+      "bonus sd within a group": 0.04079019583581809,
+      "task reward sd within a group": 0.16008976091466207
+    },
+    {
+      "run": "I-p02",
+      "first update": 0.010569956539143055,
+      "updates 1-20": 0.014965558342426855,
+      "updates 21-40": 0.011102300180090285,
+      "updates 41-60": 0.015523223320141444,
+      "bonus sd within a group": 0.03960273588934937,
+      "task reward sd within a group": 0.16068167194145724
+    },
+    {
+      "run": "I-p03",
+      "first update": 0.0010151673748595158,
+      "updates 1-20": 0.01078907889133185,
+      "updates 21-40": 0.00972235408764277,
+      "updates 41-60": 0.009684698152276794,
+      "bonus sd within a group": 0.03865803696039164,
+      "task reward sd within a group": 0.16146665661239543
+    },
+    {
+      "run": "I-p04",
+      "first update": 0.007872362736120353,
+      "updates 1-20": 0.009664478535562071,
+      "updates 21-40": 0.021552426607088004,
+      "updates 41-60": 0.01274498568497806,
+      "bonus sd within a group": 0.04224775229625963,
+      "task reward sd within a group": 0.1633233096016313
+    },
+    {
+      "run": "I-p51",
+      "first update": 0.006285481403741633,
+      "updates 1-20": 0.017065945440944974,
+      "updates 21-40": 0.0159331632583517,
+      "updates 41-60": 0.013108550381015882,
+      "bonus sd within a group": 0.04313213928986514,
+      "task reward sd within a group": 0.16322101724591315
+    },
+    {
+      "run": "I-p52",
+      "first update": 0.024842831009959876,
+      "updates 1-20": 0.010812071537082302,
+      "updates 21-40": 0.013474711221377,
+      "updates 41-60": 0.009693064986859956,
+      "bonus sd within a group": 0.0413760864005454,
+      "task reward sd within a group": 0.16922272850455297
+    },
+    {
+      "run": "I-p53",
+      "first update": 0.06889108746010242,
+      "updates 1-20": 0.015666704484536442,
+      "updates 21-40": 0.01571042960140201,
+      "updates 41-60": 0.01488105388018146,
+      "bonus sd within a group": 0.041234594888766525,
+      "task reward sd within a group": 0.15651724987219418
+    },
+    {
+      "run": "I-p54",
+      "first update": 0.012800907661178251,
+      "updates 1-20": 0.012383760710516944,
+      "updates 21-40": 0.018985445310837124,
+      "updates 41-60": 0.014705958781020767,
+      "bonus sd within a group": 0.04199504802424544,
+      "task reward sd within a group": 0.1632009206565557
+    },
+    {
+      "run": "I-p55",
+      "first update": 0.006103108862394624,
+      "updates 1-20": 0.015766163676680933,
+      "updates 21-40": 0.008379361189695067,
+      "updates 41-60": 0.010065539319505823,
+      "bonus sd within a group": 0.04229966574069657,
+      "task reward sd within a group": 0.17954744662265978
+    },
+    {
+      "run": "I-p56",
+      "first update": 0.0261601315422908,
+      "updates 1-20": 0.015352872327398903,
+      "updates 21-40": 0.01030995976044402,
+      "updates 41-60": 0.012189856784830089,
+      "bonus sd within a group": 0.041205172750702596,
+      "task reward sd within a group": 0.16430990364525322
+    }
+  ],
+  "resumes": [
+    {
+      "run": "B-p02",
+      "resumed after update": 40,
+      "KL, 3 updates before": 0.008710760176957896,
+      "KL, 3 updates after": 0.009884107319521718,
+      "same updates, median of runs never resumed": 0.006823202661810986,
+      "own KL at updates 2-4 (a restart)": 0.00019589428309056225,
+      "KL at the first update after": 0.013130768275004812
+    },
+    {
+      "run": "B-p03",
+      "resumed after update": 20,
+      "KL, 3 updates before": 0.003957148371531123,
+      "KL, 3 updates after": 0.006745032933395123,
+      "same updates, median of runs never resumed": 0.004797131813878271,
+      "own KL at updates 2-4 (a restart)": 0.002593639476382729,
+      "KL at the first update after": 0.005220296061452245
+    },
+    {
+      "run": "B-p04",
+      "resumed after update": 40,
+      "KL, 3 updates before": 0.009400736824318301,
+      "KL, 3 updates after": 0.009587855866508713,
+      "same updates, median of runs never resumed": 0.006823202661810986,
+      "own KL at updates 2-4 (a restart)": 7.169973716258937e-05,
+      "KL at the first update after": 0.008239621165557764
+    },
+    {
+      "run": "I-p03",
+      "resumed after update": 50,
+      "KL, 3 updates before": 0.015570478867933465,
+      "KL, 3 updates after": 0.028274870113818906,
+      "same updates, median of runs never resumed": 0.010770456849665303,
+      "own KL at updates 2-4 (a restart)": 0.00048336994957291307,
+      "KL at the first update after": 0.049053266950068064
+    },
+    {
+      "run": "I-p55",
+      "resumed after update": 50,
+      "KL, 3 updates before": 0.010682567539333832,
+      "KL, 3 updates after": 0.006947015737144587,
+      "same updates, median of runs never resumed": 0.010770456849665303,
+      "own KL at updates 2-4 (a restart)": 0.0013189183224161145,
+      "KL at the first update after": 0.007007881846220698
+    }
+  ],
+  "context": {
+    "e13_dev_M": {
+      "B": {
+        "0": 8.09,
+        "1": 8.53,
+        "2": 8.225
+      },
+      "I": {
+        "0": 8.08,
+        "1": 8.085,
+        "2": 8.875
+      }
+    },
+    "e15_test_M": {
+      "B": {
+        "40": 8.07,
+        "41": 8.246,
+        "42": 8.328,
+        "43": 8.35
+      },
+      "I": {
+        "40": 7.506,
+        "41": 7.472,
+        "42": 7.28,
+        "43": 7.164
+      }
+    },
+    "e15_h1": {
+      "verdict": "supported",
+      "mean": 0.8929999999999989,
+      "low": 0.6261564300404303,
+      "high": 1.1598435699595675,
+      "bar": 0.8248500000000001
+    },
+    "start_played_utc": {
+      "E14": [
+        "2026-12-17T21:45:05.830429+00:00",
+        "2026-12-17T21:55:57.760288+00:00"
+      ],
+      "E15": [
+        "2026-12-17T22:20:30.701380+00:00",
+        "2026-12-17T22:30:27.760008+00:00"
+      ]
+    }
+  },
+  "separation_counterfactual": [
+    {
+      "reward": "c 0.05, \u03bb 1 (as trained)",
+      "first update": 0.01733950546737495,
+      "updates 1-20": 0.013865113366055615
+    },
+    {
+      "reward": "c 0.01, \u03bb 1",
+      "first update": 0.05328837163445145,
+      "updates 1-20": 0.04526460839265352
+    },
+    {
+      "reward": "c 0.05, \u03bb 0.2",
+      "first update": 0.0009258304243970672,
+      "updates 1-20": 0.0006977540761826662
+    },
+    {
+      "reward": "c 0.01, \u03bb 0.2",
+      "first update": 0.004724771419866281,
+      "updates 1-20": 0.0024707158312311517
+    }
+  ]
+}

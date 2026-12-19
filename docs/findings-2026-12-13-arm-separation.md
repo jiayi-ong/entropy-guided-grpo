@@ -337,3 +337,18 @@ listed options for the team. Where they stand after the main run, E15 (`results/
   `feat/hyperparameter-tuning`). This agrees with this report's reading for per-game credit.
 
 The text above is unchanged.
+
+## Update (2026-12-18, after E14's review)
+
+E14 measured this report's distinct share in real training with per-game credit, on arm I's own
+training games (record `results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`,
+"Note added after the review").
+- **At E14's move cost, c = 0.05,** the share was 1.7% at the first update, when the policy still
+  equals the start, then 1.4%, 1.4% and 1.3% over the thirds of 60 updates. At λ = 0.2 it would be
+  0.07%.
+- **At this report's c = 0.01, on the same games,** it would be 5.3% at the first update.
+- So the share depends on the move cost: a larger c widens the task reward's spread within a group
+  while the bonus stays the same. This report's numbers hold at c = 0.01. At c = 0.05 the bonus
+  repeats the outcome even more, and training did not change that.
+
+The text above is unchanged.

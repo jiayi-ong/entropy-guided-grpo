@@ -240,3 +240,17 @@ What this means for comparisons of single runs (an interpretation):
   process. So each run's peak of 7.92 to 7.97 GiB allocated is the session's largest so far, as
   its reserved peak is.
 - **The text above is unchanged.**
+
+## Note added after E14 (2026-12-18)
+
+E14's test of H1 trained arm B ten more times at this run's setting with per-game credit (its own
+code; seeds 11 to 14 on T4s and 61 to 66 on an L4; record
+`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`).
+- **The seed spread replicates.** Over those ten runs, greedy dev M at update 60 has an sd of 0.37
+  moves, against the 0.36 measured here. On the 500 test games, test M has an sd of 0.27 for arm B
+  and 0.35 for arm I, and the difference within a pair varied by 0.37.
+- **Learning by the rule is rarer than this run's three seeds suggested.** 2 of the 10 runs pass
+  Eq. E12.3's bar on the dev games (mean change −0.20, −0.47 to +0.06), while M on the 500 test
+  games fell by 0.50 (−0.69 to −0.31).
+- E14's search found no setting that its model judged better than this one. The text above is
+  unchanged.
