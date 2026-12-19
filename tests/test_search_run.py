@@ -45,10 +45,10 @@ TEST_SPEC = RunSpec.test("I", 1, CONFIG, seed=11, gpu="L4")
 @pytest.fixture(scope="module")
 def context(tmp_path_factory: pytest.TempPathFactory) -> RunContext:
     torch.set_num_threads(1)
-    smoke = load_search_settings(PROJECT / "configs/explore/search_smoke.json")
-    shared = with_overrides(load_json(PROJECT / "configs/explore/shared.json"), smoke["shared"])
+    smoke = load_search_settings(PROJECT / "configs/experiments/search_smoke.json")
+    shared = with_overrides(load_json(PROJECT / "configs/experiments/shared.json"), smoke["shared"])
     settings = with_overrides(
-        load_search_settings(PROJECT / "configs/explore/search.json"), smoke["search"]
+        load_search_settings(PROJECT / "configs/experiments/search.json"), smoke["search"]
     )
     assets = tmp_path_factory.mktemp("e14_tiny")
     create_tiny_assets(assets, context_length=shared["model"]["max_context_tokens"])

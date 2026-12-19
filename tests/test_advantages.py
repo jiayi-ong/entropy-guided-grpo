@@ -172,7 +172,7 @@ def test_numpy_loss_matches_trl(
     assert trl_loss == pytest.approx(reference, abs=1e-5)
 
 
-# Per-move credit (notebooks/explore/README.md, section 4, "Per-move credit").
+# Per-move credit (notebooks/experiments/README.md, section 4, "Per-move credit").
 GROUP = [np.array([-0.1, 1.0]), np.array([-0.1, -0.1, -0.2])]  # returns 0.9 and -0.4
 
 

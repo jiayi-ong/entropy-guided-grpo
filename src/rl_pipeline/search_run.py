@@ -92,8 +92,8 @@ def build_context(
     """Load the games and the tokenizer once per session, and check the splits.
 
     Args:
-        shared: configs/explore/shared.json (with the smoke changes in smoke mode).
-        settings: configs/explore/search.json (likewise).
+        shared: configs/experiments/shared.json (with the smoke changes in smoke mode).
+        settings: configs/experiments/search.json (likewise).
         project: The repository's root, where the data paths start.
         start_adapter: E3's SFT adapter; None for the tiny model.
         tiny_assets: The tiny model's folder, used when the model's name is "tiny".

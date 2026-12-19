@@ -52,7 +52,7 @@ class SearchSpace:
 
     @staticmethod
     def from_settings(settings: dict[str, Any]) -> "SearchSpace":
-        """Build the space from the "space" section of configs/explore/search.json."""
+        """Build the space from the "space" section of configs/experiments/search.json."""
         return SearchSpace(
             tuple(Dimension(name, **spec) for name, spec in settings["space"].items())
         )
@@ -96,7 +96,7 @@ def distance(space: SearchSpace, a: Config, b: Config) -> float:
 
 
 def load_search_settings(path: Path) -> dict[str, Any]:
-    """Read the search's settings (configs/explore/search.json)."""
+    """Read the search's settings (configs/experiments/search.json)."""
     settings: dict[str, Any] = load_json(path)
     return settings
 

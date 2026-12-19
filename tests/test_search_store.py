@@ -14,7 +14,7 @@ from integration.artifacts import file_hash, write_json
 from integration.search_store import RunSpec, SearchStore, e13_dev_M, e13_observations, other_stores
 
 PROJECT = Path(__file__).resolve().parents[1]
-SETTINGS = load_search_settings(PROJECT / "configs/explore/search.json")
+SETTINGS = load_search_settings(PROJECT / "configs/experiments/search.json")
 CONFIG = Config(move_cost=0.1, learning_rate=3e-5, beta=0.03, temperature=1.15)
 OTHER = Config(move_cost=0.05, learning_rate=2e-5, beta=0.04, temperature=1.0)
 

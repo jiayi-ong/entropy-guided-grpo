@@ -244,7 +244,7 @@ def one_update(
         "per_device_train_batch_size": microbatch,
         "gradient_accumulation_steps": accumulation,
         "steps_per_generation": accumulation,
-        # The decided loss settings (configs/explore/shared.json).
+        # The decided loss settings (configs/experiments/shared.json).
         "loss_type": "dr_grpo",
         "scale_rewards": "none",
         "beta": 0.04,

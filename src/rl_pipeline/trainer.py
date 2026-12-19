@@ -328,7 +328,7 @@ class GameGRPOTrainer(GRPOTrainer):
         """TRL's batch, with the credit of every move logged, and M4's advantages if chosen.
 
         Under "per_game" the batch is TRL's own; each move is logged with its sample's
-        advantage. Under "state_value" (M4, Eq. M4 in notebooks/explore/README.md, section 4):
+        advantage. Under "state_value" (M4, Eq. M4 in notebooks/experiments/README.md, section 4):
 
             A_t = r_t + V(k_{t+1}) - V(k_t) + b_t,   V = 0 after the last move,
 

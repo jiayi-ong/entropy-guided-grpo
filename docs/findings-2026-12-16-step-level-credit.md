@@ -102,7 +102,7 @@ credit that leaves the outcome out.
 ## 2. What per-move credit should find at this start
 
 E4's iteration-3 run sampled 8 games for each of 64 training games at T = 1.0 (512 games). Its
-play table (`results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/`,
+play table (`results/experiments/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/`,
 `play_by_candidates_left.csv` and `play_summary.json`):
 
 | Candidates left | Questions | Share that rule nothing out | Guesses | Guess win rate |
@@ -264,7 +264,7 @@ differ in information gathered.
 2. **32-candidate games.** The data already holds 2,000 training, 200 dev and 500 test games
    with 32 candidates. The abstract allows 16 or 32, and its fallback says "if reward variation
    vanishes, adjust difficulty". The decision tree already names 32 candidates
-   (`notebooks/explore/README.md`, "What to do when a notebook finds a problem").
+   (`notebooks/experiments/README.md`, "What to do when a notebook finds a problem").
    - *Cost:* longer prompts (E1's memory check), and a warm start trained on 16-candidate games.
 3. **Branching at decisive states.** Play several continuations from the same state with 2 left.
    This gives mixed outcomes exactly at the decision that matters, and an exact-state reference
@@ -321,11 +321,11 @@ differ in information gathered.
   Le Roux, N. (2025). VinePPO: refining credit assignment in RL training of LLMs. ICML 2025.
   (The literature review's [15].)
 - `docs/decision-2026-12-15-per-move-credit.md`; `docs/findings-2026-12-13-arm-separation.md`;
-  `results/explore/README.md`, iteration 3.
+  `results/experiments/README.md`, iteration 3.
 
 ## Update (2026-12-16, after E10's fifth run)
 
-E10's fifth run (`results/explore/iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/`)
+E10's fifth run (`results/experiments/iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/`)
 measured M4 at the advantage level. One rule in section 3 was revisited after its data:
 - **Then:** "Fail, don't merge." Every k has its own value, and a k with too few moves fails
   the run's gate.
@@ -343,7 +343,7 @@ repeats it with the rule.
 
 ## Update (2026-12-16, after E11's fourth run)
 
-E11's fourth run (`results/explore/iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/`)
+E11's fourth run (`results/experiments/iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/`)
 measured M4 in real gradients at learning rate 0, on 48 games at T = 1.0, with new samples and
 each game's values from E10's sixth run. Its bar was read in two halves, as section 6 proposed.
 Neither half passed, so, by the rule committed before the run, M4 is set aside and every arm
@@ -377,7 +377,7 @@ measure its signal with more games is a team decision (the run's record).
 
 The team decision this report left open was taken on 2026-12-17: M4 became the credit rule of
 every arm in the main run, E15 (`docs/decision-2026-12-17-step-level-credit.md`). E15
-(`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`) trained arms B, I and U with M4 for 60 updates at c = 0.05, learning rate 2e-5 and
+(`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`) trained arms B, I and U with M4 for 60 updates at c = 0.05, learning rate 2e-5 and
 λ = 1. Against this report:
 - **M4 trains stably.** Every gate passed in all ten runs, M4's own gates included.
 - **In training, M4 did separate arms I and B.** The sentence above, "it does not separate arms I

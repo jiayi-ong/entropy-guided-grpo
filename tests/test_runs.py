@@ -1,4 +1,4 @@
-"""Run records, time budgets and check tables shared by the explore notebooks."""
+"""Run records, time budgets and check tables shared by the experiment notebooks."""
 
 import json
 import random
@@ -88,7 +88,7 @@ def _null_paths(value: object, prefix: str = "") -> list[str]:
 
 
 def test_shared_config_lists_every_null_as_pending() -> None:
-    shared = json.loads(Path("configs/explore/shared.json").read_text())
+    shared = json.loads(Path("configs/experiments/shared.json").read_text())
     pending = shared["pending"]
     for path in _null_paths({k: v for k, v in shared.items() if k != "pending"}):
         assert path in pending, f"{path} is null but no notebook is named to decide it"

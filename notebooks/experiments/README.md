@@ -3,7 +3,7 @@
 These notebooks (E1 to E8) run before the main GRPO runs. Each one answers one question whose
 answer sets part of the main-run design or configuration. Each runs in 1–1.5 hours or less
 on a free Colab or Kaggle T4 (E2 runs on any CPU), writes its raw rows and a decision
-record, and proposes values for `configs/explore/shared.json`.
+record, and proposes values for `configs/experiments/shared.json`.
 
 Two diagnostic notebooks, E10 and E11, were added in iteration 3. They decide no key. E4's
 gradient check found that at the hint start two independent updates agree only about 13%;
@@ -18,8 +18,8 @@ I and U, in a queue that resumes across sessions as E13's does (section 6). It f
 2026-12-18: H1 supported, just at its bar; H2 no gain as large as its bar, in either half. That
 is at its setting: λ = 1 and 60 updates, with M4 credit. E14 tested H1 with per-game credit and
 found no gain as large as its 10% bar (reported apart). The record is
-`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`, and the central history,
-`results/explore/README.md`, tells the story.
+`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`, and the central history,
+`results/experiments/README.md`, tells the story.
 
 E14 takes a different road. Instead of testing one hand-picked idea, it searches automatically for
 training settings that make arm B learn, on several Colab GPUs at once (T4s and an L4), and then trains arms I and B
@@ -27,7 +27,7 @@ in pairs at the setting it chose, to test H1. It has four notebooks: one that ev
 for the analysis, which one person runs once at the end, and two local reviews of the results.
 It finished on 2026-12-18: the search chose the default setting, and the test found no gain as
 large as 10%. The record is
-`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`.
+`results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`.
 
 This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
@@ -278,7 +278,7 @@ passed, at either temperature.
 
 So the trainer change and the I-game arm do not follow, and every arm keeps per-game credit.
 Method 3 goes to iteration 3's team decision, with the other options
-([`results/explore/README.md`](../../results/explore/README.md), "Where iteration 3 stands").
+([`results/experiments/README.md`](../../results/experiments/README.md), "Where iteration 3 stands").
 
 **M4, state-value credit (revisited 2026-12-16; E10's fifth run and E11's fourth run).** M1
 and M2 gave each move its whole reward-to-go, so every move's credit still carried the game's
@@ -576,7 +576,7 @@ last update, because its second part is a test of H1 (at λ = 1, within 60 updat
 E15, the main run, plays all 500 of them at the start and once per run after the last update,
 because H1 is about the test games. No setting is chosen on them, and the two are reported
 apart. A later main run plays new test games, or its report says that E14 and E15 played these
-500 first. What E14's test can claim is in its entry in `results/explore/README.md`.
+500 first. What E14's test can claim is in its entry in `results/experiments/README.md`.
 
 **Separate seeds** (`seeds` in `shared.json`) for each source of randomness: controller
 players, policy sampling (the same seed for a given seed index in every arm), the S-arm
@@ -694,8 +694,8 @@ Open notebooks straight from the repository; don't upload copies to Drive, which
 date when the branch changes.
 
 - **How.** In Colab: File → Open notebook → GitHub tab → `jiayi-ong/entropy-guided-grpo`,
-  branch `rl-experiments`, then `notebooks/explore/E#_….ipynb`. A direct link also works:
-  `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/rl-experiments/notebooks/explore/<file>.ipynb`.
+  branch `rl-experiments`, then `notebooks/experiments/E#_….ipynb`. A direct link also works:
+  `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/rl-experiments/notebooks/experiments/<file>.ipynb`.
 - **`GIT_REF` while testing.** Leave it as `rl-experiments`. The notebook you open and the
   code its first cell fetches both come from the tip of that branch, so they match. If
   someone pushes to the branch after you opened the notebook, reopen it before running.
@@ -739,7 +739,7 @@ register one:
 1. In Drive, right-click the zip → Share → Copy link. The file ID is the part between
    `/d/` and `/view`.
 2. Add the entry the notebook printed to `shared_store.artifacts` in
-   `configs/explore/shared.json`, with the file ID pasted in:
+   `configs/experiments/shared.json`, with the file ID pasted in:
    `"sft_adapter": {"file_name": "<printed>", "drive_file_id": "<ID>", "sha256": "<printed>"}`.
 3. Commit the change. On Colab, later notebooks read `artifacts/<file_name>` from the
    mounted folder; elsewhere they download the zip by its ID. Either way they refuse it if
@@ -781,7 +781,7 @@ that keeps the technical terms.
      in `summary.json`. Likewise, a proposed value that is not copied stays in `summary.json`'s
      `decides`.
 2. Create the run's folder in the current iteration,
-   `results/explore/iteration-<N>-<slug>/<run folder name>/`, and copy into it:
+   `results/experiments/iteration-<N>-<slug>/<run folder name>/`, and copy into it:
    - `decision.md`, `summary.json`, `config.json`, `environment.json` and `figures/`. The
      predictions are in `summary.json`; E1 also writes them to `predictions.json`;
    - the small raw files the record cites (under 256 KB each; for example E1's
@@ -790,11 +790,11 @@ that keeps the technical terms.
 
    The large raw rows stay in the Drive zip. A run that crashed but informed a decision
    gets a folder too.
-3. In `configs/explore/shared.json`, change the decided keys and remove them from
+3. In `configs/experiments/shared.json`, change the decided keys and remove them from
    `pending`. In `provenance`, point every key the run decided *or confirmed* to it:
    `"grpo.learning_rate": {"iteration": 2, "source": "<run folder name>"}`.
 4. Add the run to the central history,
-   [`results/explore/README.md`](../../results/explore/README.md):
+   [`results/experiments/README.md`](../../results/experiments/README.md):
    - a row in the timeline;
    - a block in its iteration's section, in the form given in that document's Appendix B. The
      block names the run's Drive zip and the sha256 that the notebook's last cell printed;
@@ -891,7 +891,7 @@ E13's setting and the team's choice of M4, and gives the verdicts on H1 and H2.
 | `seeds.sampling`, `main.*` | E8 | the main runs; E13 (its training seeds). E15 takes its seeds and design from `docs/decision-2026-12-17-main-run.md` instead, since E8 never ran |
 
 E14 takes the move cost, the learning rate, β, the temperature, λ, δ, its seeds and its evaluation
-games from its own file, `configs/explore/search.json`, so a change of those keys in `shared.json`
+games from its own file, `configs/experiments/search.json`, so a change of those keys in `shared.json`
 does not touch it.
 
 ### What to do when a notebook finds a problem
@@ -906,7 +906,7 @@ does not touch it.
    it. For example, E4's rule only allows *halving* the learning rate, so raising it is a
    new rule.
 4. **Open a new iteration.** Raise `iteration` in `shared.json`. Start its section in
-   [`results/explore/README.md`](../../results/explore/README.md) with the problem that
+   [`results/experiments/README.md`](../../results/experiments/README.md) with the problem that
    opened it and the planned re-runs. Put the setting in `pending` with its owner.
 5. **Re-run the owner,** then record its decision ("Recording a decision" above).
 6. **Re-run every notebook that already ran and depends on the changed setting,** in run
@@ -946,14 +946,14 @@ problem or a design change. Three records keep the history traceable:
     changed.
   - Every run copies the whole config into its `config.json`, so each run records which
     earlier runs set the values it used.
-- **[`results/explore/README.md`](../../results/explore/README.md)** is the central history
+- **[`results/experiments/README.md`](../../results/experiments/README.md)** is the central history
   of the exploratory runs. It is written for a researcher who audits the project. It holds:
   - a timeline of every run, kept or not;
   - the current design, with the source of each setting and the reason for it;
   - for each iteration: why each run was made, what it showed, what it set, and why the
     direction changed;
   - an appendix with every setting each run changed, with the old and the new value.
-- **`results/explore/iteration-<N>-<slug>/<run folder name>/`** holds each run that informed
+- **`results/experiments/iteration-<N>-<slug>/<run folder name>/`** holds each run that informed
   a decision: its record, small files and executed notebook.
 
 To trace a value, for example the learning rate in a main run:
@@ -993,7 +993,7 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
 1. **Say what the addition builds on.** The question card names the notebooks, the past runs
    and the findings reports that touch its question, and says in a sentence or two why they do
    not already answer it. Look for past runs in the timeline and the open questions of the
-   central history, [`results/explore/README.md`](../../results/explore/README.md).
+   central history, [`results/experiments/README.md`](../../results/experiments/README.md).
 2. **Declare what it decides and what it reads.**
    - It decides either named keys of `shared.json`, or "no key" (a *diagnostic*).
    - It lists every key, artifact and saved run it reads.

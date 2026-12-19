@@ -4,7 +4,7 @@
 
 E6's iteration-2 run (`E6-20261213T170153Z-6bc671a-pilot`) closed 1.5% of the gap in probe
 EIG by update 71. Its learning curve was flat, as in iteration 1. The decision tree in
-`notebooks/explore/README.md` says to diagnose before changing a setting. So this report
+`notebooks/experiments/README.md` says to diagnose before changing a setting. So this report
 asks two questions before anything changes:
 - Did E4 and E5, which trained from the same start with the same settings, learn?
 - What do the three runs together say about why the curve is flat?
@@ -217,7 +217,7 @@ E4 run.
   and the learning-rate path alone is ruled out. Its decision record also finds that, at
   this start, arms I and B have almost the same advantages (cosine 0.9992); the design
   options for that are checked in `docs/findings-2026-12-13-arm-separation.md`. The next step
-  is open: see the iteration log, `results/explore/README.md`.
+  is open: see the iteration log, `results/experiments/README.md`.
 
 - **No setting changes because of this report.**
 - **E4 re-runs with the new subsection.** The re-run also audits the update on a GPU at
@@ -233,7 +233,7 @@ E4 run.
 ## How the numbers were computed
 
 - **Per-update values** come from `trainer/metrics-0.jsonl` in the E4 and E6 run folders
-  under `results/explore/iteration-2-candidate-hint/`.
+  under `results/experiments/iteration-2-candidate-hint/`.
   - Rollout records give `rollout/moves` and `rollout/success`. Update records give `kl`,
     `grad_norm`, `reward_std` and `entropy`. The two are matched in order.
   - E4's first rollout record is the 4-game audit batch of its cell 33, and is skipped.

@@ -294,7 +294,7 @@ Hint start, G = 4, no scaling:
     - hint start `7a08c56b…`;
     - pre-hint start `131ab08d…`.
   - E4 iteration 3's `gradient_groups.jsonl` and `gradient_gram.json`, in
-    `results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/`.
+    `results/experiments/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/`.
 - **Returns at another λ:** success + move cost + (λ / 0.2) × the stored information term.
   At λ = 0.2 this reproduces every stored return to within 1e-9 (asserted).
 - **Groups:** consecutive blocks of G samples of the same game, as E4 forms them (asserted).
@@ -322,7 +322,7 @@ Hint start, G = 4, no scaling:
 ## Update (2026-12-18, after E15)
 
 This report found that, at the hint start, arm I's bonus barely separates arms I and B, and it
-listed options for the team. Where they stand after the main run, E15 (`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`):
+listed options for the team. Where they stand after the main run, E15 (`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`):
 - **The team took none of the options listed here.** On 2026-12-17 it kept the abstract's bonus
   at λ = 1 and credited it per move by M4, the policy's own state values
   (`docs/decision-2026-12-17-main-run.md`, `docs/decision-2026-12-17-step-level-credit.md`).
@@ -341,7 +341,7 @@ The text above is unchanged.
 ## Update (2026-12-18, after E14's review)
 
 E14 measured this report's distinct share in real training with per-game credit, on arm I's own
-training games (record `results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`,
+training games (record `results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`,
 "Note added after the review").
 - **At E14's move cost, c = 0.05,** the share was 1.7% at the first update, when the policy still
   equals the start, then 1.4%, 1.4% and 1.3% over the thirds of 60 updates. At λ = 0.2 it would be

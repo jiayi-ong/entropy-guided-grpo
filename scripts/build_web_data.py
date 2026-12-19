@@ -6,7 +6,7 @@ Run from the repository root:
 The manifests are rebuilt with build_data in a temporary copy of the dataset inputs. build_data
 also rewrites data/processed/, and running it in place would change committed files, so the
 repository's data folder is never written. The manifests' hash must equal the one recorded in
-configs/explore/shared.json, so the site plays exactly the games the experiments used.
+configs/experiments/shared.json, so the site plays exactly the games the experiments used.
 """
 
 import json
@@ -35,13 +35,15 @@ def build_manifests(work: Path) -> tuple[Path, Path, str]:
         The paths of games.jsonl and profile_audit.json in work, and the manifests' sha256.
 
     Raises:
-        AssertionError: If the hash differs from configs/explore/shared.json.
+        AssertionError: If the hash differs from configs/experiments/shared.json.
     """
     protocol = DataProtocol()
     shutil.copytree(ROOT / "configs" / "datasets", work / "configs" / "datasets")
     shutil.copytree(ROOT / "data" / "raw", work / "data" / "raw")
     summary = build_data(protocol, work)
-    shared = json.loads((ROOT / "configs" / "explore" / "shared.json").read_text(encoding="utf-8"))
+    shared = json.loads(
+        (ROOT / "configs" / "experiments" / "shared.json").read_text(encoding="utf-8")
+    )
     expected = shared["data"]["manifests_sha256"]
     assert summary["manifests_sha256"] == expected, (
         f"Manifests hash {summary['manifests_sha256']} differs from shared.json's {expected}."

@@ -254,14 +254,14 @@ released.
   `test_dr_grpo_update_does_not_depend_on_the_microbatch` shows the update is unchanged.
 - **It fits.** E1-20261213T235542Z-2f433a1-pilot measured 2 rows: 3.79 MB per token, and
   11.49 GB peak reserved at the 1,360-token cap (73.5% of the T4, under the 85% gate).
-  `grpo.micro_batch` is now 2 in `configs/explore/shared.json`.
+  `grpo.micro_batch` is now 2 in `configs/experiments/shared.json`.
 - **Still to check:** the real trainer over a full run at micro-batch 2. E6's re-run will
   log its peak reserved memory.
 
 ## Where the raw results live
 
 - The crash, the training log and the small run files:
-  `results/explore/iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/`. It holds:
+  `results/experiments/iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/`. It holds:
   - the executed notebook (`notebook.ipynb`; the crash is in cell 19);
   - the per-update metrics and memory (`trainer/metrics-0.jsonl`);
   - points 0–4 (`checkpoints_metrics.jsonl`) and `forecast.json`.
@@ -269,5 +269,5 @@ released.
   games of points 0–4 (`eval_games.jsonl`), is too large for git. It is in the run's Drive
   zip, and locally in `temp/E6-20261213T170153Z-6bc671a-pilot/`.
 - The earlier records are in iteration 2's E3, E4 and E5 folders, and the pre-hint E1 run is
-  in `results/explore/iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/`. See the
-  iteration log, `results/explore/README.md`.
+  in `results/experiments/iteration-1-pre-hint/E1-20261207T031047Z-93f24be-pilot/`. See the
+  iteration log, `results/experiments/README.md`.

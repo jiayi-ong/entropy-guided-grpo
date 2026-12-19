@@ -16,7 +16,7 @@ from experiment_design.search_space import (
 )
 
 PROJECT = Path(__file__).resolve().parents[1]
-SETTINGS = load_search_settings(PROJECT / "configs/explore/search.json")
+SETTINGS = load_search_settings(PROJECT / "configs/experiments/search.json")
 SPACE = SearchSpace.from_settings(SETTINGS)
 DEFAULT = Config(**SETTINGS["default"])
 
@@ -57,7 +57,7 @@ def test_sobol_is_fixed_and_inside() -> None:
 
 
 def test_prior_runs_match_e12() -> None:
-    folder = PROJECT / "results/explore/iteration-3-memory-and-curve"
+    folder = PROJECT / "results/experiments/iteration-3-memory-and-curve"
     runs = SETTINGS["prior_runs"]
     assert len(runs) == 4
     for run in runs:
@@ -77,7 +77,7 @@ def test_overrides_change_only_what_they_name() -> None:
 
 
 def test_smoke_settings_name_real_settings() -> None:
-    folder = PROJECT / "configs/explore"
+    folder = PROJECT / "configs/experiments"
     smoke = load_search_settings(folder / "search_smoke.json")
     with_overrides(load_search_settings(folder / "shared.json"), smoke["shared"])
     assert with_overrides(SETTINGS, smoke["search"])["search"]["runs"] == 3

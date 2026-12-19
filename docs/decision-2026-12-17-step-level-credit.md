@@ -4,7 +4,7 @@
 team decision: whether the main runs use M4"). E13's queue stopped at its partway check, after
 stage 1, so it gives no verdict on M4. By the card's reading rule, whether a larger queue is
 worth its cost is the team's call. This document brings together what E13 found, what a
-decisive test would cost, and the options. Nothing in `configs/explore/shared.json` changes. The
+decisive test would cost, and the options. Nothing in `configs/experiments/shared.json` changes. The
 section "The decision" near the end was left for the team to fill in. **Decided on
 2026-12-17:** neither option A nor B as written. M4 becomes the credit rule of the main run, E15,
 which tests H1 and H2 (see "The decision").
@@ -13,7 +13,7 @@ which tests H1 and H2 (see "The decision").
 
 **The question.** M4 is per-move credit from the policy's own state values: each move gets its
 reward plus the change in the average task reward still to come, by candidates left
-(`notebooks/explore/README.md`, section 4). Does it, in real training, (1) improve learning, or
+(`notebooks/experiments/README.md`, section 4). Does it, in real training, (1) improve learning, or
 (2) make arm I's early questions differ from arm B's more than per-game credit does?
 
 **The result: no verdict.** E13 first trained the two per-game cells, arm B and arm I at three
@@ -36,7 +36,7 @@ start, and could still end inconclusive.
 
 ## What E13 found
 
-From the record (`results/explore/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`):
+From the record (`results/experiments/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`):
 the partway check is pre-registered; everything after it comes from post-run checks
 (`post_run_check.py` there), which describe the runs and decide nothing.
 
@@ -154,14 +154,14 @@ spread shows that 10 runs can answer it (`docs/decision-2026-12-17-main-run.md`)
 
 ## Where it lives
 
-- **Notebook:** `notebooks/explore/E13_per_move_credit_in_training.ipynb`. Its card, predictions,
+- **Notebook:** `notebooks/experiments/E13_per_move_credit_in_training.ipynb`. Its card, predictions,
   verdict rule and partway check were committed in `48cf7f8`; the queue ran the code at `17ab8db`
   (`GIT_REF`), with every session opened from the link at `7232195`.
-- **Record:** `results/explore/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`, with
+- **Record:** `results/experiments/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`, with
   its `decision.md`, executed notebook, `post_run_check.py` and the six runs' summaries.
 - **The queue's store:** `egrpo-shared/E13/17ab8db-818f76f0-pilot/` (`progress.json`,
   `check.json`, one zip per run, the session zip).
-- **The central history:** `results/explore/README.md`, iteration 3.
+- **The central history:** `results/experiments/README.md`, iteration 3.
 - **Earlier documents it builds on:**
   - `docs/decision-2026-12-15-per-move-credit.md` (closed for M1 and M2);
   - `docs/findings-2026-12-16-step-level-credit.md` (the case for M4);
@@ -170,7 +170,7 @@ spread shows that 10 runs can answer it (`docs/decision-2026-12-17-main-run.md`)
 
 ## Note added after E15 (2026-12-18)
 E15, the main run, trained every arm with M4 (`sv_task`), the first training with M4 (record:
-`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). The text above is
+`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). The text above is
 unchanged.
 - **M4 trains stably at this setting.** In all ten runs (arms B, I and U, 60 updates at c = 0.05
   and 2e-5), every gate passed, M4's own gates included: every value rested on at least 30 moves,

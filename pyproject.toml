@@ -80,7 +80,7 @@ extend-include = ["*.ipynb"]
 # recorded results.
 extend-exclude = [
   "results/context-probes-dev-c16-12-06-26",
-  "results/explore",
+  "results/experiments",
 ]
 
 [tool.ruff.lint]

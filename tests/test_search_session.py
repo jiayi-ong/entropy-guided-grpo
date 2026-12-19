@@ -25,7 +25,7 @@ from integration.search_store import RunSpec, SearchStore, StoreView
 
 PROJECT = Path(__file__).resolve().parents[1]
 SETTINGS = with_overrides(
-    load_search_settings(PROJECT / "configs/explore/search.json"),
+    load_search_settings(PROJECT / "configs/experiments/search.json"),
     {"search": {"candidates": 256}},  # fewer than the real search, to keep the tests quick
 )
 SPACE = SearchSpace.from_settings(SETTINGS)

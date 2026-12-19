@@ -16,7 +16,7 @@ import pytest
 NOTEBOOK = (
     Path(__file__).resolve().parents[1]
     / "notebooks"
-    / "explore"
+    / "experiments"
     / "E13_per_move_credit_in_training.ipynb"
 )
 

@@ -2,7 +2,7 @@
 
 **Status.** Decided by the team on 2026-12-17, before any data of the run. This record fixes the
 design of the main run: its arms, seeds, run length, measurements, interval method and verdict
-rules. The notebook that runs it, `notebooks/explore/E15_main_run_h1_h2.ipynb`, repeats the same
+rules. The notebook that runs it, `notebooks/experiments/E15_main_run_h1_h2.ipynb`, repeats the same
 design in its card. Its pre-registration is the commit that sets its `GIT_REF`.
 
 ## In short
@@ -43,9 +43,9 @@ E13 is closed with this decision. Its stage 2 (the M4 runs at seeds 0 to 2) will
 - Qwen2.5-1.5B with LoRA, from E3's SFT adapter, with the candidate hint on.
 - Move cost c = 0.05 and learning rate 2e-5, as in E12's third run and E13.
 - β, the group size G = 4, 8 groups per update, the temperature and the micro-batch come from
-  `configs/explore/shared.json`, unchanged.
+  `configs/experiments/shared.json`, unchanged.
 - 60 updates, on the same 480 training games. Runs with the same seed see them in the same order.
-- **M4 credit** (Eq. M4, `notebooks/explore/README.md`, section 4). Each move gets
+- **M4 credit** (Eq. M4, `notebooks/experiments/README.md`, section 4). Each move gets
   A_t = r_t + V(k_{t+1}) − V(k_t) + b_t, with V = 0 after the last move.
   - r_t is arm B's reward on the move.
   - b_t is the arm's bonus on the move: 0 for arm B.
@@ -249,11 +249,11 @@ disconnect loses at most the run in progress.
 
 ## Where it lives
 
-- **Notebook:** `notebooks/explore/E15_main_run_h1_h2.ipynb`.
+- **Notebook:** `notebooks/experiments/E15_main_run_h1_h2.ipynb`.
 - **Statistics:** `src/statistical_analysis/main_run.py` (the curve area, the pooled contrast and
   the verdict rule), tested in `tests/test_main_run_stats.py`.
 - **Earlier records it builds on:**
-  - E13's record, `results/explore/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`;
+  - E13's record, `results/experiments/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`;
   - `docs/decision-2026-12-17-step-level-credit.md`;
   - `docs/findings-2026-12-16-step-level-credit.md`;
   - E14's design (branch `feat/hyperparameter-tuning`, `notebooks/explore/README.md` there).
@@ -262,7 +262,7 @@ disconnect loses at most the run in progress.
 E15 ran as decided here: the start and all 10 runs, in one T4 session (the queue ran from 22:20 UTC
 on 2026-12-17 to 17:04 UTC on 2026-12-18). Every gate passed in every run, the health stop passed after B40, I40
 and U40, and every cell's source was the same as at the link commit `3682f35`. The record is
-`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`. The text above is
+`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`. The text above is
 unchanged.
 
 **The verdicts, by the rule above:**

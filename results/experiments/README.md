@@ -65,12 +65,12 @@ is a test of H1 whose setting, seeds, games and verdict rule are fixed before it
 interpretation.
 
 **How to trace a setting.**
-1. Find the setting in the `provenance` map of `configs/explore/shared.json`, or in any later
+1. Find the setting in the `provenance` map of `configs/experiments/shared.json`, or in any later
    run's `config.json`. It names the iteration and the run (or design document) that last set
    or confirmed it.
 2. Read that run's entry in this document, then its `decision.md`.
 3. Settings missing from `provenance` are initial design values that no run has changed
-   (`notebooks/explore/README.md`, sections 4 and 7).
+   (`notebooks/experiments/README.md`, sections 4 and 7).
 
 **The review behind this document.** The records were reviewed on 2026-12-15:
 [`docs/findings-2026-12-15-explore-records-review.md`](../../docs/findings-2026-12-15-explore-records-review.md).
@@ -114,7 +114,7 @@ Several assumptions are also untested: that the reward has no exploit, that RL h
 improve, and that the rollout code is exact. Each notebook settles one question. It writes its
 predictions, its gates (pass/fail conditions) and its decision rule before it runs, saves its
 raw data, and ends with a decision record. The design, and why each notebook exists, are in
-[`notebooks/explore/README.md`](../../notebooks/explore/README.md).
+[`notebooks/experiments/README.md`](../../notebooks/experiments/README.md).
 
 **The notebooks.**
 
@@ -193,7 +193,7 @@ E8 (seed variance) has not run yet. E7 has run only once, in iteration 1.
 
 ## 4. The current design, and where each setting came from
 
-This is the state of `configs/explore/shared.json` on 2026-12-15 (iteration 3). "Source" is the
+This is the state of `configs/experiments/shared.json` on 2026-12-15 (iteration 3). "Source" is the
 run or document that last set or confirmed the value.
 
 | Setting | Value | Source | Why this value |
@@ -1136,8 +1136,8 @@ decision are in the [re-pricing decision draft](../../docs/decision-2026-12-16-r
     never saw a result.
   - The official `E14_analysis.ipynb` ran once on Colab, on 2026-12-18 at 21:12 UTC. Its verdict
     is the verdict of record. Two local reviews recompute and probe it:
-    `notebooks/explore/E14_search_review.ipynb` (the search) and
-    `notebooks/explore/E14_pairs_review.ipynb` (the pairs, with the same `h1_verdict` function).
+    `notebooks/experiments/E14_search_review.ipynb` (the search) and
+    `notebooks/experiments/E14_pairs_review.ipynb` (the pairs, with the same `h1_verdict` function).
 - **Expected:** the search would gain a little over the default (a simulation gave 0.46 moves on
   average). "No gain as large as 10%" was the likeliest verdict on H1, because at λ = 1 the two
   arms' updates barely differ at the start (E11; the pre-registration).
@@ -1440,7 +1440,7 @@ sharpen the limits below. Each limit narrows what the verdict covers; none of th
   (`docs/findings-2026-12-13-arm-separation.md`), so at 0.2 the bonus could hardly change the
   training. The verdict answers H1 for λ = 1 and δ = 0.95. λ = 0.2 is not tested here, and moving
   the main runs to λ = 1 would need a written team decision (guidance 3 under "Adding an
-  experiment" in `notebooks/explore/README.md`).
+  experiment" in `notebooks/experiments/README.md`).
 - **60 updates, not a main run's 150.** Every claim reads "within 60 updates".
 - **One setting, chosen for arm B.** The verdict holds at that setting. Because arm I played no part
   in choosing it, the choice does not favour the bonus; a setting that suits arm I better could
@@ -1452,7 +1452,7 @@ sharpen the limits below. Each limit narrows what the verdict covers; none of th
   test games, for example a fresh set drawn from the same animals with rosters that no split has
   used. If they reuse these 500, their report must say that E14 played them first. Either way, no
   main-run setting may be chosen by E14's I-vs-B result (guidance 4 under "Adding an experiment" in
-  `notebooks/explore/README.md`).
+  `notebooks/experiments/README.md`).
 
 Every session opens the run notebook from this link:
 `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/50f68f3b61ab11a249438911073f6c94570befff/notebooks/explore/E14_automatic_search.ipynb`.
@@ -1843,10 +1843,10 @@ a status to correct. "Config commit" is the commit that applied the run's settin
 ## Appendix B: how to add a run to this document
 
 To add a new notebook, or a new measured section to an existing one, first follow the rules
-and the guidance in [Adding an experiment](../../notebooks/explore/README.md#adding-an-experiment).
+and the guidance in [Adding an experiment](../../notebooks/experiments/README.md#adding-an-experiment).
 
 The full steps are in "Recording a decision" in
-[`notebooks/explore/README.md`](../../notebooks/explore/README.md#recording-a-decision). For this
+[`notebooks/experiments/README.md`](../../notebooks/experiments/README.md#recording-a-decision). For this
 document:
 
 1. **Add a row to the timeline** (section 3): date and time in UTC, iteration, run name (linked

@@ -18,7 +18,7 @@ from statistical_analysis.gradient_signal import (
 
 E4_RUN = (
     Path(__file__).resolve().parents[1]
-    / "results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot"
+    / "results/experiments/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot"
 )
 
 

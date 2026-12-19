@@ -26,14 +26,14 @@ meant for planning: which settings learn, how sure that is, and what this search
 running such searches.
 
 **Sources.**
-- `notebooks/explore/E14_search_review.ipynb`, run locally on CPU on 2026-12-18 with its outputs
+- `notebooks/experiments/E14_search_review.ipynb`, run locally on CPU on 2026-12-18 with its outputs
   saved. Every number below comes from one of its cells.
 - A local copy of the 17 search runs. These are the zips in the search's Drive folder
   (`results/`), unzipped without their adapters into `temp/E14-search/`, which is not in git.
   - All 17 zips match the sha256 recorded when they were exported.
   - The first unzip of search-01 had lost 580 files of its training batches and logs. They were
     restored from its zip, and every folder now matches its zip.
-- The four E12 runs that the search started from (`configs/explore/search.json`).
+- The four E12 runs that the search started from (`configs/experiments/search.json`).
 - E13's two arm B runs at the default setting (seeds 1 and 2, commit `ee24aee`), which the search
   adds to its model.
 
@@ -360,7 +360,7 @@ section).
 
 This report was written while the I-vs-B pairs ran. Since then the official `E14_analysis.ipynb`
 has run once, on Colab (2026-12-18, 21:12 UTC; its output is in the record folder,
-`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/analysis/`), and three
+`results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/analysis/`), and three
 reviewers who had not written this report checked E14. The text above is unchanged; this note
 adds what is now known.
 

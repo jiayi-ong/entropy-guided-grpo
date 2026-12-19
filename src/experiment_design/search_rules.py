@@ -1,6 +1,6 @@
 """The rules of E14's search: the next config, early stops, and the final choice.
 
-Every rule was fixed before the first run, in configs/explore/search.json. The rules see arm B's
+Every rule was fixed before the first run, in configs/experiments/search.json. The rules see arm B's
 runs only: choosing a setting by the gap between arms I and B would tune the design on the very
 result it is meant to test.
 """
@@ -71,7 +71,7 @@ def next_config(
             from all of them.
         pending: The configs other sessions are running now.
         run_number: This run's number in the search, from 1.
-        settings: configs/explore/search.json.
+        settings: configs/experiments/search.json.
     """
     rules = settings["search"]
     taken = [*known, *pending]
@@ -169,7 +169,7 @@ def stop_reason(
         point: dev_M and dev_valid_rate (the share of valid actions).
         model: The model fitted to every result so far.
         observations: Those results.
-        settings: configs/explore/search.json.
+        settings: configs/experiments/search.json.
     """
     stopping = settings["stopping"]
     if step not in (stopping["play_check_update"], stopping["chance_check_update"]):

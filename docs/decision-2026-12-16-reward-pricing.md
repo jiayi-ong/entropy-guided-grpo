@@ -3,7 +3,7 @@
 **Status.** Open: a draft for the team decision. E12's four runs are done, and its card's table
 names re-pricing as the lever. This document brings the four runs together: what they found
 one by one, what they show when compared with each other, what re-pricing would change, and the
-options. Nothing in `configs/explore/shared.json` changes until the team decides. The section
+options. Nothing in `configs/experiments/shared.json` changes until the team decides. The section
 "The decision" at the end is left for the team to fill in.
 
 ## In short
@@ -44,7 +44,7 @@ arm I's bonus becomes at c = 0.05, which E2 needs before it re-runs.
 
 ## Why: the problem E12 was built for
 
-These come from the central history (`results/explore/README.md`, iteration 3) and the
+These come from the central history (`results/experiments/README.md`, iteration 3) and the
 next-steps discussion of 2026-12-15.
 
 - **No run from the hint start improved play.** E4, E5 and E6 all trained at 2e-5. E6's second
@@ -69,7 +69,7 @@ next-steps discussion of 2026-12-15.
 
 ## What E12 tested
 
-**Design** (the card in `notebooks/explore/E12_arm_b_learning_probe.ipynb`, committed in
+**Design** (the card in `notebooks/experiments/E12_arm_b_learning_probe.ipynb`, committed in
 `16b1896` before the first run):
 - arm B only: R = 1[win] − c·M, with M the moves of a win, or 21 for a loss;
 - four settings, one run each: c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}. The control is
@@ -106,7 +106,7 @@ question first (the second is worth at least 0.5 more).
 | c0.05_lr2e-5 | `E12-20261216T194257Z-16b1896-pilot` | −0.32 / −0.74 / −0.74 (−1.19 to −0.30) | **yes** | +0.59 (+0.14 to +1.04) | 0.003, 0.004, 0.007 |
 | c0.05_lr1e-4 | `E12-20261216T215608Z-16b1896-pilot` | +1.09 / −0.05 / −0.49 (−0.94 to −0.05) | no | −0.02 (−0.51 to +0.43) | 0.015, 0.023, 0.021 |
 
-The records are under `results/explore/iteration-3-memory-and-curve/`. Every run passed its five
+The records are under `results/experiments/iteration-3-memory-and-curve/`. Every run passed its five
 gates, and every run's update 0 reproduced E6's dev M of 8.84 exactly.
 
 **The predictions** (5 of 9 held):
@@ -135,7 +135,7 @@ as a paired difference in M, and the four runs form a 2 × 2 of the two levers. 
 pre-registered.
 
 All numbers in this section come from
-`results/explore/iteration-3-memory-and-curve/E12-joint-analysis/joint_check.py` (its output is
+`results/experiments/iteration-3-memory-and-curve/E12-joint-analysis/joint_check.py` (its output is
 saved next to it), and from the runs' own `post_run_check.py`. Intervals are 95% paired bootstrap
 intervals over games (2000 resamples). **Each setting has one training seed, so no interval here
 includes the variation from one training run to the next.**
@@ -301,7 +301,7 @@ What this shows:
 - **The learning rate** stays at 2e-5. E4 owns it, and E12 gives no support for 1e-4.
 - **H1 and H2** keep their wording and their measure, M. What changes is the baseline reward that
   arm B, and every arm built on it, trains on.
-- **Re-runs, by the decision tree** (`notebooks/explore/README.md`): E2, then E4, E5, E6 and E8,
+- **Re-runs, by the decision tree** (`notebooks/experiments/README.md`): E2, then E4, E5, E6 and E8,
   then the main runs. E10's and E11's screens at c = 0.01 become history.
 
 ## Options
@@ -353,19 +353,19 @@ below 0.
 
 ## Where it lives
 
-- **Notebook:** `notebooks/explore/E12_arm_b_learning_probe.ipynb`, at `16b1896` (the card, its
+- **Notebook:** `notebooks/experiments/E12_arm_b_learning_probe.ipynb`, at `16b1896` (the card, its
   predictions, its reading rule and its table).
-- **Records:** `results/explore/iteration-3-memory-and-curve/`, one folder per run, each with its
+- **Records:** `results/experiments/iteration-3-memory-and-curve/`, one folder per run, each with its
   `decision.md`, executed notebook and `post_run_check.py`:
   - `E12-20261216T065529Z-16b1896-pilot` (control; commit `898081f`);
   - `E12-20261216T090854Z-16b1896-pilot` (c0.01_lr1e-4; `e842945`);
   - `E12-20261216T194257Z-16b1896-pilot` (c0.05_lr2e-5; `8bb1a5e`);
   - `E12-20261216T215608Z-16b1896-pilot` (c0.05_lr1e-4; `d0e1d44`).
 - **The joint analysis:**
-  `results/explore/iteration-3-memory-and-curve/E12-joint-analysis/joint_check.py`, with its
+  `results/experiments/iteration-3-memory-and-curve/E12-joint-analysis/joint_check.py`, with its
   output in `joint_check_output.txt`. It reads the four runs' zips from `egrpo-shared/E12/`,
   checked by sha256.
-- **The central history:** `results/explore/README.md`, iteration 3: the four runs' entries and
+- **The central history:** `results/experiments/README.md`, iteration 3: the four runs' entries and
   "E12's four settings, compared".
 - **Earlier decisions it builds on:** `docs/decision-2026-12-15-per-move-credit.md` (closed), and
   E10's third and fourth runs' records (`E10-20261216T024151Z-12802a7-pilot`,
@@ -374,7 +374,7 @@ below 0.
 ## Note added after the draft (2026-12-17)
 E13's stage 1 ran this setting again: arm B at c = 0.05 and 2e-5, at training seeds 1 and 2, and
 a repeat of E12's third run at seed 0 (record:
-`results/explore/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`). These are the runs
+`results/experiments/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`). These are the runs
 of option B's cheaper form above, c0.05_lr2e-5 alone at more seeds. The control was not re-run.
 None of this was pre-registered for this decision; the numbers come from E13's post-run checks
 (`post_run_check.py` there, checks 2 and 3). The text above is unchanged.
@@ -395,7 +395,7 @@ None of this was pre-registered for this decision; the numbers come from E13's p
 ## Note added after E15 (2026-12-18)
 E15, the main run, trained arm B at c = 0.05 and 2e-5 four more times (seeds 40 to 43), with M4
 credit instead of per-game credit (record:
-`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). This decision stays
+`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). This decision stays
 open; marking it decided is left to the final round of documents. The text above is unchanged.
 - **On the dev games, 2 of the 4 runs learn by Eq. E12.3's bar of 0.5:** greedy dev M changed by
   −0.885, −0.42, +0.02 and −0.745 at update 60, a mean of −0.51 (95% t interval over runs −1.15
@@ -411,7 +411,7 @@ open; marking it decided is left to the final round of documents. The text above
 ## Note added after E14 (2026-12-18)
 
 E14 adds evidence for option B (c = 0.05 at 2e-5) at more seeds, with per-game credit (record
-`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`; search findings
+`results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`; search findings
 `docs/findings-2026-12-18-e14-search.md`). This decision stays open; marking it decided is left to
 the final round of documents. The text above is unchanged.
 - **The search did not find a better price.** 17 runs of arm B over c from 0.02 to 0.20, with the

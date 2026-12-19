@@ -22,9 +22,9 @@ def test_web_replays_notebook_has_one_inputs_cell_and_no_outputs() -> None:
 
 
 def test_web_replays_setup_cell_matches_the_shared_setup_code() -> None:
-    # Only the pinned commit may differ from notebooks/explore/setup_cell.py.
+    # Only the pinned commit may differ from notebooks/experiments/setup_cell.py.
     notebook = nbformat.read(NOTEBOOK, as_version=4)
     setup = next(cell.source for cell in notebook.cells if "GIT_REF = " in cell.source)
-    shared = Path("notebooks/explore/setup_cell.py").read_text(encoding="utf-8")
+    shared = Path("notebooks/experiments/setup_cell.py").read_text(encoding="utf-8")
     strip = [line for line in shared.splitlines() if not line.startswith("GIT_REF = ")]
     assert [line for line in setup.splitlines() if not line.startswith("GIT_REF = ")] == strip
