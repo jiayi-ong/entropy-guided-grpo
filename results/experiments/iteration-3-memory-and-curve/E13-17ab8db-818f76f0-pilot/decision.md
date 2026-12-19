@@ -254,3 +254,8 @@ code; seeds 11 to 14 on T4s and 61 to 66 on an L4; record
   games fell by 0.50 (−0.69 to −0.31).
 - E14's search found no setting that its model judged better than this one. The text above is
   unchanged.
+
+## Note added in the final audit (2026-12-18)
+
+The note above gives E14's interval for arm B on the dev games as −0.47 to +0.06. Unrounded it is
+−0.4645 to +0.0605, so it rounds to −0.46. Nothing else changes, and the text above is unchanged.
