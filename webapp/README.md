@@ -36,7 +36,7 @@ The notebook fetches the project's code from GitHub at the commit in its setup c
 (`GIT_REF`). That commit must be pushed before you start.
 
 1. **Open the notebook.** In Colab: File → Open notebook → GitHub. Enter the repository,
-   choose the branch `feat/web-game` and open `notebooks/08_web_replays.ipynb`.
+   choose the branch `main` and open `notebooks/08_web_replays.ipynb`.
 2. **Choose a GPU.** Runtime → Change runtime type → T4 GPU → Save.
 3. **Run it.** Runtime → Run all. Allow Google Drive access when asked: the notebook
    reads the SFT adapter from `MyDrive/egrpo-shared/` and saves its result there.

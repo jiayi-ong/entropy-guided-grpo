@@ -106,7 +106,7 @@ class SuccessReward(RewardCalculator):
         """Per-move rewards: +1 on the winning guess, 0 on every other move.
 
         The per-move form of every arm sums to its complete-game return
-        (notebooks/explore/README.md, section 4, "Per-move credit").
+        (notebooks/experiments/README.md, section 4, "Per-move credit").
         """
         rewards = [0.0] * len(trajectory.transitions)
         if trajectory.success:
@@ -138,7 +138,7 @@ class SpeedReward(RewardCalculator):
         moves it did not play: -c * (max_moves + 1 - m), with m the moves played. A game
         stopped by the token limit is a loss too (`trajectory.success` is False), so it is
         charged the same way. The sum equals `score().total`
-        (notebooks/explore/README.md, section 4, "Per-move credit").
+        (notebooks/experiments/README.md, section 4, "Per-move credit").
         """
         played = len(trajectory.transitions)
         assert played >= 1, "A game has at least one move."
@@ -194,7 +194,7 @@ class InformationReward(RewardCalculator):
         """Per-move rewards: arm B's, plus lambda * delta^(t-1) * dH_t / H0 on move t.
 
         The bonus is paid on the move whose answer earned it; t is the actual move index,
-        as in `score`. The sum equals `score().total` (notebooks/explore/README.md,
+        as in `score`. The sum equals `score().total` (notebooks/experiments/README.md,
         section 4, "Per-move credit").
         """
         start_entropy = math.log2(len(game.candidates))

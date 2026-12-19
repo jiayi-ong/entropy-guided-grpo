@@ -175,7 +175,7 @@ def test_shuffle_is_uniform_not_a_derangement() -> None:
     assert fixed / (4 * seeds) == pytest.approx(0.25, abs=0.03)
 
 
-# Per-move rewards (notebooks/explore/README.md, section 4, "Per-move credit").
+# Per-move rewards (notebooks/experiments/README.md, section 4, "Per-move credit").
 
 
 def test_move_rewards_win_after_a_repeat() -> None:

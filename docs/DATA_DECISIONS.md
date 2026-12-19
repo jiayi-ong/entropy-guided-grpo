@@ -14,3 +14,9 @@ A change alters manifests and their hash; rerun 01 and tell the other owners.
 Known limitation shared with training: the Q-ID question for a column asks
 "is <column> true?", so `legs` cannot be asked usefully. 17 of 200 dev games at 16
 candidates stay tied after every question (`02_environment.ipynb`).
+
+**Update (2026-12-18).** The limitation above no longer holds. It described an earlier question list.
+The current one has 21 questions, 6 of them "legs = k", and with it no dev game at 16 candidates
+stays tied after every question (0 of 200, recomputed on 2026-12-18). Every training run and every
+experiment under `results/experiments/` used the current list. "02b" in the table is now
+`03_baseline_rollouts.ipynb`.

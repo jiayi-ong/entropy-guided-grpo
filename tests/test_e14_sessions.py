@@ -15,7 +15,7 @@ import pytest
 
 from integration.artifacts import load_json
 
-EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "explore"
+EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "experiments"
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_NOTEBOOK_SMOKE") != "1", reason="Set RUN_NOTEBOOK_SMOKE=1"
 )

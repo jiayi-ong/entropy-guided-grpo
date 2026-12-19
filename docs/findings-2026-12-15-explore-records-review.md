@@ -3,7 +3,7 @@
 ## Why this report exists
 
 The exploratory notebooks (E1 to E8, E10 and E11) have now run in three iterations. Their
-records are spread over several places: the iteration log (`results/explore/README.md`), one
+records are spread over several places: the iteration log (`results/experiments/README.md`), one
 folder per kept run, the notebooks' question cards, and the decision and findings documents in
 `docs/`. A researcher who audits the project needs to understand from these records:
 - why each run was made;
@@ -20,12 +20,12 @@ log on four factors:
 
 The report then describes how the gaps were closed without re-running any experiment, and lists
 what cannot be recovered. The central history the review produced is the new
-[`results/explore/README.md`](../results/explore/README.md).
+[`results/experiments/README.md`](../results/experiments/README.md).
 
 ## What was reviewed
 
 - **The iteration log,** as it stood at commit `ac4acad` (2026-12-15).
-- **The 18 run folders** under `results/explore/iteration-*/`. For each one, the review read:
+- **The 18 run folders** under `results/experiments/iteration-*/`. For each one, the review read:
   - its `decision.md` (the decision record), `summary.json`, `config.json` and
     `environment.json`;
   - its figures and small raw files;
@@ -43,7 +43,7 @@ what cannot be recovered. The central history the review produced is the new
   - [`docs/findings-2026-12-13-flat-curve.md`](findings-2026-12-13-flat-curve.md);
   - [`docs/findings-2026-12-13-arm-separation.md`](findings-2026-12-13-arm-separation.md);
   - [`docs/findings-2026-12-14-literature-review-no-learning.md`](findings-2026-12-14-literature-review-no-learning.md).
-- **Git history:** the notebooks and `configs/explore/shared.json` at each run's commit, and the
+- **Git history:** the notebooks and `configs/experiments/shared.json` at each run's commit, and the
   config commits the log cites.
 
 ## How it was reviewed
@@ -66,7 +66,7 @@ reading a record. Accuracy and reproducibility are rated once per folder.
 
 **Checks done by script.** One read-only Python script ran these checks over every folder:
 1. **Files.** The folder holds the files that "Recording a decision" in
-   `notebooks/explore/README.md` asks for. Every file the record cites is either in the folder or
+   `notebooks/experiments/README.md` asks for. Every file the record cites is either in the folder or
    named as being only in the Drive zip.
 2. **Commit.** The run's commit is reachable from the `rl-experiments` branch on GitHub, or is
    mapped by the list of rewritten commits. The `git_dirty` flag is noted, together with whether
@@ -343,7 +343,7 @@ names but not the code. Three run commits now exist only in the researcher's loc
 - `a26d06a`, now `7d1e6da` (two unkept E1 runs).
 
 The log mapped the first two. The full map (14 commits) was only in `temp/`. It is now in
-[`results/explore/sha-rewrite-2026-12-07.txt`](../results/explore/sha-rewrite-2026-12-07.txt).
+[`results/experiments/sha-rewrite-2026-12-07.txt`](../results/experiments/sha-rewrite-2026-12-07.txt).
 
 ### F9. The iteration log
 
@@ -439,7 +439,7 @@ No experiment was re-run. The process was:
 | E4 iteration 2 and E5 `…222936Z`: notebooks not the code that ran (F5) | Recovered | Their additions, naming the later commits that hold the added cells (`6bc671a`, `71699c8`) and `config.json` as the authority |
 | `git_dirty` unexplained or misread (F6) | Partly recovered | Additions to E1 and E4 (iteration 1) and E5 (iteration 2). The actual changed file for E1 in iteration 1 is not recoverable |
 | `summary.json` against record (F7) | Recovered | Additions to both E3 records and to E7; explained in the central history |
-| Renamed commits (F8) | Recovered | `results/explore/sha-rewrite-2026-12-07.txt`, copied from `temp/` |
+| Renamed commits (F8) | Recovered | `results/experiments/sha-rewrite-2026-12-07.txt`, copied from `temp/` |
 | Unkept runs without results in the log (F9) | Recovered | The central history's timeline and run entries, from the local exports |
 | DPO run's record (F11) | Recovered | Located in git history; cited in the central history |
 | "Commit B" (F11) | Recovered | E10's second record's addition |
@@ -465,7 +465,7 @@ To keep future records consistent with these fixes:
 - **Every notebook's decision record now opens with "Why this run".** The section is added to the
   template in the decision-record cell of E1 to E8, E10 and E11. It asks for the question, what
   prompted the run now, and the earlier run or document that led to it.
-- **"Recording a decision" in `notebooks/explore/README.md`** now asks the recorder to:
+- **"Recording a decision" in `notebooks/experiments/README.md`** now asks the recorder to:
   - fill in "Why this run";
   - list any edit made in the notebook, and explain `git_dirty` if it is true;
   - name the run's Drive zip and its sha256;

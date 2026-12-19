@@ -8,7 +8,7 @@ E4 can study the signal outside the trainer, and the tests can check TRL against
 - Eq. E4.2 to E4.4: the clipped surrogate per token, three loss denominators, and the
   k3 KL estimate.
 The per-move credit functions at the end (reward-to-go, per-game, M1, M2 and M4) are this
-project's extension, not TRL's: notebooks/explore/README.md, section 4, "Per-move credit".
+project's extension, not TRL's: notebooks/experiments/README.md, section 4, "Per-move credit".
 Arrays are shaped (number of completions,) for returns and advantages, and
 (number of completions, completion length) for per-token values. Completions are stored
 group by group: the first group_size rows are group 0, and so on.
@@ -135,7 +135,7 @@ def clipped_surrogate_loss(
     raise ValueError(f"Unknown loss type {loss_type!r}; use grpo, bnpo or dr_grpo.")
 
 
-# Per-move credit (notebooks/explore/README.md, section 4, "Per-move credit").
+# Per-move credit (notebooks/experiments/README.md, section 4, "Per-move credit").
 # A group is a sequence of games; each game is a 1-D array of its per-move rewards
 # r_1..r_m (m >= 1), in move order. Every function returns one array of per-move
 # advantages per game, with the game's length. None of them divides by a standard
@@ -221,7 +221,7 @@ def anchor_state_credit(
     return credit
 
 
-# M4, state-value credit (notebooks/explore/README.md, section 4, "Per-move credit"). A move's
+# M4, state-value credit (notebooks/experiments/README.md, section 4, "Per-move credit"). A move's
 # state is k, the number of candidates still possible before it. V(k) is the policy's own
 # mean reward-to-go over moves made with k left, pooled over many games. Unlike M1 and M2,
 # a move's credit then depends only on the state it starts from and the state it leaves,

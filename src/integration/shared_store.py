@@ -3,7 +3,7 @@
 On Colab the Drive folder is mounted, so artifacts are read and written by path. Kaggle
 cannot mount Drive: it downloads artifacts by file ID over the public link with gdown,
 and the person running the notebook uploads the run's zip by hand. Every artifact is a
-single zip whose file name and sha256 are recorded in configs/explore/shared.json, so a
+single zip whose file name and sha256 are recorded in configs/experiments/shared.json, so a
 partial download or a replaced file is caught before anything is loaded. Each run gives
 its artifact zips new names, so a re-run never overwrites a zip another notebook uses.
 """

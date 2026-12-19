@@ -14,7 +14,7 @@ comparisons; it is not the final evaluation protocol.
 | Schema | `s-4b21942276` |
 | Code | `git_commit` `958569bb9661ae3d5c344ccaf3b496d298d5bc2b` (`komal` after PRs #3 to #5) |
 | Games provenance | `games_jsonl_sha256` and `manifests_sha256` in `summary.json` (the latter from `data/manifests/uci_zoo/splits.json`) |
-| Notebook | `notebooks/02c_controller_baselines.ipynb` |
+| Notebook | `notebooks/02c_controller_baselines.ipynb`, now `notebooks/04_controller_baselines.ipynb` |
 
 `git_commit` is the source commit the notebook ran on. `git_dirty` checks for uncommitted
 changes under `src`, `notebooks` and `tests`; it is false for this run. The rows were first

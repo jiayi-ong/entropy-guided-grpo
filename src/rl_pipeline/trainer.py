@@ -20,6 +20,8 @@ from typing import Any, cast
 import numpy as np
 import torch
 from accelerate.utils import broadcast_object_list, gather_object
+from peft import get_peft_model_state_dict, set_peft_model_state_dict
+from safetensors.torch import load_file
 from transformers import TrainerCallback
 from trl import GRPOTrainer
 from trl.models import unwrap_model_for_generation
@@ -326,7 +328,7 @@ class GameGRPOTrainer(GRPOTrainer):
         """TRL's batch, with the credit of every move logged, and M4's advantages if chosen.
 
         Under "per_game" the batch is TRL's own; each move is logged with its sample's
-        advantage. Under "state_value" (M4, Eq. M4 in notebooks/explore/README.md, section 4):
+        advantage. Under "state_value" (M4, Eq. M4 in notebooks/experiments/README.md, section 4):
 
             A_t = r_t + V(k_{t+1}) - V(k_t) + b_t,   V = 0 after the last move,
 
@@ -508,6 +510,38 @@ class RunCallback(TrainerCallback):
                 "perf/checkpoint_publish_seconds": time.perf_counter() - started,
             },
         )
+
+
+class CheckRestored(TrainerCallback):
+    """Refuse to continue a run whose policy is not exactly the saved one."""
+
+    def __init__(self, checkpoint: Path) -> None:
+        """Args: checkpoint: The save the run continues from."""
+        self.checkpoint = checkpoint
+
+    def on_train_begin(self, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
+        saved = adapter_weights(self.checkpoint)
+        now = get_peft_model_state_dict(kwargs["model"], adapter_name="default")
+        if saved.keys() != now.keys() or not all(
+            torch.equal(saved[name], now[name].cpu()) for name in saved
+        ):
+            raise RuntimeError(f"The policy differs from the save in {self.checkpoint}.")
+
+
+def adapter_weights(checkpoint: Path) -> dict[str, torch.Tensor]:
+    """The trained adapter's weights in a save."""
+    weights: dict[str, torch.Tensor] = load_file(checkpoint / "adapter_model.safetensors")
+    return weights
+
+
+def restore_policy(model: Any, checkpoint: Path) -> None:
+    """Put the trained adapter back.
+
+    With a KL weight above 0, TRL keeps the reference policy as a second adapter ("ref") and saves
+    it in a subfolder of the checkpoint. On resume, transformers then loads only the adapters in
+    subfolders, so the policy would silently start again from its first weights.
+    """
+    set_peft_model_state_dict(model, adapter_weights(checkpoint), adapter_name="default")
 
 
 class MeasureCallback(TrainerCallback):

@@ -1,5 +1,9 @@
 # Notebooks: run in order
 
+The experiments are in [`experiments/`](experiments/README.md). The notebooks here prepare the data
+and check the game, the base model, the baselines and the parser. 06 and 07, a training and an
+evaluation template that no experiment used, were removed on 2026-12-18.
+
 Each notebook is a runnable entry point. Settings are listed at the top of each
 notebook; the reusable logic lives in `src/` and is imported.
 
@@ -10,9 +14,7 @@ notebook; the reusable logic lives in `src/` and is imported.
 | 03_baseline_rollouts.ipynb | Person A | Greedy rollouts of the untrained base model on dev games, named vs anonymous; browse a saved run game by game and move by move |
 | 04_controller_baselines.ipynb | Person B | Random and greedy-EIG scripted controllers on the dev games; browse their games move by move |
 | 05_parser_audit.ipynb | Person B | Score the API question parser on labelled dev questions (gate G1); overall tables and a question-by-question browser |
-| 06_train.ipynb | Training | GRPO training and profiling |
-| 07_evaluation.ipynb | Evaluation | Load a saved policy; evaluation sections still to be written |
-| 08_web_replays.ipynb | Web game | Record a model's games on the 200 dev games for the web game (Colab, T4); see `webapp/README.md` |
+| 08_web_replays.ipynb | Web game | Record a model's games on the 200 dev games for the web game (Colab, T4); see `webapp/README.md`. It runs only at the commit it pins |
 
 01, 02 and 04 need only the CPU environment and make no API calls. 03 downloads the base
 model from Hugging Face on first run (only when `PLAY_NEW_RUN = True`). 05 calls the

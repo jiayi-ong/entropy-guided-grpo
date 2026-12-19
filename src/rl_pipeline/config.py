@@ -7,7 +7,7 @@ REWARDS = {"fixture", "task", "eig", "success", "speed", "information", "shuffle
 # these support per-move credit.
 PER_MOVE_REWARDS = {"speed", "information"}
 # per_game: TRL's own advantage, one per sample. state_value: M4, one credit per move from a
-# running table of state values (E13; notebooks/explore/README.md, section 4).
+# running table of state values (E13; notebooks/experiments/README.md, section 4).
 CREDITS = {"per_game", "state_value"}
 
 

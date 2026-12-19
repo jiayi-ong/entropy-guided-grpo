@@ -11,7 +11,7 @@ Two ways to record them:
 
 With per-token weights, `trajectory_gradient` computes v = grad sum_j w_j log pi_T(x_j)
 instead. Per-move credit gives every action token its move's advantage
-(notebooks/explore/README.md, section 4, "Per-move credit"); `move_token_counts` says how
+(notebooks/experiments/README.md, section 4, "Per-move credit"); `move_token_counts` says how
 many tokens each move has.
 """
 

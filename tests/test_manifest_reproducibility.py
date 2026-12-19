@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-# Recorded in results/controller-baselines-dev/summary.json and configs/explore/shared.json.
+# Recorded in results/controller-baselines-dev/summary.json and configs/experiments/shared.json.
 RECORDED = "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b"
 
 

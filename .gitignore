@@ -61,7 +61,11 @@ coverage.xml
 Thumbs.db
 Desktop.ini
 
-# Keep Python version files, dependency lockfiles, source notebooks, and dataset manifests versioned.
+# Keep Python version files, dependency lockfiles and source notebooks versioned.
+
+# Game manifests (8.8 MB): notebooks/01_data.ipynb and every run rebuild them from data/raw, and the
+# runs check them against manifests_sha256 in the experiments' shared.json.
+/data/manifests/
 
 # Marker written by scripts/setup_hosted_runtime.py on Colab/Kaggle.
 /.hosted_setup.json

@@ -34,14 +34,14 @@ not a pilot.
 - **The official analysis,** `E14_analysis.ipynb`, run once on Colab on 2026-12-18 at 21:12 UTC
   (commit `c43aa2b`). It gives the verdict of record. Its output and executed notebook are in the
   record folder, under `analysis/20261218T211251Z-c43aa2b-pilot/`.
-- **The review,** `notebooks/explore/E14_pairs_review.ipynb`, run locally on CPU on 2026-12-18,
+- **The review,** `notebooks/experiments/E14_pairs_review.ipynb`, run locally on CPU on 2026-12-18,
   with its outputs saved. It recomputes the verdict, checks that it equals the official one, and
   probes it. Unless a number is marked as the official run's, it comes from one of the review's
   cells.
 - **A local copy of the 20 test runs and the start:** each run's record and zip from the search's
   Drive folder, in `temp/E14-pairs/` (not in git).
 - **The record folder:**
-  `results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`. It holds
+  `results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`. It holds
   `decision.md`, the pair and run tables, M on every test game, `summary.json`, the figures and the
   official analysis.
 - **For context only:** E13's per-game pairs (`feat/guided-grpo` at `ee24aee`), and E15's main run
@@ -441,7 +441,7 @@ the same start.
    comes from information.
 3. **Does λ = 0.2, the planned weight, still need a run?** Or should the team adopt λ = 1 by a
    written decision, as the pre-registration requires (guidance 3 under "Adding an experiment" in
-   `notebooks/explore/README.md`)?
+   `notebooks/experiments/README.md`)?
 4. **New test games for any later main run.** E14 and E15 have both played the 500 test games of
    this split.
 
@@ -500,7 +500,7 @@ the numbers typed in before.
 - **Limits, 60 updates** are 40% of the 150 updates first planned for a main run. The main run,
   E15, used 60 too.
 - **Stale wording.** The first version of this report is commit `d61efa1`, and E15's record is
-  `results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/` (pushed; it was a local
+  `results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/` (pushed; it was a local
   commit, `dad5d31`, when this report was written). Both are now in this branch's history.
 
 **Added.**

@@ -1,7 +1,7 @@
 """What a run costs to train and to serve: GPU use, speed of play and dollars (E14).
 
 Costs are estimates. Colab does not tell a notebook how many compute units it used, so units are
-hours times the rate in configs/explore/search.json.
+hours times the rate in configs/experiments/search.json.
 """
 
 import subprocess

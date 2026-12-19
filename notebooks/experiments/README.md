@@ -1,9 +1,13 @@
-# Exploratory notebooks E1–E8 and E10–E14, and the main run E15
+# The experiment notebooks: pilots E1–E8, diagnostics E10–E13, the H1 test E14, and the main run E15
+
+All planned runs are finished (2026-12-18). To run or check one, start with
+[`docs/REPRODUCING.md`](../../docs/REPRODUCING.md). Until 2026-12-18 this folder was called
+`notebooks/explore/`, and old commits still use that name.
 
 These notebooks (E1 to E8) run before the main GRPO runs. Each one answers one question whose
 answer sets part of the main-run design or configuration. Each runs in 1–1.5 hours or less
 on a free Colab or Kaggle T4 (E2 runs on any CPU), writes its raw rows and a decision
-record, and proposes values for `configs/explore/shared.json`.
+record, and proposes values for `configs/experiments/shared.json`.
 
 Two diagnostic notebooks, E10 and E11, were added in iteration 3. They decide no key. E4's
 gradient check found that at the hint start two independent updates agree only about 13%;
@@ -18,8 +22,8 @@ I and U, in a queue that resumes across sessions as E13's does (section 6). It f
 2026-12-18: H1 supported, just at its bar; H2 no gain as large as its bar, in either half. That
 is at its setting: λ = 1 and 60 updates, with M4 credit. E14 tested H1 with per-game credit and
 found no gain as large as its 10% bar (reported apart). The record is
-`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`, and the central history,
-`results/explore/README.md`, tells the story.
+`results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`, and the central history,
+`results/experiments/README.md`, tells the story.
 
 E14 takes a different road. Instead of testing one hand-picked idea, it searches automatically for
 training settings that make arm B learn, on several Colab GPUs at once (T4s and an L4), and then trains arms I and B
@@ -27,7 +31,7 @@ in pairs at the setting it chose, to test H1. It has four notebooks: one that ev
 for the analysis, which one person runs once at the end, and two local reviews of the results.
 It finished on 2026-12-18: the search chose the default setting, and the test found no gain as
 large as 10%. The record is
-`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`.
+`results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`.
 
 This README holds the context they all share: the project, the game, how play is measured,
 how the policy is trained, the five reward arms (T, B, I, U, S), and why each notebook
@@ -215,13 +219,15 @@ the table.
   are played by `rl_pipeline.rollout.play_games`. The notebooks and the main runs use the
   same functions.
 
-The values in `shared.json` (learning rate 2e-5, β = 0.04, clip ε = 0.2, G = 4, per-group
-scaling, `grpo` loss) are starting values. E4 decides the group size, the scaling, the loss
-type, β and the learning rate.
+E4 decides the group size, the scaling, the loss type, β and the learning rate. The design began with
+per-group scaling, as in the equation above, and the `grpo` loss. E4 replaced them: `shared.json` now
+holds no scaling (`scale_rewards` "none", so the advantage is R_i − mean(R_group)), the `dr_grpo`
+loss, G = 4, β = 0.04, learning rate 2e-5 and clip ε = 0.2. E13, E14 and E15 override the move cost,
+λ and the run length (section 7). E15 also replaces the per-game advantage with M4, below.
 
-### Per-move credit (screened in iteration 3; trained with in E13)
+### Per-move credit (screened in iteration 3; trained with in E15)
 
-Today one advantage covers every move of a game. Iteration 3 found almost no learning signal
+When this section was written, one advantage covered every move of a game. Iteration 3 found almost no learning signal
 at the hint start, and arms I and B making nearly the same update. The literature's most
 consistent advice for multi-turn agents is to give each move its own credit
 (`docs/findings-2026-12-14-literature-review-no-learning.md`, Step 2). The second runs of E10
@@ -276,9 +282,10 @@ passed, at either temperature.
 - Every ρ₈ gain's interval contains 0, and their upper ends are at most about 0.05.
 - The distinct shares stay between 0.0007 and 0.0017.
 
-So the trainer change and the I-game arm do not follow, and every arm keeps per-game credit.
+So the trainer change and the I-game arm do not follow, and every arm keeps per-game credit. (This
+was the reading on 2026-12-15. On 2026-12-17 the team chose M4, below, for the main run.)
 Method 3 goes to iteration 3's team decision, with the other options
-([`results/explore/README.md`](../../results/explore/README.md), "Where iteration 3 stands").
+([`results/experiments/README.md`](../../results/experiments/README.md), "Where iteration 3 stands").
 
 **M4, state-value credit (revisited 2026-12-16; E10's fifth run and E11's fourth run).** M1
 and M2 gave each move its whole reward-to-go, so every move's credit still carried the game's
@@ -353,8 +360,9 @@ difference between them is caused by the reward.
 | **S**: shuffled | B + I's information term, shuffled among the G games of each group | I − S: does the information *content* matter, or only the extra reward variation? | 2 |
 | **T**: success only | 1[win] | the abstract's terminal-only arm, kept as a reference | 1–2 |
 
-- **c** is the move cost, set by E2 from the grid 0.005, 0.01, 0.02 and 0.04.
-- **λ = 0.2** and **δ = 0.95** come from the abstract; E2 confirms them.
+- **c** is the move cost, set by E2 from the grid 0.005, 0.01, 0.02 and 0.04. E2 chose 0.01; E13,
+  E14 and E15 use 0.05 (E12's result).
+- **λ = 0.2** and **δ = 0.95** come from the abstract; E2 confirms them. E13, E14 and E15 use λ = 1.
 - **t** is the actual move number, so wasted moves still delay later bonuses.
 - **ΔH_t** is the realized drop in bits. It counts only questions that can carry
   information: guesses, repeats and invalid actions earn 0.
@@ -363,6 +371,8 @@ difference between them is caused by the reward.
 - The scorers are in `src/reward_design/rewards.py` (`SuccessReward`, `SpeedReward`,
   `InformationReward`, `shuffle_information`). Each returns the same three terms (success,
   move cost, information), so arms line up in tables.
+- The "planned seeds" are those of the first design. E15 ran arms B, I and U at 4, 4 and 2 seeds, and
+  not S or T.
 - About 12 runs in total. If compute runs short, drop T first, then U, then S; B and I keep
   3 seeds. E8 settles the final count.
 
@@ -466,6 +476,22 @@ needed it.
 | Equal rollout-token budgets | Equal numbers of updates | Section 5.3. |
 | QLoRA on a 24 GB L4 | LoRA in fp16 on a free 15 GB T4 | The available hardware. E1 checks the fit; QLoRA is out of scope, and 0.5B is the fallback. |
 | A warm start on greedy demonstrations | E3 chooses greedy or random demonstrations | Greedy play is near the 5-move floor, so imitating it may leave RL no room to improve (H1 needs 10%). |
+| The model tracks the candidates itself | Each turn lists the candidates still possible (the candidate hint) | Without it the model ignored the answers and won only by chance ([hint decision](../../docs/decision-2026-12-08-candidate-hint.md)). |
+
+**Further departures of the runs that test H1 and H2** (added 2026-12-18). The reasons are in the
+[main-run decision](../../docs/decision-2026-12-17-main-run.md), the
+[credit decision](../../docs/decision-2026-12-17-step-level-credit.md) and the cards of E14 and E15.
+
+| The abstract, or the first design | E15 (main run) | E14 (test of H1) | Why |
+|---|---|---|---|
+| λ = 0.2 | λ = 1 | λ = 1 | At the hint start, 0.2 changes almost nothing in arm I's update. |
+| Move cost c = 0.01 (E2) | c = 0.05 | c = 0.05 | The only setting of E12 at which arm B learned. E14's search found none better. |
+| About 150 updates per run | 60 | 60 | The only length with measured learning at this setting; longer runs would have left too few of them for an interval. Every claim reads "within 60 updates". |
+| One advantage per game | M4, one credit per move | per game | M4 pays the bonus on the move that earned it. |
+| Five arms | B, I and U | B and I | The compute left. Without arm S, a gain cannot be traced to information as such. |
+| Differences paired by seed | t intervals with the spread pooled over all runs, not paired | t intervals over pairs | In E13, runs with the same seed parted from their second update. |
+| H2 states no smallest effect | a bar of 5% of the reference arm's curve area | not tested | The team's choice, fixed before the run. |
+| A free T4 | T4 | T4s and an L4, the same type within a pair | The hardware available. |
 
 ## 8. What the notebooks must settle
 
@@ -478,7 +504,7 @@ needed it.
 | Does each arm change play as designed, without exploits? | The last check before the main matrix. | E5 |
 | How many updates per run? | The largest cost lever of the main matrix. | E6 |
 | Is the cached rollout driver fast and exact in fp16 on a GPU? | Every rollout of every arm goes through it. | E7 |
-| How much do training seeds disagree, and can the planned matrix detect the effect? | The main claim compares arms over seeds. | E8 |
+| How much do training seeds disagree, and can the planned matrix detect the effect? | The main claim compares arms over seeds. | E8 (never run; E13 measured the seed spread) |
 | Why do two independent updates barely agree, and which cheap change would raise the signal? (iteration 3) | E4 measured ρ₈ = 0.13 at the hint start, and the learning curve was flat. | E10 (from saved data), E11 (in real gradients) |
 | Would credit per move raise the signal and separate arms I and B? (iteration 3, second runs; revisited with M4, state-value credit, in E10's fifth run and E11's fourth run) | No cheap lever passed E11's first screen, and arms I and B made the same update. M1 and M2 still gave each move its game's outcome (`docs/findings-2026-12-16-step-level-credit.md`). | E10 (from E11's per-move logs), E11 (in real gradients) |
 | If the base reward is re-priced toward M (a larger move cost c, or a discounted success reward), does arm B's update still add up over a run and point more at wasted moves? Which bonus form (realized information over λ and δ, question quality, a waste penalty; in the return or with its own normalized advantage) then separates from the base? (iteration 3, E10's third run; its fourth run adds a third draw, E11's third run) | Arm B is about nine times more averse to losses than M, while most of M's room to improve is wasted moves in won games. | E10 (from the gradient dot products every E11 run saves; each run is one draw, and every pick is cross-fitted across draws) |
@@ -498,7 +524,7 @@ needed it.
 | `E5_reward_arm_pilot` | GPU | ~90 min | E4 | freezes `reward.*` and the `eval` protocol; flags exploits |
 | `E6_learning_curve_forecast` | GPU | ~60 min | E5 (or provisional settings) | `grpo.updates_per_run` |
 | `E7_rollout_throughput` | GPU | ~30 min | E3 | `rollout.driver` (keep the cached driver, or go back to the reference one) and `rollout.share_prompt_per_group` (both are code changes, in its decision record; `shared.json` has no `rollout` section) |
-| `E8_seed_variance_and_power` | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
+| `E8_seed_variance_and_power` (never run) | GPU | ~90 min | E4 | `seeds.sampling`, and the main-run design: seeds per arm, test games, arms kept, interval method, seed protocol (`main.*` in its decision record; `shared.json` has no `main` section yet) |
 | `E10_signal_screen_cpu` | CPU | ~5 min; the third to sixth runs ~10 min | E4 (it reads E4's saved samples and gradients); its second run also reads E11's first run, and its third to sixth runs every E11 run listed in its `e11_draws` | no key: a diagnostic screen of the learning signal (which games carry it, the guess's luck, filtering, PODS, the expected-outcome return, c and λ); second run: per-move credit at the advantage level, and how often states recur; third run: reward forms in real gradients (bases: the move cost c, a discounted success reward; bonuses: realized information over λ and δ, question quality, a waste penalty, each in the return or decoupled), picked by cross-fitting across E11's runs, and the start's headroom; fourth run: the same over three draws, with a pooled held-out check; fifth run: M4, state-value credit (the policy's own values V(k), left one game out), credit by kind of move with 2 left, and a move-budget counterfactual, on the three draws at T = 1.0; sixth run: the same, with rare states pooled |
 | `E11_signal_screen_gpu` | GPU (Colab) | ~80 min; the second run ~3 h; the third run ~1 h; the fourth run ~1 h | E10 (the first run read nothing from it; the second takes its methods and predictions from E10's second run; the third reads nothing from it; the fourth reads the state values of E10's sixth run) | no key: a diagnostic screen of the same levers and the sampling temperature, in real gradients at learning rate 0; second run: per-move credit against the bar; third run: one more draw for E10 (T = 1.0, 96 games, per-game gradients only); fourth run: M4, state-value credit (`sv_own`, `sv_task`), against the bar read in two halves (T = 1.0, 48 games) |
 | `E12_arm_b_learning_probe` | GPU (Colab) | ~1 h 45 min to 2 h 5 min per setting (all four runs); four settings, one per fresh runtime | E10's fourth run (it names c = 0.05); E3's artifacts and E4's update settings | no key: a diagnostic probe; arm B trained for 60 updates at c in {0.01, 0.05} × learning rate in {2e-5, 1e-4}, with greedy dev M, sampled endgame waste, probe EIG and KL measured at updates 0, 20, 40 and 60 |
@@ -509,7 +535,8 @@ needed it.
 | `E14_pairs_review` | CPU, run locally | under a minute | `E14_analysis`'s official run (in the record folder), and the test runs copied from Drive into `temp/E14-pairs/` | no key: recomputes the verdict on H1 with the same function, checks it against the official run, and describes its robustness, precision, learning, play and training |
 | `E15_main_run_h1_h2` | GPU (Colab, T4 only) | ~1 h 45 min per run; the start and 10 runs, about 18 T4-hours (one Colab Pro+ session, or several). Measured: 109 to 114 min per run, 18 h 44 min for the whole queue in one session | E13 (its setting, its seed spread, and the start its first item must reproduce); E3's artifacts and E4's update settings; the M4 decision (`docs/decision-2026-12-17-step-level-credit.md`) | no key: the main run; verdicts on H1 and H2 from arms B, I and U with M4 credit, 4, 4 and 2 seeds, 60 updates at c = 0.05 and 2e-5, by the rule in `docs/decision-2026-12-17-main-run.md` |
 
-**Run order.** E1 and E2 can run now, in parallel. E3 needs E1. E4 and E7 need E3 (E7
+**Run order.** This is the order for a fresh start; all runs but E8 are done. E1 and E2 can run
+first, in parallel. E3 needs E1. E4 and E7 need E3 (E7
 plays from E3's start; it uses the current `grpo.group_size`, which E4 may still change). E5
 needs E4. E6 needs E5, or runs in parallel with provisional settings. E8 needs E4 (it uses
 E4's update settings) and runs alongside E5 and E6; finish it before the main runs fix how
@@ -576,7 +603,7 @@ last update, because its second part is a test of H1 (at λ = 1, within 60 updat
 E15, the main run, plays all 500 of them at the start and once per run after the last update,
 because H1 is about the test games. No setting is chosen on them, and the two are reported
 apart. A later main run plays new test games, or its report says that E14 and E15 played these
-500 first. What E14's test can claim is in its entry in `results/explore/README.md`.
+500 first. What E14's test can claim is in its entry in `results/experiments/README.md`.
 
 **Separate seeds** (`seeds` in `shared.json`) for each source of randomness: controller
 players, policy sampling (the same seed for a given seed index in every arm), the S-arm
@@ -684,9 +711,13 @@ settings. A "Run length" table under the config cell says what each longer setti
    `runs/explore/E#/<UTC time>-<sha7>-<mode>/` with `config.json`, `environment.json`, the
    raw `*.jsonl` rows, `figures/`, `summary.json` and `decision.md`.
 
-**`GIT_REF`.** While developing, `GIT_REF` is a branch name. For any run whose numbers you
-report, set it to a full commit SHA in the first cell, so the run can be repeated exactly.
-`environment.json` records the commit that actually ran.
+**`GIT_REF`.** The notebooks in this folder clone `main`. For any run whose numbers you report, set
+`GIT_REF` to a full commit SHA in the first cell, so the code can be fetched again exactly.
+`environment.json` records the commit that actually ran. E13, E14 and E15 go on across sessions:
+pin the same commit in every session, because a new commit starts a new queue or search.
+
+**To repeat a past run, do not use the notebooks in this folder.** Open the version at that run's
+commit: [`docs/REPRODUCING.md`](../../docs/REPRODUCING.md) has the link for each run.
 
 ### Opening notebooks in Colab from GitHub
 
@@ -694,14 +725,14 @@ Open notebooks straight from the repository; don't upload copies to Drive, which
 date when the branch changes.
 
 - **How.** In Colab: File → Open notebook → GitHub tab → `jiayi-ong/entropy-guided-grpo`,
-  branch `rl-experiments`, then `notebooks/explore/E#_….ipynb`. A direct link also works:
-  `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/rl-experiments/notebooks/explore/<file>.ipynb`.
-- **`GIT_REF` while testing.** Leave it as `rl-experiments`. The notebook you open and the
-  code its first cell fetches both come from the tip of that branch, so they match. If
-  someone pushes to the branch after you opened the notebook, reopen it before running.
+  branch `main`, then `notebooks/experiments/E#_….ipynb`. A direct link also works:
+  `https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/main/notebooks/experiments/<file>.ipynb`.
+- **`GIT_REF` while testing.** Leave it as `main`. The notebook you open and the code its first
+  cell fetches both come from the tip of that branch, so they match. If someone pushes to the
+  branch after you opened the notebook, reopen it before running. To test another branch, name
+  it in both places.
 - **`GIT_REF` for a reported run.** Pin both to the same commit: open the notebook through
-  the link with `rl-experiments` replaced by the full commit SHA, and set `GIT_REF` to that
-  SHA.
+  the link with `main` replaced by the full commit SHA, and set `GIT_REF` to that SHA.
 - **Several people at once.** Each person gets a private copy in their own session. Edits
   are not saved to GitHub and nobody else sees them; File → Save a copy in Drive keeps them
   in your own `Colab Notebooks` folder. Lasting changes to a notebook go through a commit,
@@ -739,7 +770,7 @@ register one:
 1. In Drive, right-click the zip → Share → Copy link. The file ID is the part between
    `/d/` and `/view`.
 2. Add the entry the notebook printed to `shared_store.artifacts` in
-   `configs/explore/shared.json`, with the file ID pasted in:
+   `configs/experiments/shared.json`, with the file ID pasted in:
    `"sft_adapter": {"file_name": "<printed>", "drive_file_id": "<ID>", "sha256": "<printed>"}`.
 3. Commit the change. On Colab, later notebooks read `artifacts/<file_name>` from the
    mounted folder; elsewhere they download the zip by its ID. Either way they refuse it if
@@ -772,8 +803,8 @@ that keeps the technical terms.
      edits;
    - **what changed, if `environment.json` shows `git_dirty: true`.** The flag means a file
      tracked by git changed in the cloned repository. It does not see edits made in the open
-     notebook. One known cause is the data rebuild, which rewrites
-     `data/processed/uci_zoo/profile_audit.json`;
+     notebook. One known cause, until the file was regenerated on 2026-12-18,
+     was the data rebuild, which rewrites `data/processed/uci_zoo/profile_audit.json`;
    - **any prediction, gate or rule changed or overridden after the data were seen,** with its
      old and new form and the reason;
    - **any value that differs between the record and `summary.json`.** For example, a gate
@@ -781,7 +812,7 @@ that keeps the technical terms.
      in `summary.json`. Likewise, a proposed value that is not copied stays in `summary.json`'s
      `decides`.
 2. Create the run's folder in the current iteration,
-   `results/explore/iteration-<N>-<slug>/<run folder name>/`, and copy into it:
+   `results/experiments/iteration-<N>-<slug>/<run folder name>/`, and copy into it:
    - `decision.md`, `summary.json`, `config.json`, `environment.json` and `figures/`. The
      predictions are in `summary.json`; E1 also writes them to `predictions.json`;
    - the small raw files the record cites (under 256 KB each; for example E1's
@@ -790,11 +821,11 @@ that keeps the technical terms.
 
    The large raw rows stay in the Drive zip. A run that crashed but informed a decision
    gets a folder too.
-3. In `configs/explore/shared.json`, change the decided keys and remove them from
+3. In `configs/experiments/shared.json`, change the decided keys and remove them from
    `pending`. In `provenance`, point every key the run decided *or confirmed* to it:
    `"grpo.learning_rate": {"iteration": 2, "source": "<run folder name>"}`.
 4. Add the run to the central history,
-   [`results/explore/README.md`](../../results/explore/README.md):
+   [`results/experiments/README.md`](../../results/experiments/README.md):
    - a row in the timeline;
    - a block in its iteration's section, in the form given in that document's Appendix B. The
      block names the run's Drive zip and the sha256 that the notebook's last cell printed;
@@ -891,7 +922,7 @@ E13's setting and the team's choice of M4, and gives the verdicts on H1 and H2.
 | `seeds.sampling`, `main.*` | E8 | the main runs; E13 (its training seeds). E15 takes its seeds and design from `docs/decision-2026-12-17-main-run.md` instead, since E8 never ran |
 
 E14 takes the move cost, the learning rate, β, the temperature, λ, δ, its seeds and its evaluation
-games from its own file, `configs/explore/search.json`, so a change of those keys in `shared.json`
+games from its own file, `configs/experiments/search.json`, so a change of those keys in `shared.json`
 does not touch it.
 
 ### What to do when a notebook finds a problem
@@ -906,7 +937,7 @@ does not touch it.
    it. For example, E4's rule only allows *halving* the learning rate, so raising it is a
    new rule.
 4. **Open a new iteration.** Raise `iteration` in `shared.json`. Start its section in
-   [`results/explore/README.md`](../../results/explore/README.md) with the problem that
+   [`results/experiments/README.md`](../../results/experiments/README.md) with the problem that
    opened it and the planned re-runs. Put the setting in `pending` with its owner.
 5. **Re-run the owner,** then record its decision ("Recording a decision" above).
 6. **Re-run every notebook that already ran and depends on the changed setting,** in run
@@ -930,7 +961,7 @@ does not touch it.
 | E5 flags a reward exploit | `reward.*` | E2 | E4 (its scaling rule uses the reward), E5, E6, E8 | E1, E3, E7 |
 | E7: the cached driver is not exact | rollout driver (code) | E7 | E1, E3–E6, E8 (they played with that driver) | E2 |
 | E12: a setting of arm B learns | `grpo.learning_rate`, `reward.move_cost`, or both (E12's card says which) | E4 (a new learning-rate rule and its KL check) for the learning rate; E2 (exploit checks at the new c) for c, then E4 | E5, E6, E8 | E1 (memory and time do not depend on either), E3, E7 |
-| E13: M4 works | the trainer's default credit rule (code, `RunConfig.credit`), through a team decision (`docs/decision-YYYY-MM-DD-step-level-credit.md`) | E4 (audits the new update) | E5, E6, E8 | E1, E2, E3 and E7: memory, rewards, the start and the driver do not change |
+| E13: M4 works | the trainer's default credit rule (code, `RunConfig.credit`), through a team decision (`docs/decision-2026-12-17-step-level-credit.md`) | E4 (audits the new update) | E5, E6, E8 | E1, E2, E3 and E7: memory, rewards, the start and the driver do not change |
 | E14: a searched setting learns (not triggered: the search chose the default) | the searched keys (`reward.move_cost`, `grpo.learning_rate`, `grpo.beta`, `grpo.temperature`), through a team decision | E2 (exploit checks at the new c), then E4 (audits the update at the new setting) | E5, E6, E8 | E1, if games do not get longer; E3 and E7 |
 | E8: the planned matrix is underpowered | `main.*` (seeds, test games, arms) | E8 | nothing upstream | all |
 | A design change outside the notebooks (iteration 2: the candidate hint) | `environment.*`, token limits | the design decision | E1, E3–E8 | E2, and E7 only with a written argument |
@@ -946,14 +977,14 @@ problem or a design change. Three records keep the history traceable:
     changed.
   - Every run copies the whole config into its `config.json`, so each run records which
     earlier runs set the values it used.
-- **[`results/explore/README.md`](../../results/explore/README.md)** is the central history
+- **[`results/experiments/README.md`](../../results/experiments/README.md)** is the central history
   of the exploratory runs. It is written for a researcher who audits the project. It holds:
   - a timeline of every run, kept or not;
   - the current design, with the source of each setting and the reason for it;
   - for each iteration: why each run was made, what it showed, what it set, and why the
     direction changed;
   - an appendix with every setting each run changed, with the old and the new value.
-- **`results/explore/iteration-<N>-<slug>/<run folder name>/`** holds each run that informed
+- **`results/experiments/iteration-<N>-<slug>/<run folder name>/`** holds each run that informed
   a decision: its record, small files and executed notebook.
 
 To trace a value, for example the learning rate in a main run:
@@ -993,7 +1024,7 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
 1. **Say what the addition builds on.** The question card names the notebooks, the past runs
    and the findings reports that touch its question, and says in a sentence or two why they do
    not already answer it. Look for past runs in the timeline and the open questions of the
-   central history, [`results/explore/README.md`](../../results/explore/README.md).
+   central history, [`results/experiments/README.md`](../../results/experiments/README.md).
 2. **Declare what it decides and what it reads.**
    - It decides either named keys of `shared.json`, or "no key" (a *diagnostic*).
    - It lists every key, artifact and saved run it reads.
@@ -1082,7 +1113,8 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
      `src/reward_design/rewards.py`, and their values (c, λ, δ) are in `shared.json`.
    - The same holds for the hypotheses H1 and H2 (section 6), for the frozen reward and
      evaluation settings, and for the plan agreed on 2026-12-15 for per-move credit
-     ([section 4](#per-move-credit-screened-in-iteration-3-trained-with-in-e13)).
+     ([section 4](#per-move-credit-screened-in-iteration-3-trained-with-in-e15)); the team revisited that plan
+     on 2026-12-17 ([credit decision](../../docs/decision-2026-12-17-step-level-credit.md)).
    - A notebook may *screen* a variant: it measures the variant and labels it a candidate, but
      it decides nothing. Examples are E10's expected-outcome return, and the average-information
      bonus in `docs/findings-2026-12-13-arm-separation.md`.

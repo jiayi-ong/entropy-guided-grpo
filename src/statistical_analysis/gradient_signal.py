@@ -1,6 +1,6 @@
 """Signal and noise in GRPO group gradients, from their dot products.
 
-E4's gradient check introduced these estimates (notebooks/explore/E4, Eq. E4.6 to E4.8);
+E4's gradient check introduced these estimates (notebooks/experiments/E4, Eq. E4.6 to E4.8);
 E10 and E11 reuse them. Everything here works on a Gram matrix K with K[k, l] = g_k . g_l,
 where g_k is one group's gradient, so no gradient vector is needed.
 

@@ -109,7 +109,7 @@ def next_job(
         view: The store, as just read.
         extra: E13's results, if any.
         space: The search space.
-        settings: configs/explore/search.json.
+        settings: configs/experiments/search.json.
         now: The time of reading.
         gpu: This session's GPU type, "T4" or "L4".
     """
@@ -269,7 +269,7 @@ def run_session(
         store: This session's access to the shared folder.
         execute: Trains or measures a job in the given empty folder and returns its summary.
         space: The search space.
-        settings: configs/explore/search.json.
+        settings: configs/experiments/search.json.
         gpu: This session's GPU type, "T4" or "L4".
         extra: Reads E13's results, again before every decision.
         work: A local folder for the runs; each run's folder is deleted once it is on Drive.

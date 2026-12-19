@@ -215,7 +215,7 @@ The game is a closed world:
   (`src/game_environment/environment.py`).
 - With the candidate hint on, the environment also lists the animals that are still possible
   after each answer. The hint has been on in every game-playing run since iteration 2
-  (`show_remaining: true` in `configs/explore/shared.json`).
+  (`show_remaining: true` in `configs/experiments/shared.json`).
 
 So a factually wrong value is wrong in the same way in the table the model reads and in the
 answers it gets. A wrong value can never rule out the true animal, and it can never make a game

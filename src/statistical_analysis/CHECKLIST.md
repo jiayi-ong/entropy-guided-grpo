@@ -1,5 +1,8 @@
 # 7. Statistical analysis
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 Start with effect sizes and uncertainty, then choose tests that fit the experiment.
 
 - [ ] **Calculate absolute and relative improvement:** moves saved per game, percentage reduction in moves, and success differences in percentage points.

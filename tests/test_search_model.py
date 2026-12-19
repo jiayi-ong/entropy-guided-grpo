@@ -13,7 +13,7 @@ from experiment_design.search_model import (
 from experiment_design.search_space import Config, SearchSpace, load_search_settings
 
 PROJECT = Path(__file__).resolve().parents[1]
-SPACE = SearchSpace.from_settings(load_search_settings(PROJECT / "configs/explore/search.json"))
+SPACE = SearchSpace.from_settings(load_search_settings(PROJECT / "configs/experiments/search.json"))
 CENTRE = SPACE.unscale(np.full(4, 0.5))
 CORNER = SPACE.unscale(np.array([1.0, 1.0, 1.0, 1.0]))
 

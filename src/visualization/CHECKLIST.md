@@ -1,5 +1,8 @@
 # 8. Visualizations
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 These are concrete plots worth planning.
 
 | Plot | What to show | What it helps answer |

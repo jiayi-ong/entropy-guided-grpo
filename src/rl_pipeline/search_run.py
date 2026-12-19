@@ -19,8 +19,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
-from peft import get_peft_model_state_dict, set_peft_model_state_dict
-from safetensors.torch import load_file
 from transformers import PrinterCallback, TrainerCallback, set_seed
 from trl import GRPOConfig
 
@@ -45,7 +43,13 @@ from rl_pipeline.train import (
     load_training_games,
     validate_options,
 )
-from rl_pipeline.trainer import MeasureCallback, restore_rng, rng_state
+from rl_pipeline.trainer import (
+    CheckRestored,
+    MeasureCallback,
+    restore_policy,
+    restore_rng,
+    rng_state,
+)
 
 REWARDS = {"B": "speed", "I": "information"}
 ENVIRONMENT_FIELDS = ("git_commit", "gpu_name", "packages", "python")
@@ -88,8 +92,8 @@ def build_context(
     """Load the games and the tokenizer once per session, and check the splits.
 
     Args:
-        shared: configs/explore/shared.json (with the smoke changes in smoke mode).
-        settings: configs/explore/search.json (likewise).
+        shared: configs/experiments/shared.json (with the smoke changes in smoke mode).
+        settings: configs/experiments/search.json (likewise).
         project: The repository's root, where the data paths start.
         start_adapter: E3's SFT adapter; None for the tiny model.
         tiny_assets: The tiny model's folder, used when the model's name is "tiny".
@@ -324,38 +328,6 @@ class Progress(TrainerCallback):
             flush=True,
         )
         self.on_progress(step)
-
-
-class CheckRestored(TrainerCallback):
-    """Refuse to continue a run whose policy is not exactly the saved one."""
-
-    def __init__(self, checkpoint: Path) -> None:
-        """Args: checkpoint: The save the run continues from."""
-        self.checkpoint = checkpoint
-
-    def on_train_begin(self, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
-        saved = adapter_weights(self.checkpoint)
-        now = get_peft_model_state_dict(kwargs["model"], adapter_name="default")
-        if saved.keys() != now.keys() or not all(
-            torch.equal(saved[name], now[name].cpu()) for name in saved
-        ):
-            raise RuntimeError(f"The policy differs from the save in {self.checkpoint}.")
-
-
-def adapter_weights(checkpoint: Path) -> dict[str, torch.Tensor]:
-    """The trained adapter's weights in a save."""
-    weights: dict[str, torch.Tensor] = load_file(checkpoint / "adapter_model.safetensors")
-    return weights
-
-
-def restore_policy(model: Any, checkpoint: Path) -> None:
-    """Put the trained adapter back.
-
-    With a KL weight above 0, TRL keeps the reference policy as a second adapter ("ref") and saves
-    it in a subfolder of the checkpoint. On resume, transformers then loads only the adapters in
-    subfolders, so the policy would silently start again from its first weights.
-    """
-    set_peft_model_state_dict(model, adapter_weights(checkpoint), adapter_name="default")
 
 
 class SaveCopy(TrainerCallback):

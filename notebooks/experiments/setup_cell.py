@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-GIT_REF = "rl-experiments"  # Use a commit SHA for any run whose numbers are reported.
+GIT_REF = "main"  # Use a commit SHA for any run whose numbers are reported.
 REPO = "https://github.com/jiayi-ong/entropy-guided-grpo.git"
 HOSTED = {"COLAB_RELEASE_TAG": "colab", "KAGGLE_KERNEL_RUN_TYPE": "kaggle"}
 PLATFORM = next((name for key, name in HOSTED.items() if key in os.environ), "local")

@@ -380,7 +380,7 @@ def e13_dev_M(
 
     Args:
         shared: The egrpo-shared folder.
-        settings: configs/explore/search.json.
+        settings: configs/experiments/search.json.
         cell: "B_game" or "I_game" (E13's arm and credit rule).
         seeds: The training seeds to look for.
     """
