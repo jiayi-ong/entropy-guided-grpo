@@ -7,10 +7,11 @@ the model follows the action protocol (valid IDs, repeats, stopping with EOS).
 """
 
 import math
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from contracts import GameSpec, Predicate, Trajectory
+from contracts import GameSpec, Predicate, Trajectory, Transition
 from parser.base import QuestionParser
 from rl_pipeline.models import CachedTransformersPolicy
 from rl_pipeline.rollout import check_token_limits, play_games
@@ -107,6 +108,30 @@ def failure_cause(trace: Trajectory, game: GameSpec) -> str | None:
     return "early_guess" if guessed in survivors[-2] else "ruled_out_guess"
 
 
+def early_question_eig(transitions: Sequence[Transition], *, more_than: int = 2) -> float:
+    """The mean expected information gain of the questions asked early in a game.
+
+    "Early" means with more than `more_than` candidates still possible. Questions asked with 2
+    left are left out on purpose: there a question's EIG is either 0 (both candidates give the
+    same answer) or 1 (it separates them), so it measures the endgame, which arm B's reward
+    already prices through the moves it costs. The early questions are where arm I's bonus is
+    meant to make a difference, so E13 compares the arms on this measure (E13's endpoint E).
+
+    Args:
+        transitions: One game's transitions.
+        more_than: Count only information-eligible questions asked with more candidates left.
+
+    Returns:
+        The mean EIG in bits, or NaN if the game has no such question.
+    """
+    eigs = [
+        t.expected_information_gain
+        for t in transitions
+        if t.information_eligible and t.surviving_before > more_than
+    ]
+    return sum(eigs) / len(eigs) if eigs else math.nan
+
+
 def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dict[str, Any]:
     """One row per finished game, for evaluation tables.
 
@@ -125,7 +150,8 @@ def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dic
         with a guess. Two endgame counts follow E11's definitions: questions_at_two_left,
         the new questions (not repeats or other moves) asked with 2 candidates left, and
         zero_eig_at_two_left, those of them whose expected information gain is 0, because
-        both candidates give the same answer.
+        both candidates give the same answer. early_question_eig is the mean EIG of the
+        questions asked with more than 2 left (`early_question_eig`).
     """
     turns = trace.turns
     statuses = [turn["parse"]["status"] for turn in turns]  # type: ignore[index]
@@ -162,6 +188,7 @@ def game_summary(trace: Trajectory, game: GameSpec, *, eos_token_id: int) -> dic
             else math.nan
         ),
         "mean_question_eig": sum(eigs) / len(eigs) if eigs else math.nan,
+        "early_question_eig": early_question_eig(transitions),
         "questions_at_two_left": len(at_two_left),
         "zero_eig_at_two_left": sum(t.expected_information_gain <= 1e-9 for t in at_two_left),
         "question_share": questions / len(valid_actions) if valid_actions else math.nan,

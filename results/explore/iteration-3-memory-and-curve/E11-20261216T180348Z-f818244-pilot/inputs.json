@@ -1,0 +1,44 @@
+[
+  {
+    "what": "SFT start adapter",
+    "path": "/content/entropy-guided-grpo/runs/explore/artifacts/sft_adapter",
+    "source": "sft_adapter-20261209T060547Z-3440aa4-pilot.zip, read from the mounted Drive folder",
+    "sha256": "3a3125b3b2eb29b0f3af987a48d51979b88f0fde8aa95ce5516c88efc20fa438 (the zip; checked)"
+  },
+  {
+    "what": "game manifests",
+    "path": "/content/entropy-guided-grpo/data/manifests/uci_zoo/games.jsonl",
+    "source": "rebuilt by build_data",
+    "sha256": "332ad25d4805aa8c211cdb5390f0edf1ef2d0d1aade692b37cea46cd3da46a3b (all manifests; checked)"
+  },
+  {
+    "what": "model",
+    "path": "Qwen/Qwen2.5-1.5B-Instruct @ 989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "source": "Hugging Face",
+    "sha256": null
+  },
+  {
+    "what": "E10's state-value sums",
+    "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/state_value_sums.csv",
+    "source": "E10-20261216T091658Z-40e48bb-pilot, committed",
+    "sha256": "3d5ac0d11a22a70f8fa9b196f598d1797e4d91f6c8df5a80478dd2e14993be6e (LF line endings; checked)"
+  },
+  {
+    "what": "scratch folder",
+    "path": "/content/e11_scratch",
+    "source": "246 GB free",
+    "sha256": null
+  },
+  {
+    "what": "run folder",
+    "path": "/content/entropy-guided-grpo/runs/explore/E11/20261216T180348Z-f818244-pilot",
+    "source": "output",
+    "sha256": null
+  },
+  {
+    "what": "zip export folder",
+    "path": "/content/drive/MyDrive/egrpo-shared/E11",
+    "source": "output (None: zip stays local)",
+    "sha256": null
+  }
+]

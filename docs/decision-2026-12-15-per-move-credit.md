@@ -344,3 +344,32 @@ stands"):
   - E11: `results/explore/iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/`,
     with its `post_run_check.py`;
   - the central history: `results/explore/README.md`, iteration 3.
+
+## Revisited (2026-12-16)
+
+This direction is revisited with a third kind of credit, M4. It credits each move with its
+reward plus the change in the policy's own value of the state, so the game's later luck no
+longer enters a move's credit. It is screened as E10's fifth run (CPU) and E11's fourth run
+(T4). The reasons, and why method 3 is not built, are in
+`docs/findings-2026-12-16-step-level-credit.md`. The definitions are in
+`notebooks/explore/README.md`, section 4, "Per-move credit". This decision stands for M1 and
+M2.
+
+## Revisited in training (2026-12-17)
+
+E13 was built to train with M4, at three seeds per cell, and to give verdicts on learning and on
+the separation of arms I and B. Its queue stopped at the partway check, before any M4 run:
+runs of the same per-game cell differ too much for three seeds to settle either test. Whether
+to test M4 at more seeds is an open team decision,
+`docs/decision-2026-12-17-step-level-credit.md`. This decision still stands for M1 and M2.
+
+## Revisited after E15 (2026-12-18)
+
+The open team decision named above was taken on 2026-12-17: M4 became the credit rule of every
+arm in the main run, E15 (`docs/decision-2026-12-17-step-level-credit.md`). This decision still
+stands for M1 and M2. E15 (`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`) trained with M4 stably in all ten runs. With it, arm I
+played the 500 test games in 0.89 fewer moves than arm B (95% interval 0.63 to 1.16), so H1 is
+*supported*, just at its bar. M4 was not tested against per-game credit in training. E14, with
+per-game credit, found no gain of arm I over arm B on the same test games (−0.06 moves, −0.32 to
++0.21; on `feat/hyperparameter-tuning`), a description beside E15 only. The text above is
+unchanged.

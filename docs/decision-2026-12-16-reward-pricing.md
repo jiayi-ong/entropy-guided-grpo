@@ -370,3 +370,40 @@ below 0.
 - **Earlier decisions it builds on:** `docs/decision-2026-12-15-per-move-credit.md` (closed), and
   E10's third and fourth runs' records (`E10-20261216T024151Z-12802a7-pilot`,
   `E10-20261216T052915Z-8e08f69-pilot`).
+
+## Note added after the draft (2026-12-17)
+E13's stage 1 ran this setting again: arm B at c = 0.05 and 2e-5, at training seeds 1 and 2, and
+a repeat of E12's third run at seed 0 (record:
+`results/explore/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/`). These are the runs
+of option B's cheaper form above, c0.05_lr2e-5 alone at more seeds. The control was not re-run.
+None of this was pre-registered for this decision; the numbers come from E13's post-run checks
+(`post_run_check.py` there, checks 2 and 3). The text above is unchanged.
+- **At seed 1 the setting does not learn by Eq. E12.3; at seed 2 it does.** Greedy dev M changed
+  by −0.31 at update 60 at seed 1 (−0.75 to +0.13 over dev games) and by −0.615 at seed 2 (−1.01
+  to −0.24). The repeat at seed 0 changed it by −0.75 (E12's run: −0.74), by a different path.
+- **Over the four runs at this setting,** 3 of 4 learn, and the mean change at update 60 is
+  −0.60 (95% t interval over runs −0.93 to −0.28). Two of the runs share their start, first
+  update and game order, so the interval is somewhat too narrow.
+- **Arm I at the same c and learning rate,** with λ = 1 (E13's cell I_game), changed greedy dev M
+  by −0.76, −0.755 and +0.035 at seeds 0, 1 and 2.
+- **How much single runs vary.** Across seeds, one run's greedy dev M at update 60 varies with an
+  sd of about 0.36 moves (E13's partway check, pooled over the two arms). The difference between
+  two single runs then varies with an sd of about 0.51. "The four runs together" compares single
+  runs, so the effect of c there (about −0.56) is about one such sd. The control at c = 0.01
+  still has one run, so the effect of c has no interval over runs.
+
+## Note added after E15 (2026-12-18)
+E15, the main run, trained arm B at c = 0.05 and 2e-5 four more times (seeds 40 to 43), with M4
+credit instead of per-game credit (record:
+`results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/`). This decision stays
+open; marking it decided is left to the final round of documents. The text above is unchanged.
+- **On the dev games, 2 of the 4 runs learn by Eq. E12.3's bar of 0.5:** greedy dev M changed by
+  −0.885, −0.42, +0.02 and −0.745 at update 60, a mean of −0.51 (95% t interval over runs −1.15
+  to +0.13).
+- **On the 500 test games, every run improved on the start's 8.98:** to 8.07, 8.25, 8.33 and
+  8.35. Games whose outcome flipped give about half of the fall (36% to 70% by run): each run
+  turned 22 to 27 of the start's 30 losses into wins, and lost 0 to 14 games the start had won.
+  The rest comes from games whose outcome did not change, mostly shorter won games.
+- Credit differs from E12's and E13's runs, so these are not more draws of the same setting. Taken
+  with them, c = 0.05 at 2e-5 lowers M on average in every form trained so far, by amounts that
+  vary from run to run.

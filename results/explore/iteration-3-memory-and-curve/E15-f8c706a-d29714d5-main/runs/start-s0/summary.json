@@ -1,0 +1,62 @@
+{
+  "notebook": "E15",
+  "queue_id": "f8c706a-d29714d5-main",
+  "item": "start",
+  "point": {
+    "step": 0,
+    "started_utc": "2026-12-17T22:20:30.701380+00:00",
+    "dev_M": 8.84,
+    "dev_wins": 191,
+    "dev_valid_rate": 1.0,
+    "dev_wasted_two_left": 1.665,
+    "dev_early_eig": 0.7389239101851197,
+    "dev_minutes": 2.2391781034833342,
+    "test_M": 8.976,
+    "test_wins": 470,
+    "test_success": 0.94,
+    "test_games_played": 500,
+    "test_valid_rate": 1.0,
+    "test_minutes": 6.140921909533334,
+    "probe_eig": 0.5865698901039713,
+    "measured_utc": "2026-12-17T22:30:27.760008+00:00"
+  },
+  "observed": {
+    "start_dev_M_difference": 0.0,
+    "start_probe_eig_difference": 3.010989602869607e-05,
+    "test_games_played": 1,
+    "endpoints_finite": 1
+  },
+  "gates": [
+    {
+      "name": "start_dev_M_difference",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.25,
+      "passed": true
+    },
+    {
+      "name": "start_probe_eig_difference",
+      "observed": 3.010989602869607e-05,
+      "op": "<=",
+      "threshold": 0.005,
+      "passed": true
+    },
+    {
+      "name": "test_games_played",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "endpoints_finite",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "gates_passed": true,
+  "minutes": 10.446705521899998,
+  "decides": {}
+}

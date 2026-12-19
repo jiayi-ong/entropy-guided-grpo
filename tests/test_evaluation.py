@@ -11,10 +11,16 @@ from transformers import AutoModelForCausalLM
 from baselines_sft.catalog import catalog_from_candidates
 from baselines_sft.controllers import GreedyController, play_controller_game, predicate_answer
 from baselines_sft.demos import ReplayPolicy, action_text
-from contracts import GameSpec, Predicate, Scalar, Trajectory
+from contracts import GameSpec, Predicate, Scalar, Trajectory, Transition
 from game_environment.fixtures import load_games
 from parser.deterministic import QuestionIDParser
-from rl_pipeline.evaluation import failure_cause, game_summary, play_behavior, play_eval_games
+from rl_pipeline.evaluation import (
+    early_question_eig,
+    failure_cause,
+    game_summary,
+    play_behavior,
+    play_eval_games,
+)
 from rl_pipeline.models import TransformersPolicy
 from rl_pipeline.rollout import check_token_limits, play_games
 
@@ -84,7 +90,9 @@ def test_mean_question_eig_is_nan_without_questions(
     game: GameSpec, tokenizer: Any, tmp_path: Path
 ) -> None:
     trace = scripted(game, [g_text(game, game.target_id)], tokenizer, tmp_path)
-    assert math.isnan(game_summary(trace, game, eos_token_id=0)["mean_question_eig"])
+    row = game_summary(trace, game, eos_token_id=0)
+    assert math.isnan(row["mean_question_eig"])
+    assert "early_question_eig" in row and math.isnan(row["early_question_eig"])
 
 
 def test_stop_rate_counts_actions_without_eos(
@@ -337,3 +345,33 @@ def test_play_eval_games_can_show_the_candidates_still_possible(
             if mask == 0
         ]  # fmt: skip
         assert g_ids & set(environment_tokens)
+
+
+def transition(k: int, eligible: bool, eig: float) -> Transition:
+    return Transition(
+        turn_index=1,
+        feedback="",
+        surviving_before=k,
+        surviving_after=k,
+        information_eligible=eligible,
+        done=False,
+        success=False,
+        end_reason=None,
+        entropy_before=0.0,
+        entropy_after=0.0,
+        expected_information_gain=eig,
+    )
+
+
+def test_early_question_eig_keeps_questions_with_more_than_two_left() -> None:
+    moves = [
+        transition(16, True, 0.9),
+        transition(3, True, 0.5),
+        transition(2, True, 0.0),
+        transition(8, False, 0.0),
+    ]
+    assert early_question_eig(moves) == pytest.approx(0.7)
+
+
+def test_early_question_eig_is_nan_without_such_questions() -> None:
+    assert math.isnan(early_question_eig([transition(2, True, 1.0)]))

@@ -1,0 +1,92 @@
+{
+  "queue_id": "17ab8db-818f76f0-pilot",
+  "commit": "17ab8db7a570fd4c0e70e07bab59e5438103301b",
+  "fingerprint": "818f76f065e955f7db922073b037128f0992de72cd9022515eb383bd4077a2e4",
+  "runs": {
+    "B_game-s0": {
+      "status": "done",
+      "cell": "B_game",
+      "seed": 0,
+      "zip": "B_game-s0.zip",
+      "sha256": "7286fd74aa2f74472309ef599407645356e6a0dc602f20290c39374f0b6876c6",
+      "gates_passed": true,
+      "error": null,
+      "started_utc": "2026-12-17T03:51:55.337701+00:00",
+      "ended_utc": "2026-12-17T05:43:07.875726+00:00",
+      "minutes": 111.20896666411666,
+      "session": "20261217T035058Z-17ab8db-pilot",
+      "gpu": "Tesla T4"
+    },
+    "I_game-s0": {
+      "status": "done",
+      "cell": "I_game",
+      "seed": 0,
+      "zip": "I_game-s0.zip",
+      "sha256": "a616a8dff587cdc57ecf42e9d585b4159bf7d68c64875f270237d188f9e65ced",
+      "gates_passed": true,
+      "error": null,
+      "started_utc": "2026-12-17T05:43:08.898426+00:00",
+      "ended_utc": "2026-12-17T07:34:53.477265+00:00",
+      "minutes": 111.7429799529,
+      "session": "20261217T035058Z-17ab8db-pilot",
+      "gpu": "Tesla T4"
+    },
+    "B_game-s1": {
+      "status": "done",
+      "cell": "B_game",
+      "seed": 1,
+      "zip": "B_game-s1.zip",
+      "sha256": "bdc11ea1e7fef50c9ba34a74957588841917f051f45f4ac49677743d256d1588",
+      "gates_passed": true,
+      "error": null,
+      "started_utc": "2026-12-17T07:34:54.285353+00:00",
+      "ended_utc": "2026-12-17T09:27:17.366012+00:00",
+      "minutes": 112.38467708825002,
+      "session": "20261217T035058Z-17ab8db-pilot",
+      "gpu": "Tesla T4"
+    },
+    "I_game-s1": {
+      "status": "done",
+      "cell": "I_game",
+      "seed": 1,
+      "zip": "I_game-s1.zip",
+      "sha256": "2a1b08ca9682b2ea42ad5b71d39feddf09d9f5f66f7a82fa6feafa8acdaea268",
+      "gates_passed": true,
+      "error": null,
+      "started_utc": "2026-12-17T09:27:18.201338+00:00",
+      "ended_utc": "2026-12-17T11:19:23.131587+00:00",
+      "minutes": 112.08217029421667,
+      "session": "20261217T035058Z-17ab8db-pilot",
+      "gpu": "Tesla T4"
+    },
+    "B_game-s2": {
+      "status": "done",
+      "cell": "B_game",
+      "seed": 2,
+      "zip": "B_game-s2.zip",
+      "sha256": "f6a18ecf717a1c7c0f326f90142a97a342ecea8ae0273676a06665062fcad817",
+      "gates_passed": true,
+      "error": null,
+      "started_utc": "2026-12-17T11:19:23.949633+00:00",
+      "ended_utc": "2026-12-17T13:09:41.916172+00:00",
+      "minutes": 110.29944181458335,
+      "session": "20261217T035058Z-17ab8db-pilot",
+      "gpu": "Tesla T4"
+    },
+    "I_game-s2": {
+      "status": "done",
+      "cell": "I_game",
+      "seed": 2,
+      "zip": "I_game-s2.zip",
+      "sha256": "f5ce694b668626a5786ca2961aa362c74e7d32f54c1067c8a6a0ff6cf1ca778e",
+      "gates_passed": true,
+      "error": null,
+      "started_utc": "2026-12-17T13:09:42.772626+00:00",
+      "ended_utc": "2026-12-17T15:01:55.630810+00:00",
+      "minutes": 112.21430251925,
+      "session": "20261217T035058Z-17ab8db-pilot",
+      "gpu": "Tesla T4"
+    }
+  },
+  "lost": []
+}

@@ -84,7 +84,7 @@ def start_run(
         notebook: The notebook's short name, for example "E2".
         config: The merged configuration, saved unchanged as config.json.
         output_root: The folder that holds every notebook's runs.
-        mode: "pilot" or "smoke".
+        mode: "pilot", "smoke", or "main" (a main run, such as E15).
         seed: Seed for Python's random, NumPy and Torch (CPU and CUDA).
 
     Returns:

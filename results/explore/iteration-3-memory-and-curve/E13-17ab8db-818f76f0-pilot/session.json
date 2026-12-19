@@ -1,0 +1,7 @@
+{
+  "session_budget_min": 720,
+  "retry_failed": false,
+  "first_run_minutes": 150,
+  "memory_left_gib": 1.0,
+  "gpu": "Tesla T4"
+}
