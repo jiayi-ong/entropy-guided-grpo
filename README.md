@@ -2,54 +2,159 @@
 
 An academic project investigating whether entropy-reduction rewards help a small language model ask informative questions and identify hidden animals more efficiently in Twenty Questions.
 
-## Current state
+A player must find one hidden animal among 16 by asking yes/no questions, in at most 20 moves. The
+player is Qwen2.5-1.5B-Instruct, first fine-tuned on games of a greedy algorithm and then trained
+with GRPO, a reinforcement learning method that compares several attempts at the same game.
 
-The data, the game, the question language, the reward scorers and the baselines are
-implemented and tested. Training is a working slice that has been checked on CPU only.
+| You want to | Go to |
+|---|---|
+| see the question, the results and their limits | [What was asked, and what was found](#what-was-asked-and-what-was-found) |
+| see how the experiments led to each other | [The experiment tree](#the-experiment-tree) |
+| read every run, in order, with its record | [`results/experiments/README.md`](results/experiments/README.md), the central history |
+| check the verdicts, or repeat a run | [`docs/REPRODUCING.md`](docs/REPRODUCING.md) |
+| read the method: game, rewards, hypotheses, statistics | [`notebooks/experiments/README.md`](notebooks/experiments/README.md) |
+| play against the model | [`webapp/README.md`](webapp/README.md) |
 
-- **Data and game.** The UCI Zoo table is audited into animal profiles and split into
-  train, dev, test and reserved games with leakage checks. The environment plays the
-  game and records the entropy and expected information gain (EIG) of every move.
-- **Baselines.** Greedy runs of the untrained Qwen2.5-1.5B-Instruct on 50 dev games,
-  and random and greedy-EIG controller baselines, are saved under `results/`.
-- **Training.** A multi-turn GRPO slice runs end to end. The local smoke run uses a real
-  two-layer Transformer, ordinary LoRA, a deterministic 32-animal fixture game, the ID
-  parser and an artificial fixture reward. It downloads no pretrained weights and makes
-  no API calls. It checks integration and gradients, not reasoning quality. It has not
-  been run on a GPU or with a real model.
-- **Not started.** SFT, scientific evaluation and statistical analysis.
+## What was asked, and what was found
 
-[Components and their responsibilities](#components-and-their-responsibilities)
-describes what each implemented part does.
+**The question.** A reward that pays for winning fast already pushes the model to ask good questions.
+Does it help to also pay for the *information* each question gives, that is, for how much it shrinks
+the list of candidates?
+
+Three versions of the reward (*arms*) were trained and compared. M is the number of moves in a game,
+and a lost game counts as 21.
+- **Arm B (speed):** 1 for a win, minus a cost c for every move.
+- **Arm I (information):** arm B, plus a bonus for the information gained. Earlier gains pay more.
+- **Arm U (undiscounted):** the same bonus, but early and late gains pay the same.
+
+**The hypotheses.**
+- **H1:** arm I needs at least 10% fewer moves than arm B on unseen test games, while losing at most
+  2 points of wins.
+- **H2:** arm I learns faster, measured by the area under its learning curve: at least 5% less than
+  arm B's (first half), and than arm U's (second half).
+
+**The results.** H1 was tested twice, with two ways of giving credit. *Per-game credit* gives every
+move of a game the same credit. *Per-move credit* (called M4) gives each move its own, so that the
+bonus reaches the question that earned it. The two tests are reported apart and never pooled.
+
+| Test | Runs | Difference (95% interval) | Bar | Verdict |
+|---|---|---|---|---|
+| H1, per-move credit ([E15](docs/decision-2026-12-17-main-run.md), the main run) | 4 of arm B, 4 of arm I | arm I saves 0.89 moves (0.63 to 1.16) | 0.82 | supported, just at the bar |
+| H1, per-game credit ([E14](docs/findings-2026-12-18-e14-h1-test.md)) | 10 pairs | arm I saves −0.06 moves, so none (−0.32 to 0.21) | 0.85 | no gain as large as 10% |
+| H2, first half: I against B (E15) | 4 and 4 | 0.13 (−0.15 to 0.41) | 0.43 | no gain as large as 5% (narrowly) |
+| H2, second half: I against U (E15) | 4 and 2 | −0.14 (−0.48 to 0.21) | 0.41 | no gain as large as 5% |
+
+**How far this goes.**
+- In E15 it is firm that arm I plays better than arm B. That the gain reaches 10% is not firm: the
+  interval also holds smaller gains.
+- The gain is not yet traced to information as such. There was no arm with a shuffled bonus, and
+  arms I and U moved further from the start model than arm B did.
+- Why the two tests of H1 differ was not tested. They differ in the credit rule, but also in seeds,
+  GPU types and design.
+- Everything holds for one model, one small data set, one setting (c = 0.05, learning rate 2e-5,
+  bonus weight 1, 60 updates), and the same 500 test games in both experiments.
+- Several choices depart from the project's abstract. The
+  [guide's section 7](notebooks/experiments/README.md) lists each one with its reason.
+
+## How the experiments were run
+
+- **One question per notebook.** Each of E1 to E15 opens with a card: the question, predictions in
+  numbers, checks that must pass, and a decision rule. All are written before the run, and the run's
+  record lists anything changed after seeing data.
+- **Cheap probes before expensive ones.** A question went first to saved data on a CPU (E10), then to
+  gradients measured on a GPU without training (E11), then to one training run of one arm (E12),
+  then to several seeds (E13), and only then to the tests of H1 and H2 (E14, E15).
+- **Diagnose before changing anything.** When the learning curve was flat, the next runs measured why,
+  before any setting was changed.
+- **No setting was chosen by its effect on the comparison being tested,** arm I against arm B. That
+  would have tuned the design on the result.
+- **Every run is on record,** including those that failed or were not kept. A finding that changed
+  later got a dated note, and the original text stayed.
+
+## The experiment tree
+
+Blue boxes set a value of the design, orange boxes look for the cause of a problem, and green boxes
+test the hypotheses. Grey boxes were tried and not followed, or planned and not run.
+
+```mermaid
+flowchart TD
+    subgraph one["Iteration 1 (6 to 8 December): the model must track the candidates itself"]
+        direction LR
+        E123["<b>E1, E2, E7</b><br/>Memory, rewards, speed<br/><i>The model fits a free T4;<br/>the rewards are correct</i>"]
+        E3a["<b>E3</b><br/>Which start?<br/><i>The start ignores the<br/>answers; wins by chance</i>"]
+        E4a["<b>E4</b><br/>Is the update correct?<br/><i>Yes, but 80 updates<br/>change nothing</i>"]
+        E56a["<b>E5, E6</b><br/>Do the arms differ?<br/><i>No arm plays better;<br/>the curve is flat</i>"]
+        E123 --> E3a --> E4a --> E56a
+    end
+    subgraph two["Iteration 2 (8 to 13 December): with the candidate hint"]
+        direction LR
+        E3b["<b>E3</b><br/>The new start<br/><i>Wins 124 of 128 games,<br/>but wastes questions</i>"]
+        E4b["<b>E4</b><br/>Audit again<br/><i>Most groups win every game,<br/>so few carry a signal</i>"]
+        E5b["<b>E5</b><br/>The arms again<br/><i>No evidence that the bonus<br/>steers the questions</i>"]
+        E6b["<b>E6</b><br/>How long a run?<br/><i>Flat again, then<br/>out of memory</i>"]
+        E3b --> E4b --> E5b --> E6b
+    end
+    subgraph three["Iteration 3 (13 to 18 December): memory, and why nothing is learned"]
+        direction LR
+        E1c["<b>E1</b><br/>Which batch fits?<br/><i>2 games at a time</i>"]
+        E4c["<b>E4</b><br/>How clear is the signal?<br/><i>Two updates agree<br/>only about 13%</i>"]
+        E1011["<b>E10, E11</b><br/>Can a cheap change help?<br/><i>None reaches the target</i>"]
+        E12["<b>E12</b><br/>Does arm B ever learn?<br/><i>Only at move cost 0.05<br/>and learning rate 2e-5</i>"]
+        E13["<b>E13</b><br/>And over several seeds?<br/><i>Seeds differ as much as<br/>the effects sought</i>"]
+        E1c --> E4c --> E1011 --> E12 --> E13
+    end
+    HINT["<b>Decision (8 December)</b><br/>Show the candidates still possible"]
+    TEAM["<b>Team decision (17 December)</b><br/>Which tests fit the time left?"]
+    E14["<b>E14, per-game credit</b><br/>A search finds no better setting<br/>H1: no gain as large as 10%"]
+    E15["<b>E15, per-move credit, the main run</b><br/>H1: supported, just at the bar<br/>H2: no gain as large as 5%"]
+    SIDE1["<b>Tried, not followed</b><br/>E5 at learning rate 1e-4<br/>Offline preference training (DPO)"]
+    SIDE3["<b>Planned, not run</b><br/>Training on groups with a win and a loss<br/>E8: how many seeds?"]
+
+    one --> HINT --> two --> three --> TEAM
+    one -.-> SIDE1
+    three -.-> SIDE3
+    TEAM --> E14
+    TEAM --> E15
+
+    classDef design fill:#dbeafe,stroke:#1d4ed8,color:#111827
+    classDef diagnose fill:#ffedd5,stroke:#c2410c,color:#111827
+    classDef test fill:#dcfce7,stroke:#15803d,color:#111827
+    classDef aside fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
+    class E123,E3a,HINT,E3b,E1c,TEAM design
+    class E4a,E56a,E4b,E5b,E6b,E4c,E1011,E12,E13 diagnose
+    class E14,E15 test
+    class SIDE1,SIDE3 aside
+```
+
+E14 and E15 also belong to iteration 3. The [central history](results/experiments/README.md)
+gives every run behind a box. The number E9 is not
+used; the [guide](notebooks/experiments/README.md) explains the numbering.
 
 ## Repository structure
 
-The repository is organized by work area. Each folder under `src/` has a `CHECKLIST.md`
-with its planned work. The table gives each folder's planned purpose;
-[Components and their responsibilities](#components-and-their-responsibilities)
-describes what is implemented now.
-
 | Path | Main purpose |
 |---|---|
-| `README.md` | Project overview, approach, and current status. |
-| `.gitignore` | Exclude local environments, caches, logs, and generated artifacts from Git. |
+| `results/experiments/` | **The project's main record:** the central history, and one folder per kept run, grouped by iteration. |
+| `notebooks/experiments/` | **The experiment notebooks E1 to E15,** and the guide to their method, settings and statistics. |
+| `configs/experiments/` | The shared settings of the pilots (`shared.json`) and E14's search settings (`search.json`). |
+| `docs/` | Decisions and findings reports, the contracts between components, and [`REPRODUCING.md`](docs/REPRODUCING.md). |
 | `src/game_environment/` | Dataset preparation, game rules, candidate filtering, and game-state tracking. |
-| `src/parser/` | Map natural-language questions to validated attribute tests; handle ambiguity and parsing failures. |
-| `src/reward_design/` | Define terminal rewards, action costs, entropy bonuses, and reward ablations. |
-| `src/baselines_sft/` | Build controller baselines, generate demonstrations, and establish the SFT starting policy. |
-| `src/rl_pipeline/` | Connect the policy, parser, and environment; configure training, rollouts, checkpoints, and compute. |
-| `src/experiment_design/` | Specify experiment conditions, evaluation datasets, metrics, and comparison rules. |
-| `src/statistical_analysis/` | Estimate improvements, confidence intervals, sample-size needs, and statistical uncertainty. |
-| `src/visualization/` | Plot learning curves, entropy reduction, performance comparisons, errors, and resource use. |
-| `src/integration/` | Define shared interfaces, verify end-to-end behavior, and maintain reproducibility and basic CI. |
-| `notebooks/` | Runnable steps, in order 01 to 07 (see `notebooks/README.md`). Logic stays in `src/`. |
-| `configs/` | Dataset specifications, such as `configs/datasets/uci_zoo.json`. |
-| `data/` | Raw Zoo data with its provenance, and the parser audit guide and examples. `01_data` writes the processed tables and game manifests here. |
-| `results/` | Saved baseline and parser-audit runs with their raw records. |
-| `docs/` | Shared contracts, decisions, the validation record and hand-off notes. |
+| `src/parser/` | Map a question to a checked attribute test; handle ambiguity and parsing failures. |
+| `src/reward_design/` | The reward of each arm, split into named terms. |
+| `src/baselines_sft/` | The scripted players, their demonstrations, and the fine-tuning of the start model. |
+| `src/rl_pipeline/` | Rollouts, the GRPO trainer, credit rules, checkpoints, probes, evaluation and measurements. |
+| `src/experiment_design/` | E14's automatic search: its settings, its model, its rules and its sessions. |
+| `src/statistical_analysis/` | Intervals, verdict rules, power, and the signal measures. |
+| `src/visualization/` | Plots, and browsers for saved games. |
+| `src/integration/` | Run folders, files with checksums, queues of runs, and the shared Drive folder. |
+| `notebooks/` | Data, environment, baselines and parser notebooks, in order 01 to 05, and 08 for the web game (`notebooks/README.md`). |
+| `results/` (other folders) | Baseline, controller, prompt-format and parser-audit runs, and the web game's replays. |
+| `data/` | Raw Zoo data with its provenance, and the parser audit's guide and questions. `01_data` writes the processed tables and game manifests here. |
+| `webapp/` | The web game: a person plays the same game as the model or the greedy algorithm. |
 | `tests/` | The pytest suite that CI runs. |
 | `.env.example` | Template for the local `.env` file that holds the parser's API key. |
 
+Each folder under `src/` has a `CHECKLIST.md`, the planning notes from the start of the project.
 
 ## First run on macOS, Windows, or Linux
 
@@ -87,24 +192,27 @@ uv run --locked --extra cpu python -m ipykernel install --user --name entropy-gu
 ```
 
 Choose that kernel in your notebook editor. Run the notebooks in order: 01_data,
-02_environment, 03_baseline_rollouts, 04_controller_baselines, 05_parser_audit,
-06_train, 07_evaluation. notebooks/README.md says what each one needs. 05 calls the
-parser API, so first put your key in a `.env` file (copy `.env.example`).
-For hosted notebooks, follow docs/NOTEBOOK_RUNTIME_AND_RESUME.md to install into
-the active kernel and configure durable saves. Training settings are exposed in
-the notebook. Notebook cells import supporting Python functions.
+02_environment, 03_baseline_rollouts, 04_controller_baselines, 05_parser_audit.
+notebooks/README.md says what each one needs. 05 calls the parser API, so first put
+your key in a `.env` file (copy `.env.example`).
+
+The experiments are in notebooks/experiments. Most need a GPU and run on Colab, where the
+first cell installs the project. docs/REPRODUCING.md says how to repeat a past run, and
+notebooks/experiments/README.md how to run a new one. Notebook cells import supporting
+Python functions.
 
 
 ## Components and their responsibilities
 
-A component is listed as mature when it is implemented, covered by the test suite, and
-already used by a notebook. The boundaries between components are fixed in
+Every component below is implemented, covered by the test suite, and used by a notebook,
+except where "Not validated" at the end says otherwise. The boundaries between components are fixed in
 docs/CONTRACTS.md; read it before changing shared behavior.
 
 One game passes through the components like this. The rollout driver shows the policy
 the public prompt. The policy writes an action. The parser turns that text into a
 question or a guess. The environment answers, removes candidates, and records entropy
-and EIG. When the game ends, a reward scorer turns the whole game into one number.
+and EIG. When the game ends, a reward scorer turns the whole game into one number. In
+training, a credit rule then says how much of it each move receives.
 
 ### Shared records (`src/contracts.py`)
 
@@ -176,11 +284,13 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
   carry information. The two scorers differ only in this term.
 - `FixtureReward`: artificial variation for testing that GRPO updates the model. Never
   report it as an experiment.
-- Open question: the EIG term may reward stalling. EIG is the expected gain, not the
-  realized one, so its sum over a game is not capped at log2 of the candidate count. At
-  16 candidates, a question that splits off one candidate earns 0.1 × 0.337 ≈ 0.034,
-  more than the 0.02 move cost, so weak questions can outscore guessing. Options are the
-  realized entropy drop, a lower weight, or weights checked to rule this out.
+- `SpeedReward` (arm B) and `InformationReward` (arms I and U): the rewards of the
+  experiments. The bonus pays the *realized* drop in entropy, scaled so that a game can
+  earn at most the bonus weight. `SuccessReward` (arm T) pays for winning only, and
+  `shuffle_information` (arm S) permutes the bonus among the games of a group.
+- Why the experiments do not use `EIGReward`: it pays the expected gain, whose sum over a
+  game has no cap, so a game that stalls and loses can score more than a win. E2 found
+  this (results/experiments/README.md, section 5).
 
 ### Controller baselines (`src/baselines_sft/controllers.py`)
 
@@ -202,8 +312,34 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
 - `run_rollouts` plays an untrained model on manifest games and saves the raw per-turn
   and per-game records. `summarize` computes the metrics and names each denominator.
 - `models.py` loads policies for training and for inference, and offers greedy decoding
-  for evaluation.
-- Run by `03_baseline_rollouts`.
+  for evaluation. Its cached policy reads only the new tokens of each turn.
+- Run by `03_baseline_rollouts`, and by every experiment that plays games.
+
+### Start model (`src/baselines_sft/demos.py`, `sft.py`)
+
+- Writes the scripted players' games as demonstrations, and fine-tunes the model on them.
+  Only the player's own actions count in the loss.
+- The start of every training run is the adapter that E3 made in iteration 2.
+
+### Training (`src/rl_pipeline/train.py`, `trainer.py`, `config.py`, `advantages.py`)
+
+- Trains a LoRA adapter with TRL's GRPO on whole games, played by the rollout driver.
+- `RunConfig.credit` chooses the credit rule: `per_game` gives each move the game's
+  advantage, and `state_value` (M4) gives each move its own.
+- Saves checkpoints and resumes from them. E4 checked the update against hand
+  calculations, on a T4 with the real model.
+- `probes.py` and `evaluation.py` measure a policy before, during and after training.
+  `gradients.py` records gradients for the signal checks (E4, E11), and `measure.py` time
+  and memory.
+- `search_run.py` is E14's training run, which saves every 10 updates.
+
+### Statistics (`src/statistical_analysis/`)
+
+- `paired_arms.py` holds E14's verdict rule and `main_run.py` E15's.
+  tests/test_recorded_verdicts.py applies both to the committed results.
+- `gradient_signal.py` measures how far two independent updates agree.
+- `bootstrap.py`, `power.py`, `forecast.py` and the others hold the intervals, the power
+  simulation and the forecasts of single experiments.
 
 ### Run records and checkpoints (`src/integration/artifacts.py`)
 
@@ -221,16 +357,11 @@ and EIG. When the game ends, a reward scorer turns the whole game into one numbe
 - New. The game views have run on the saved baseline and controller runs, and the
   parser-audit views on the dev audit in `results/parser-audit-dev/`.
 
-### Not yet mature
+### Not validated
 
-- **Training** (`src/rl_pipeline/trainer.py`, `train.py`, `config.py`): runs end to end
-  and can load Zoo games, but has been validated only on CPU with the tiny fixture
-  model. Those checks covered loss masks, log-probability alignment, gradient
-  accumulation and crash recovery. GPU, multi-GPU and real-model runs are not validated.
-- **SFT**: no demonstrations and no trainer yet.
-- **Evaluation** (`notebooks/07_evaluation.ipynb`): loading works; the evaluation
-  sections are still empty.
-- **Experiment design and statistical analysis**: checklists only.
+- **Several GPUs at once.** Training on more than one GPU is implemented but was never run.
+- **The API parser.** It failed its accuracy gate, so every model run used the ID parser.
+- **E8's notebook** (seeds and power) passes its smoke test but was never run in full.
 
 By design there is no environment service and no registry of components.
 
@@ -251,10 +382,12 @@ work; use a longer planned run to test interruption. Resume refuses incompatible
 settings, data, code, dependencies, or worker count. Use a new directory for a
 different experiment.
 
+A run that was saved with a KL weight above 0 used to resume from its first weights. This was
+fixed on 2026-12-18, with a test. No recorded run resumed that way.
+
 The default reward is FixtureReward, which deliberately provides action-dependent
 variation even for invalid output; never report it as an entropy experiment.
-TaskReward implements the success/full-failure-charge objective, and EIGReward adds
-the information term (`REWARD = "eig"` in 06_train). All failed games can have
+The experiments pass their own rewards (arms B, I and U). All failed games can have
 identical returns, which TRL logs explicitly.
 
 DDP and gradient accumulation are supported. The initial implementation allows
@@ -268,5 +401,6 @@ appropriate LoRA targets, longer action/context limits, representative data, and
 an API parser when needed before estimating full compute. A merged SFT checkpoint
 can be the initialization; disabling the new RL adapter gives its fixed reference.
 
-Distributed GPU training, GPU crash recovery, live parser requests and Hub uploads are
-implemented but not yet validated.
+Training on one GPU is validated by the experiments: E12 to E15 trained 54 runs to update
+60 on T4s and an L4, and five of them, in E14, were continued after a lost session.
+Distributed GPU training and Hub uploads are implemented but not validated.
