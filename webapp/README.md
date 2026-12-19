@@ -39,7 +39,8 @@ The notebook fetches the project's code from GitHub at the commit in its setup c
    choose the branch `main` and open `notebooks/08_web_replays.ipynb`.
 2. **Choose a GPU.** Runtime → Change runtime type → T4 GPU → Save.
 3. **Run it.** Runtime → Run all. Allow Google Drive access when asked: the notebook
-   reads the SFT adapter from `MyDrive/egrpo-shared/` and saves its result there.
+   reads the SFT adapter from `MyDrive/egrpo-shared/` and saves its result there. To set up
+   that folder, see `docs/REPRODUCING.md`, section 4.
 4. **If it stops with "Packages changed. Restart the runtime"**, do that (Runtime →
    Restart session), then Run all again. If you pushed new code since your last run,
    restart the session first as well, because Colab otherwise keeps the old code loaded.

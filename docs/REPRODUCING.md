@@ -9,7 +9,7 @@ cannot be repeated exactly.
 | recompute the verdicts on H1 and H2 | a laptop | minutes | [1](#1-check-the-verdicts-without-a-gpu) |
 | read how a number came about | the repository | — | [2](#2-trace-a-number-to-its-run) |
 | check that a run's code still runs | a laptop | about a minute per notebook | [3](#3-test-a-runs-code-on-a-laptop) |
-| repeat a run in full | Colab with a T4, and the shared files | minutes to 43 GPU-hours | [4](#4-repeat-a-past-run) |
+| repeat a run in full | Colab with a T4, and the shared files (open to Columbia accounts) | minutes to 43 GPU-hours | [4](#4-repeat-a-past-run) |
 | run a new experiment with today's code | Colab with a T4, and the shared files | — | [5](#5-run-todays-version) |
 
 ## 1. Check the verdicts without a GPU
@@ -69,19 +69,36 @@ The copies shared one environment, today's, which has every package version that
 
 **The inputs.** The notebooks read their start model and saved states from a Google Drive folder,
 `egrpo-shared`. Each file's sha256 is in `configs/explore/shared.json` at the run's commit, and the
-notebook checks it.
-1. In *your own* Drive, create a folder named `egrpo-shared` in My Drive, with a folder `artifacts`
-   in it. The notebooks write their results there, so a link to the project's folder, which you
-   can only read, is not enough.
-2. If the run's row below says *none*, there is nothing to copy. Notebooks download the start
-   adapter, the probe states and E4's samples by themselves when your folder does not hold them.
-3. A row that names an earlier run needs that run's zip, in the same place as in the project's
-   folder: `E11/<name>.zip` or `E12/<name>.zip`. The history gives each name.
+notebook checks it. If the run's row below says *none*, skip this part, except for creating the folder
+in step 1.
 
-**Access to the files.** On 2026-12-18 the project's `egrpo-shared` folder opened only for the team. Until
-it is shared by link, ask the repository's owner for access, and copy the files by hand into your
-own `egrpo-shared/artifacts/`. The runs of iteration 1 look for `<name>.zip` there, for example
-`sft_adapter.zip`; later runs look for the full file name in `shared.json`.
+**Access to the files.** The project's folder is open to Columbia University accounts: anyone who is
+signed in with one can open the links below. A reader without such an account can ask the
+repository's owner for copies. Sections 1 and 2 need none of these files.
+
+1. Sign in to Google Drive with your Columbia account, and use Colab with the same account. In *your
+   own* My Drive, create a folder named `egrpo-shared`, with a folder `artifacts` in it. The
+   notebooks write their results there, so a shortcut to the project's folder, which you can only
+   read, is not enough.
+2. Copy the files that the run's row names into `artifacts`. Open the link, choose "Make a copy",
+   move the copy there, and give it exactly the name in this table (Drive adds "Copy of" in front).
+
+| File | Runs marked "(iteration 1)" | All other runs |
+|---|---|---|
+| start adapter | [`sft_adapter.zip`](https://drive.google.com/file/d/16WhhPt3RcyALU93g9WhVONAASXGaBw3M/view) | [`sft_adapter-20261209T060547Z-3440aa4-pilot.zip`](https://drive.google.com/file/d/1zt6xUhGi6kq1JCcOVRUIUZfqNe1199eU/view) |
+| probe states | [`probe_states.zip`](https://drive.google.com/file/d/1N8ixrHrvDPllmFvZauW35uCS8EzOFnju/view) | [`probe_states-20261209T060547Z-3440aa4-pilot.zip`](https://drive.google.com/file/d/1foGyFDjv9YdHz3NUrOlTD4EiCdbmYPNN/view) |
+| held-out demonstrations | [`heldout_demos.zip`](https://drive.google.com/file/d/1XWWVXUBDexYwI-4GoZj_erZMiYgPZH3R/view) | [`heldout_demos-20261209T060547Z-3440aa4-pilot.zip`](https://drive.google.com/file/d/14haZ5wONDd4LZF_LziIEUCjKOSNOFCAC/view) |
+| E4's samples | [`e4_siblings.zip`](https://drive.google.com/file/d/12QuKwQtlJbtGqlVNX142Y-eRX0VZmPto/view) | [`e4_siblings-20261209T074737Z-163ad0f-pilot.zip`](https://drive.google.com/file/d/13CcAo8tTL7bSvuWpgP4e6nqiiP25P05T/view) |
+
+3. A row that names an earlier run needs that run's zip, in the same place as in the project's
+   folder: `E11/<name>.zip` or `E12/<name>.zip`. The history gives each name. The owner can give you
+   the link to the whole folder.
+4. E14's search also reads two of E13's runs: `progress.json`, and `B_game-s1.zip` and
+   `B_game-s2.zip` in `runs/`, all in `E13/17ab8db-818f76f0-pilot/`. Without them it does not stop, but
+   it starts with less information than the recorded search had.
+
+**Copy the files before you start.** When a file is not in your folder, the notebook tries to
+download it without signing in, and that fails because the folder is not public.
 
 **The steps.**
 1. Open the link in the *commit* column. It opens the notebook at the run's commit in Colab.
@@ -127,7 +144,7 @@ the web game's packages). At these commits the folders are still called `explore
 | 3 | [E12 `20261216T194257Z`](../results/experiments/iteration-3-memory-and-curve/E12-20261216T194257Z-16b1896-pilot/decision.md) | [`16b1896`](https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/16b18968a4c9dae1ee57be4fa122357d160e58c1/notebooks/explore/E12_arm_b_learning_probe.ipynb) | `RUN_SETTING = "c0.05_lr2e-5"` | T4 | 2 h 5 min | start adapter, probe states |
 | 3 | [E12 `20261216T215608Z`](../results/experiments/iteration-3-memory-and-curve/E12-20261216T215608Z-16b1896-pilot/decision.md) | [`16b1896`](https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/16b18968a4c9dae1ee57be4fa122357d160e58c1/notebooks/explore/E12_arm_b_learning_probe.ipynb) | `RUN_SETTING = "c0.05_lr1e-4"` | T4 | 2 h 3 min | start adapter, probe states |
 | 3 | [E13 `17ab8db-818f76f0`](../results/experiments/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/decision.md) | [`7232195`](https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/72321951c26b5f6ea26a27ef9de82f161110c36c/notebooks/explore/E13_per_move_credit_in_training.ipynb) | none: `GIT_REF` is already set | T4 | 11 h 10 min (6 runs) | start adapter, probe states; E12's third run |
-| 3 | [E14 `c43aa2b-f21c0a69`](../results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/decision.md) | [`50f68f3`](https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/50f68f3b61ab11a249438911073f6c94570befff/notebooks/explore/E14_automatic_search.ipynb) | none: `GIT_REF` is already set | T4 or L4, several sessions | 43.4 GPU-hours (search 16.2, test 27.0) | start adapter |
+| 3 | [E14 `c43aa2b-f21c0a69`](../results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/decision.md) | [`50f68f3`](https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/50f68f3b61ab11a249438911073f6c94570befff/notebooks/explore/E14_automatic_search.ipynb) | none: `GIT_REF` is already set | T4 or L4, several sessions | 43.4 GPU-hours (search 16.2, test 27.0) | start adapter; two of E13's runs |
 | 3 | [E15 `f8c706a-d29714d5`](../results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/decision.md) | [`3682f35`](https://colab.research.google.com/github/jiayi-ong/entropy-guided-grpo/blob/3682f358a904c657cd593c3af13d8f31cd10be21/notebooks/explore/E15_main_run_h1_h2.ipynb) | none: `GIT_REF` is already set | T4 | 18 h 44 min (11 items) | start adapter, probe states |
 
 Times are measured where the record gives one, and otherwise the notebook's plan. "(iteration 1)"
@@ -159,7 +176,7 @@ reads the old folder names. `webapp/README.md` explains it.
   report compares the two. Five of its 20 test runs were continued by a second session.
 - **The test games are used up.** E14 and E15 both played the same 500 test games. A new test of H1
   needs new games, or must say that these were seen.
-- **Large raw files are only on Drive,** in one person's account. The repository holds what the
+- **Large raw files are only on Drive,** in one person's account, open to Columbia accounts. The repository holds what the
   verdicts and the records' main numbers need, not every sampled game.
 - **E13 saved no adapters.** E14's and E15's are in their zips.
 - **Two executed notebooks were edited after their run:** E5 `20261208T222936Z` and E4
