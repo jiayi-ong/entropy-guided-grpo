@@ -130,14 +130,22 @@ def test_native_grpo_masks_environment_tokens(
     assert torch.count_nonzero(equal["advantages"]) == 0
 
 
+@pytest.mark.parametrize("beta", [0.0, 0.04])
 def test_resume_matches_uninterrupted_cpu_run(
+    beta: float,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # With a KL weight, TRL saves the reference policy as a second adapter, which once made
+    # a resumed run start again from its first weights.
     uninterrupted = tmp_path / "uninterrupted"
     restarted = tmp_path / "restarted"
     run = run_config()
-    train_worker(run, default_trainer_options(str(uninterrupted)))
+
+    def options(root: Path) -> dict[str, Any]:
+        return {**default_trainer_options(str(root)), "beta": beta}
+
+    train_worker(run, options(uninterrupted))
     original_end = RunCallback.on_step_end
 
     def interrupt(self: RunCallback, args: Any, state: Any, control: Any, **kwargs: Any) -> None:
@@ -147,10 +155,10 @@ def test_resume_matches_uninterrupted_cpu_run(
 
     monkeypatch.setattr(RunCallback, "on_step_end", interrupt)
     with pytest.raises(RuntimeError, match="Simulated"):
-        train_worker(run, default_trainer_options(str(restarted)))
+        train_worker(run, options(restarted))
     monkeypatch.setattr(RunCallback, "on_step_end", original_end)
     assert latest_checkpoint(restarted) == restarted / "checkpoint-1"
-    train_worker(run, default_trainer_options(str(restarted)), "latest")
+    train_worker(run, options(restarted), "latest")
     assert "reuse_batch" in (restarted / "events-0.jsonl").read_text()
     first = load_file(uninterrupted / "final/adapter_model.safetensors")
     second = load_file(restarted / "final/adapter_model.safetensors")
@@ -160,7 +168,7 @@ def test_resume_matches_uninterrupted_cpu_run(
     model, tokenizer = load_inference_policy(restarted / "final")
     assert not model.training and tokenizer.pad_token_id is not None
     assert list((restarted / "tensorboard").glob("events.out.tfevents.*"))
-    train_worker(run, default_trainer_options(str(restarted)), "latest")
+    train_worker(run, options(restarted), "latest")
     assert latest_checkpoint(restarted) == restarted / "checkpoint-2"
 
 

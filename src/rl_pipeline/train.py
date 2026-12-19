@@ -314,7 +314,7 @@ def train_worker(
         TRANSCRIPT_VERSION,
         check_token_limits,
     )
-    from rl_pipeline.trainer import RunCallback
+    from rl_pipeline.trainer import CheckRestored, RunCallback, restore_policy
 
     options = dict(trainer_options)
     validate_options(options)
@@ -459,6 +459,9 @@ def train_worker(
             # A finished run must not accidentally perform one additional optimizer step.
             trainer.remove_callback(RunCallback)
             return str(root)
+        # TRL's own resume loses the trained adapter when there is a KL weight (restore_policy).
+        restore_policy(trainer.model, checkpoint)
+        trainer.add_callback(CheckRestored(checkpoint))
     if state.is_main_process:
         from torch.utils.tensorboard import SummaryWriter
         from transformers.integrations import TensorBoardCallback
