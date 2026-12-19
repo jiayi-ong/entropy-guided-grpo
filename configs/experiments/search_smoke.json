@@ -1,0 +1,34 @@
+{
+  "shared": {
+    "model": {
+      "name": "tiny",
+      "revision": "main",
+      "dtype": "float32",
+      "gradient_checkpointing": false
+    },
+    "grpo": {"micro_batch": 4, "groups_per_update": 2},
+    "data": {"max_moves": 3}
+  },
+  "search": {
+    "search": {"runs": 3, "start_points": 2, "candidates": 64, "repeat_from": 3, "repeat_every": 3},
+    "stopping": {
+      "play_check_update": 2,
+      "chance_check_update": 3,
+      "minimum_valid_rate": 0.0,
+      "minimum_chance": 0.0
+    },
+    "choice": {"minimum_dev_wins": 0},
+    "training": {
+      "updates": 4,
+      "points": [2, 3, 4],
+      "checkpoint_every": 1,
+      "print_every": 2,
+      "train_games": 8,
+      "dev_games": 4,
+      "test_games": 4,
+      "eval_batch": 4,
+      "start_dev_M_tolerance": 1000000.0
+    },
+    "store": {"claim_wait_seconds": 0}
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "git_commit": "f818244d44c65159dac0dfe80e050a5ffb70c8b1",
+  "git_dirty": false,
+  "python": "3.13.18",
+  "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "packages": {
+    "torch": "2.8.0+cu126",
+    "transformers": "4.57.1",
+    "trl": "0.29.0",
+    "peft": "0.17.1",
+    "accelerate": "1.11.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1"
+  },
+  "cuda_available": true,
+  "cuda_version": "12.6",
+  "gpu_name": "Tesla T4",
+  "gpu_capability": "7.5",
+  "gpu_memory_gb": 15.637086208,
+  "started_utc": "2026-12-16T18:03:48.848232+00:00",
+  "seed": 0
+}

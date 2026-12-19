@@ -1,0 +1,83 @@
+{
+  "runs": [
+    "B-s40",
+    "I-s40",
+    "U-s40"
+  ],
+  "rules": [
+    {
+      "run": "B-s40",
+      "name": "gates_passed",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "run": "B-s40",
+      "name": "dev_valid_rate_last",
+      "observed": 1.0,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "run": "B-s40",
+      "name": "dev_M_above_start",
+      "observed": -0.8849999999999998,
+      "op": "<=",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "run": "I-s40",
+      "name": "gates_passed",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "run": "I-s40",
+      "name": "dev_valid_rate_last",
+      "observed": 1.0,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "run": "I-s40",
+      "name": "dev_M_above_start",
+      "observed": -1.0949999999999998,
+      "op": "<=",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "run": "U-s40",
+      "name": "gates_passed",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "run": "U-s40",
+      "name": "dev_valid_rate_last",
+      "observed": 1.0,
+      "op": ">=",
+      "threshold": 0.95,
+      "passed": true
+    },
+    {
+      "run": "U-s40",
+      "name": "dev_M_above_start",
+      "observed": -0.9950000000000001,
+      "op": "<=",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "continue": true,
+  "computed_utc": "2026-12-18T17:04:10.022082+00:00"
+}

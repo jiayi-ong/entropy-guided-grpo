@@ -157,7 +157,7 @@ def test_per_game_gradients_reproduce_the_trainer(tmp_path: Path, assets: Path) 
         assert (trainer_gradient - expected).norm() / trainer_gradient.norm() < 1e-5
 
 
-# Per-token weights for per-move credit (notebooks/explore/README.md, section 4).
+# Per-token weights for per-move credit (notebooks/experiments/README.md, section 4).
 
 
 def two_move_trace() -> Trajectory:

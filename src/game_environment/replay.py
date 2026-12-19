@@ -2,7 +2,7 @@
 
 A turn log (`play_games(turn_log=...)`, E11's `sample_turns.jsonl`) keeps each move's parsed
 action and its transition, which hold how many candidates survived but not which ones. Per-move
-credit with anchor states (M2, notebooks/explore/README.md, section 4, "Per-move credit") needs
+credit with anchor states (M2, notebooks/experiments/README.md, section 4, "Per-move credit") needs
 the set itself: the state a move was made from. Replaying the logged actions through the same
 environment recovers it exactly, and reproducing the logged transitions checks the replay.
 """

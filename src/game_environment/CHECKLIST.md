@@ -1,5 +1,8 @@
 # 1. Game environment and data
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 The environment owns the game state, answers, and candidate filtering.
 
 - [ ] **Define a common dataset format:** candidate ID, display name, attributes, attribute types, allowed values, and short attribute definitions.

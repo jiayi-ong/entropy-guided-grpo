@@ -1,0 +1,17 @@
+,T = 1.0
+win rate,0.9348958333333334
+mean M,9.2734375
+completion tokens per game,306.4791666666667
+share of moves neither a question nor a guess,0.04803102625298329
+share of questions at 2 left with zero EIG,0.7708779443254818
+groups of 4 with a win and a loss,0.15625
+groups of 8 with a win and a loss,0.25
+mean expected win (s_hat),0.9357638888888888
+E10 assumption 1 broken: lost guesses with |C| > 1 that named a ruled-out candidate,0.0
+E10 assumption 2 broken: losses at the last move that were wrong guesses,0.8
+E10.3 holds: U-derived |C| equals the exact |C|,1.0
+"log-prob gap, mean over tokens",0.0019731981573814605
+"log-prob gap, max",0.06195497512817383
+ended by correct_guess,359.0
+ended by wrong_guess,23.0
+ended by move_limit,2.0

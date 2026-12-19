@@ -1,8 +1,9 @@
 # Prompt-format probes: base model, dev games, 16 candidates (2026-12-06)
 
-Evidence for the design draft
-[`docs/superpowers/specs/2026-12-06-policy-context-design.md`](../../docs/superpowers/specs/2026-12-06-policy-context-design.md),
-sections 2.3 and 2.4. The question was why most actions in the saved baselines are invalid:
+Evidence for a design draft, sections 2.3 and 2.4 (a working document that is not in the
+repository; its findings are in
+[`docs/findings-2026-12-06-policy-context.md`](../../docs/findings-2026-12-06-policy-context.md)).
+The question was why most actions in the saved baselines are invalid:
 context length, or the prompt format.
 
 These are throwaway diagnostic scripts, not pipeline code. They import the repository's

@@ -56,9 +56,9 @@ track which candidates the answers have ruled out.
 
 **Runs before the hint.** The saved notebooks and records of the first E1–E7 runs, made
 without the hint, are kept as iteration 1 in
-[`results/explore/iteration-1-pre-hint/`](../results/explore/iteration-1-pre-hint/). The
+[`results/experiments/iteration-1-pre-hint/`](../results/experiments/iteration-1-pre-hint/). The
 results of E3–E6 there are degenerate, and the hint superseded their decisions; the
-iteration log ([`results/explore/README.md`](../results/explore/README.md)) says which runs
+iteration log ([`results/experiments/README.md`](../results/experiments/README.md)) says which runs
 still hold. (This paragraph first pointed to `notebooks/explore/reference/run-1-pre-hint/`,
 which moved there on 2026-12-13.)
 
@@ -146,7 +146,7 @@ These are expectations, not results. The E3–E5 re-runs test them.
 - **Run records:** `train_worker` records such runs as `chat-transcript-v2-remaining`.
   `docs/CONTRACTS.md` describes the new protocol.
 
-**Config** (`configs/explore/shared.json`):
+**Config** (`configs/experiments/shared.json`):
 
 - `environment.show_remaining: true`, the single switch.
 - `model.max_completion_length` 560 → 1,360 and `model.max_context_tokens` 1,640 → 2,440.

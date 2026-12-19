@@ -11,12 +11,15 @@ from pathlib import Path
 import nbformat
 import pytest
 
-EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "explore"
-NOTEBOOKS = sorted(EXPLORE.glob("E*.ipynb"))
+EXPLORE = Path(__file__).resolve().parents[1] / "notebooks" / "experiments"
+# E14's analysis needs a finished search: tests/test_e14_sessions.py runs both notebooks.
+# E14's two reviews read a local copy of the search's Drive results and have no smoke mode.
+NOT_SMOKE_RUN = {"E14_analysis.ipynb", "E14_search_review.ipynb", "E14_pairs_review.ipynb"}
+NOTEBOOKS = sorted(p for p in EXPLORE.glob("E*.ipynb") if p.name not in NOT_SMOKE_RUN)
 
 
 def test_explore_notebooks_exist() -> None:
-    assert NOTEBOOKS, "No notebooks/explore/E*.ipynb found."
+    assert NOTEBOOKS, "No notebooks/experiments/E*.ipynb found."
 
 
 @pytest.mark.skipif(os.environ.get("RUN_NOTEBOOK_SMOKE") != "1", reason="Set RUN_NOTEBOOK_SMOKE=1")

@@ -1,0 +1,149 @@
+{
+  "status": "finished",
+  "results": {
+    "H1": {
+      "mean": 0.8929999999999989,
+      "low": 0.6261564300404303,
+      "high": 1.1598435699595675,
+      "se": 0.11284819132673016,
+      "df": 7,
+      "sd_pooled": 0.15959144266353564,
+      "reference_mean": 8.2485,
+      "treated_mean": 7.355500000000001,
+      "n_reference": 4,
+      "n_treated": 4,
+      "sd_by_arm": {
+        "B": 0.12713640968135986,
+        "I": 0.1618589921299815,
+        "U": 0.2262741699796954
+      },
+      "bar": 0.8248500000000001,
+      "success_change": 0.008000000000000118,
+      "success_ok": true,
+      "verdict": "supported"
+    },
+    "H2 first half": {
+      "mean": 0.12854166666666522,
+      "low": -0.15211334119382008,
+      "high": 0.40919667452715053,
+      "se": 0.1186890507747433,
+      "df": 7,
+      "sd_pooled": 0.16785166531083087,
+      "reference_mean": 8.535416666666666,
+      "treated_mean": 8.406875000000001,
+      "n_reference": 4,
+      "n_treated": 4,
+      "sd_by_arm": {
+        "B": 0.2331750455169939,
+        "I": 0.08152588489190062,
+        "U": 0.11902964149973526
+      },
+      "bar": 0.4267708333333333,
+      "verdict": "no gain as large as the bar"
+    },
+    "H2 second half": {
+      "mean": -0.13687500000000163,
+      "low": -0.4806057815074971,
+      "high": 0.20685578150749384,
+      "se": 0.14536380622670275,
+      "df": 7,
+      "sd_pooled": 0.16785166531083087,
+      "reference_mean": 8.27,
+      "treated_mean": 8.406875000000001,
+      "n_reference": 2,
+      "n_treated": 4,
+      "sd_by_arm": {
+        "B": 0.2331750455169939,
+        "I": 0.08152588489190062,
+        "U": 0.11902964149973526
+      },
+      "bar": 0.4135,
+      "verdict": "no gain as large as the bar"
+    }
+  },
+  "runs": [
+    {
+      "arm": "B",
+      "seed": 40,
+      "test_M": 8.07,
+      "test_success": 0.994,
+      "area": 8.324166666666667,
+      "gates_passed": true
+    },
+    {
+      "arm": "B",
+      "seed": 41,
+      "test_M": 8.246,
+      "test_success": 0.988,
+      "area": 8.536666666666667,
+      "gates_passed": true
+    },
+    {
+      "arm": "B",
+      "seed": 42,
+      "test_M": 8.328,
+      "test_success": 0.956,
+      "area": 8.860000000000001,
+      "gates_passed": true
+    },
+    {
+      "arm": "B",
+      "seed": 43,
+      "test_M": 8.35,
+      "test_success": 0.992,
+      "area": 8.420833333333333,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 40,
+      "test_M": 7.506,
+      "test_success": 0.986,
+      "area": 8.4875,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 41,
+      "test_M": 7.472,
+      "test_success": 0.99,
+      "area": 8.338333333333333,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 42,
+      "test_M": 7.28,
+      "test_success": 0.99,
+      "area": 8.466666666666667,
+      "gates_passed": true
+    },
+    {
+      "arm": "I",
+      "seed": 43,
+      "test_M": 7.164,
+      "test_success": 0.996,
+      "area": 8.335,
+      "gates_passed": true
+    },
+    {
+      "arm": "U",
+      "seed": 40,
+      "test_M": 7.218,
+      "test_success": 0.992,
+      "area": 8.185833333333333,
+      "gates_passed": true
+    },
+    {
+      "arm": "U",
+      "seed": 41,
+      "test_M": 7.538,
+      "test_success": 0.956,
+      "area": 8.354166666666666,
+      "gates_passed": true
+    }
+  ],
+  "failed_gates": [],
+  "readable": true,
+  "computed_utc": "2026-12-18T17:04:10.113369+00:00"
+}

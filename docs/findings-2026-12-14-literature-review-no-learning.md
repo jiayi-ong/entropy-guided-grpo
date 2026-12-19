@@ -9,7 +9,7 @@ E4, E5 and E6 trained the hint start with GRPO. None of them improved play on he
 
 The same run found that arms I and B would make almost the same update (cosine 0.9992;
 `docs/findings-2026-12-13-arm-separation.md`). The next step is an open team decision
-(`results/explore/README.md`, iteration 3).
+(`results/experiments/README.md`, iteration 3).
 
 This review collects what other research has learned about the same problems, so that the
 decision rests on more than our own runs. It covers 34 papers and one technical blog post.
@@ -44,7 +44,7 @@ They are about:
 
 ## 1. Our setup and symptoms, in one page
 
-**Setup** (`configs/explore/shared.json`, iteration 3):
+**Setup** (`configs/experiments/shared.json`, iteration 3):
 - **Model:** Qwen2.5-1.5B-Instruct in fp16 on a T4, with a LoRA adapter (rank 8, α = 16) on
   every linear projection.
 - **Warm start:** SFT on greedy-controller games, with the candidate hint on. The hint lists the
@@ -56,7 +56,7 @@ They are about:
 - **Fully on-policy:** `num_iterations = 1` (`src/rl_pipeline/train.py`), and one optimizer step
   per generation batch. So the importance ratio is exactly 1, and PPO's clipping never activates.
 
-**Reward arms** (`notebooks/explore/README.md` §5):
+**Reward arms** (`notebooks/experiments/README.md` §5):
 - **B** (speed baseline): 1[win] − c·M, with c = 0.01, where M is the number of moves and a
   loss counts as 21.
 - **I** (information): B + λ Σₜ δ^(t−1) ΔHₜ/H0, with λ = 0.2 and δ = 0.95.
@@ -1234,7 +1234,7 @@ standardized framework.
 The steps are ordered by value against cost. Each names:
 - the papers it draws on;
 - the `shared.json` key and its owner notebook;
-- the re-runs that the decision tree implies (`notebooks/explore/README.md`, "When a notebook
+- the re-runs that the decision tree implies (`notebooks/experiments/README.md`, "When a notebook
   finds a problem").
 
 These are options for the team. Every prediction below is ours, and needs the check named with
@@ -1568,10 +1568,10 @@ COLM 2025. arXiv:2504.07086. https://arxiv.org/abs/2504.07086
 - `docs/findings-2026-12-13-flat-curve.md`: the flat curve, causes (a)–(d), and the
   endgame and entropy numbers.
 - `docs/findings-2026-12-13-arm-separation.md`: I against B, group scaling, λ, and arm Q.
-- `results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/`:
+- `results/experiments/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/`:
   - `decision.md`: ρ₈, B_noise, ρ₁ by group type, timing;
   - `play_by_candidates_left.csv`: 1,157 questions with two candidates left (74.5% zero
     EIG), and 67 guesses that won 43%.
-- `notebooks/explore/README.md`: arms, hypotheses, controller baselines, and the decision tree.
-- `configs/explore/shared.json` and `src/rl_pipeline/train.py`: the settings, including
+- `notebooks/experiments/README.md`: arms, hypotheses, controller baselines, and the decision tree.
+- `configs/experiments/shared.json` and `src/rl_pipeline/train.py`: the settings, including
   `num_iterations = 1`.

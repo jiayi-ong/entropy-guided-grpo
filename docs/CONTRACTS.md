@@ -24,9 +24,12 @@ smaller implemented slice; checklist items are not claims of completed work.
 4. Each GRPO group has G complete games with the same roster, target, order,
    and prompt. State and samples are independent. Infrastructure failures do not
    become losing games or partially accepted groups.
-5. One complete-game return supplies one group-relative advantage to that
-   trajectory's policy tokens. This is trajectory-level shaping, not per-turn
-   advantage assignment.
+5. By default (`RunConfig.credit = "per_game"`), one complete-game return supplies
+   one group-relative advantage to that trajectory's policy tokens. This is
+   trajectory-level shaping, not per-turn advantage assignment. The one exception is
+   `credit = "state_value"` (M4, used by E15): each move gets its own credit, given
+   to that move's policy tokens, with no group mean
+   (notebooks/experiments/README.md, section 4).
 6. New policy tokens are counted and trained once. Initial prompts, supplied
    feedback, padding, and copied history have zero direct policy loss. Context
    can still influence future predictions and their gradients.

@@ -122,6 +122,17 @@ def test_constant_reward_is_constant() -> None:
     assert ConstantReward(0.5).score(Trajectory("g", "g", "r"), game(8)).total == 0.5
 
 
+def test_constant_reward_puts_its_return_on_the_last_move() -> None:
+    # The trainer reads per-move rewards for its credit log; they must add up to the return.
+    trajectory = Trajectory(
+        "g",
+        "g",
+        "r",
+        transitions=[transition(8, 4, eligible=True), transition(4, 2, eligible=True)],
+    )
+    assert ConstantReward(0.5).move_rewards(trajectory, game(8)) == [0.0, 0.5]
+
+
 def breakdowns(values: list[float]) -> list[RewardBreakdown]:
     return [
         RewardBreakdown({"success": 1.0, "move_cost": -0.1 * i, "information": value})
@@ -164,7 +175,7 @@ def test_shuffle_is_uniform_not_a_derangement() -> None:
     assert fixed / (4 * seeds) == pytest.approx(0.25, abs=0.03)
 
 
-# Per-move rewards (notebooks/explore/README.md, section 4, "Per-move credit").
+# Per-move rewards (notebooks/experiments/README.md, section 4, "Per-move credit").
 
 
 def test_move_rewards_win_after_a_repeat() -> None:

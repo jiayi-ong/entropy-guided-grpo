@@ -1,0 +1,70 @@
+1. The partway check, from each run's endpoints at update 60 (greedy dev play)
+          M              E        
+cell B_game I_game  B_game  I_game
+seed                              
+0     8.090  8.080  0.7785  0.7770
+1     8.530  8.085  0.7514  0.7855
+2     8.225  8.875  0.7629  0.7159
+  learning: seed spread 0.3607 moves (95% interval 0.2161 to 1.0364, 4 degrees of freedom); 3 seeds settle the test only if it is at most 0.1615; seeds needed 7, or 4 to 36 at the interval's ends
+  separation: seed spread 0.0285 bits (95% interval 0.0171 to 0.0820, 4 degrees of freedom); 3 seeds settle the test only if it is at most 0.0081; seeds needed 13, or 6 to 87 at the interval's ends
+
+2. B_game at seed 0 against E12's third run (the same setting and seed, E13's code)
+  every update trained on the same training games (game ids): True
+  training games played token for token the same, of 32, by update: [32, 31, 32, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  the first update with any difference: 2
+  update 0: dev M 8.840 (E13) and 8.840 (E12), E13 minus E12 +0.000 (+0.000 to +0.000); E 0.7389 and 0.7389, E13 minus E12 +0.0000 (+0.0000 to +0.0000); dev games played move for move the same: 200 of 200
+  update 20: dev M 8.765 (E13) and 8.520 (E12), E13 minus E12 +0.245 (-0.105 to +0.615); E 0.7484 and 0.7308, E13 minus E12 +0.0177 (+0.0030 to +0.0332); dev games played move for move the same: 75 of 200
+  update 40: dev M 8.240 (E13) and 8.100 (E12), E13 minus E12 +0.140 (-0.245 to +0.505); E 0.7737 and 0.7530, E13 minus E12 +0.0206 (+0.0044 to +0.0376); dev games played move for move the same: 81 of 200
+  update 60: dev M 8.090 (E13) and 8.100 (E12), E13 minus E12 -0.010 (-0.330 to +0.300); E 0.7785 and 0.7633, E13 minus E12 +0.0152 (+0.0016 to +0.0299); dev games played move for move the same: 97 of 200
+
+3. The six runs as replicates of per-game credit at c = 0.05 and 2e-5
+  B_game s0: change in dev M from update 0 at 20: -0.075 (-0.430 to +0.290), 40: -0.600 (-1.005 to -0.190), 60: -0.750 (-1.195 to -0.320); learns 1
+  B_game s1: change in dev M from update 0 at 20: -0.590 (-0.970 to -0.200), 40: -0.190 (-0.615 to +0.240), 60: -0.310 (-0.745 to +0.130); learns 0
+  B_game s2: change in dev M from update 0 at 20: -0.330 (-0.790 to +0.120), 40: -0.630 (-1.075 to -0.195), 60: -0.615 (-1.010 to -0.240); learns 1
+  I_game s0: change in dev M from update 0 at 20: -0.335 (-0.685 to +0.000), 40: -0.475 (-0.905 to -0.035), 60: -0.760 (-1.235 to -0.305); learns 1
+  I_game s1: change in dev M from update 0 at 20: -0.335 (-0.745 to +0.090), 40: -0.610 (-1.050 to -0.175), 60: -0.755 (-1.205 to -0.320); learns 1
+  I_game s2: change in dev M from update 0 at 20: -0.510 (-1.000 to -0.035), 40: +0.060 (-0.530 to +0.630), 60: +0.035 (-0.560 to +0.665); learns 0
+  E12's third run: 20: -0.320, 40: -0.740, 60: -0.740
+  Mean change over the 3 seeds, with a 95% t interval:
+    update 20: B_game -0.332 (-0.971 to +0.308); I_game -0.393 (-0.644 to -0.142); both arms -0.362 (-0.705 to -0.020)
+    update 40: B_game -0.473 (-1.084 to +0.137); I_game -0.342 (-1.222 to +0.539); both arms -0.408 (-0.722 to -0.093)
+    update 60: B_game -0.558 (-1.118 to +0.002); I_game -0.493 (-1.630 to +0.643); both arms -0.526 (-1.104 to +0.052)
+  Arm B at c = 0.05 and 2e-5, E13's 3 runs and E12's third run, update 60: -0.604 (-0.930 to -0.277)
+  Change in E from update 0 at update 60: B_game +0.0253 (-0.0085 to +0.0592); I_game +0.0206 (-0.0738 to +0.1149)
+  Arm I minus arm B at update 60, by seed: M [-0.01, -0.445, 0.65], mean +0.065 (-1.305 to +1.435); E [-0.0015, 0.0342, -0.047], mean -0.0048 (-0.1059 to +0.0963)
+
+4. Each run's change in dev M at update 60, split by whether the game's outcome flipped
+  update 0 (every run): 9 losses; 15 wins of 15 moves or more
+  cell  seed  losses  lost_then_won  won_then_lost  change  from_flipped  from_others  won_both_change  long_wins  same_as_start
+B_game     0       2              7              0  -0.750        -0.265       -0.485           -0.508         16             53
+B_game     1       0              9              0  -0.310        -0.230       -0.080           -0.084         23             48
+B_game     2       6              4              1  -0.615        -0.120       -0.495           -0.521         12             65
+I_game     0       2              8              1  -0.760        -0.270       -0.490           -0.516         19             52
+I_game     1       4              7              2  -0.755        -0.165       -0.590           -0.624         14             57
+I_game     2       6              6              3   0.035        -0.110        0.145            0.154         16              5
+  seed spread of change, pooled over the two cells: 0.361
+  seed spread of from_flipped, pooled over the two cells: 0.079
+  seed spread of from_others, pooled over the two cells: 0.328
+  seed spread of won_both_change, pooled over the two cells: 0.346
+  seed spread of M averaged over updates 40 and 60: 0.329 (of M at update 60: 0.361)
+
+5. Opening questions of greedy dev play (the first move of each of the 200 games)
+  B_game s0: 0: Q0 200; 20: Q0 200; 40: Q0 200; 60: Q0 200
+  B_game s1: 0: Q0 200; 20: Q0 200; 40: Q0 200; 60: Q0 184, Q7 16
+    update 60, games opened with Q0: 184; its EIG 0.919; M 8.500; E 0.7550
+    update 60, games opened with Q7: 16; its EIG 0.977; M 8.875; E 0.7096
+  B_game s2: 0: Q0 200; 20: Q0 200; 40: Q0 200; 60: Q0 200
+  I_game s0: 0: Q0 200; 20: Q0 200; 40: Q0 198, Q7 2; 60: Q0 200
+  I_game s1: 0: Q0 200; 20: Q0 200; 40: Q0 199, Q7 1; 60: Q0 200
+  I_game s2: 0: Q0 200; 20: Q0 163, Q7 37; 40: Q7 198, Q0 2; 60: Q7 166, Q0 20, Q5 14
+    update 60, games opened with Q0: 20; its EIG 0.896; M 8.450; E 0.7408
+    update 60, games opened with Q5: 14; its EIG 0.959; M 8.000; E 0.6739
+    update 60, games opened with Q7: 166; its EIG 0.971; M 9.000; E 0.7164
+
+6. Time and memory (runs in queue order; peak reserved is the session's largest so far)
+  B_game s0: 60 updates, 86.9 s each on average (69.4 to 95.7); peak GPU memory 7.92 GiB allocated, 13.66 GiB reserved; the run took 111 minutes
+  I_game s0: 60 updates, 87.4 s each on average (73.5 to 123.1); peak GPU memory 7.97 GiB allocated, 14.21 GiB reserved; the run took 112 minutes
+  B_game s1: 60 updates, 88.1 s each on average (73.0 to 96.2); peak GPU memory 7.97 GiB allocated, 14.21 GiB reserved; the run took 112 minutes
+  I_game s1: 60 updates, 88.2 s each on average (73.9 to 96.8); peak GPU memory 7.97 GiB allocated, 14.21 GiB reserved; the run took 112 minutes
+  B_game s2: 60 updates, 86.5 s each on average (71.1 to 97.5); peak GPU memory 7.97 GiB allocated, 14.36 GiB reserved; the run took 110 minutes
+  I_game s2: 60 updates, 88.3 s each on average (72.5 to 98.1); peak GPU memory 7.97 GiB allocated, 14.37 GiB reserved; the run took 112 minutes

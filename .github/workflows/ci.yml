@@ -69,4 +69,4 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --locked --extra cpu --group dev
-      - run: uv run --locked --extra cpu pytest tests/test_explore_notebooks.py -v
+      - run: uv run --locked --extra cpu pytest tests/test_explore_notebooks.py tests/test_e14_sessions.py -v

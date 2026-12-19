@@ -1,0 +1,88 @@
+{
+  "space": {
+    "move_cost": {"low": 0.02, "high": 0.20, "log": true},
+    "learning_rate": {"low": 1e-5, "high": 1e-4, "log": true},
+    "beta": {"low": 0.01, "high": 0.10, "log": true},
+    "temperature": {"low": 1.0, "high": 1.3, "log": false}
+  },
+  "default": {"move_cost": 0.05, "learning_rate": 2e-5, "beta": 0.04, "temperature": 1.0},
+  "search": {
+    "runs": 18,
+    "start_points": 6,
+    "sobol_seed": 14,
+    "candidates": 4096,
+    "minimum_distance": 0.10,
+    "repeat_from": 9,
+    "repeat_every": 3,
+    "max_seeds": 3,
+    "seed_offset": 100
+  },
+  "stopping": {
+    "play_check_update": 20,
+    "chance_check_update": 40,
+    "minimum_valid_rate": 0.95,
+    "minimum_chance": 0.10,
+    "late_change_mean": -0.31,
+    "late_change_sd": 0.45
+  },
+  "choice": {"minimum_seeds": 2, "minimum_dev_wins": 187, "minimum_probability": 0.80},
+  "training": {
+    "updates": 60,
+    "points": [20, 40, 60],
+    "checkpoint_every": 10,
+    "print_every": 5,
+    "train_games": 480,
+    "train_game_seed": 123,
+    "dev_games": 200,
+    "dev_game_seed": 124,
+    "test_games": 500,
+    "test_game_seed": 125,
+    "eval_batch": 32,
+    "start_dev_M": 8.84,
+    "start_dev_M_tolerance": 0.25,
+    "start_wins": 191
+  },
+  "test": {
+    "information_weight": 1.0,
+    "information_discount": 0.95,
+    "seed_offset": 10,
+    "first_pair": {"T4": 1, "L4": 51},
+    "relative_gain": 0.10,
+    "success_margin": 0.02,
+    "level": 0.95
+  },
+  "store": {
+    "claim_wait_seconds": 90,
+    "stale_minutes": 45,
+    "failures_to_stop": 3,
+    "test_attempts": 2
+  },
+  "prices": {"colab_units_per_hour": {"T4": 1.19, "L4": 1.71}, "dollars_per_unit": 0.0999},
+  "prior_runs": [
+    {
+      "run": "E12-20261216T065529Z-16b1896-pilot",
+      "config": {"move_cost": 0.01, "learning_rate": 2e-5, "beta": 0.04, "temperature": 1.0},
+      "seed": 0,
+      "score": -0.18
+    },
+    {
+      "run": "E12-20261216T090854Z-16b1896-pilot",
+      "config": {"move_cost": 0.01, "learning_rate": 1e-4, "beta": 0.04, "temperature": 1.0},
+      "seed": 0,
+      "score": 0.06
+    },
+    {
+      "run": "E12-20261216T194257Z-16b1896-pilot",
+      "config": {"move_cost": 0.05, "learning_rate": 2e-5, "beta": 0.04, "temperature": 1.0},
+      "seed": 0,
+      "score": -0.74
+    },
+    {
+      "run": "E12-20261216T215608Z-16b1896-pilot",
+      "config": {"move_cost": 0.05, "learning_rate": 1e-4, "beta": 0.04, "temperature": 1.0},
+      "seed": 0,
+      "score": -0.49
+    }
+  ],
+  "e13": {"folder_prefix": "17ab8db", "cell": "B_game", "seeds": [1, 2]}
+}

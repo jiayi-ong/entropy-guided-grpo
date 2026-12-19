@@ -98,7 +98,7 @@ def test_needs_install_follows_lock_hash(tmp_path: Path) -> None:
 
 
 def test_setup_cell_is_valid_python() -> None:
-    source = Path("notebooks/explore/setup_cell.py").read_text(encoding="utf-8")
+    source = Path("notebooks/experiments/setup_cell.py").read_text(encoding="utf-8")
     compile(source, "setup_cell.py", "exec")
     assert "GIT_REF" in source
     assert "print(os.environ" not in source
@@ -109,7 +109,7 @@ def test_setup_cell_stops_on_any_failed_install() -> None:
 
     Colab does not show a subprocess's own output, so the cell captures and prints it.
     """
-    source = Path("notebooks/explore/setup_cell.py").read_text(encoding="utf-8")
+    source = Path("notebooks/experiments/setup_cell.py").read_text(encoding="utf-8")
     assert "capture_output=True" in source
     assert "returncode == 3" in source
     assert "returncode != 0" in source

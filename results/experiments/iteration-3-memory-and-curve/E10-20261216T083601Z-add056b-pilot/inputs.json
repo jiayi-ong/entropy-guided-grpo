@@ -1,0 +1,146 @@
+{
+  "inputs": [
+    {
+      "input": "sibling samples",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e4_siblings/siblings.jsonl",
+      "source": "e4_siblings-20261209T074737Z-163ad0f-pilot.zip, read from the mounted Drive folder; zip sha256 matched shared.json",
+      "sha256": "7a08c56bd26dcfa3cca378c294f5d6fe5d9bc8247cb1e0a710cc9069b1fa8a78"
+    },
+    {
+      "input": "group-gradient Gram matrix",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/gradient_gram.json",
+      "source": "committed with E4-20261214T025334Z-82bfe64-pilot",
+      "sha256": "0ad755d3fecde612d05dd1d13f5978a8494b34f4825c597a648687739363b812"
+    },
+    {
+      "input": "group rows",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/gradient_groups.jsonl",
+      "source": "committed with E4-20261214T025334Z-82bfe64-pilot",
+      "sha256": "4020710ac8e40c6340c6f14d8e233605e498bae530689059024c206d05a33f69"
+    },
+    {
+      "input": "E11 samples",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/samples.jsonl",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "2985b92907df0908eb73afdd09590d203f4ee2098a9f17eae3921adfb64e73ae"
+    },
+    {
+      "input": "E11 turn log",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/sample_turns.jsonl",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "fd07dd95c6849ba4ba2964ba451ac630bc4838692f8c7c5695605e5669c107d2"
+    },
+    {
+      "input": "E11 game specs",
+      "path": "/content/entropy-guided-grpo/data/manifests/uci_zoo/games.jsonl",
+      "source": "rebuilt by build_data; manifests_sha256 matched shared.json",
+      "sha256": "e9a386c74e0f526ff0936867f683c13bb0879f42f30e907d314199302f90aa93"
+    },
+    {
+      "input": "E11 draw1: samples.jsonl",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/samples.jsonl",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "2985b92907df0908eb73afdd09590d203f4ee2098a9f17eae3921adfb64e73ae"
+    },
+    {
+      "input": "E11 draw1: sample_turns.jsonl",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/sample_turns.jsonl",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "fd07dd95c6849ba4ba2964ba451ac630bc4838692f8c7c5695605e5669c107d2"
+    },
+    {
+      "input": "E11 draw1: trajectory_gram_T1.0.npy",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/trajectory_gram_T1.0.npy",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "ce2b2b523d763ff66f0acd2ff5b8b1ba96fa1ee65d2ec21c88354a322ce1b3f0"
+    },
+    {
+      "input": "E11 draw1: trajectory_gram_T1.3.npy",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_first_run/trajectory_gram_T1.3.npy",
+      "source": "E11-20261215T051847Z-8ec6b5c-pilot (egrpo-shared/E11/20261215T051847Z-8ec6b5c-pilot.zip); zip sha256 matched the config",
+      "sha256": "6dcbab3fe5a12638c852708c0266747e743dd8e9c6ac4b5ede34885c1a444074"
+    },
+    {
+      "input": "E11 draw1: saved screen",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/screen.jsonl",
+      "source": "committed with E11-20261215T051847Z-8ec6b5c-pilot",
+      "sha256": "efcf51ee21c0a6d2afbf2f1f9414bd42e9db24b2a7bfb25214296b6f4a959650"
+    },
+    {
+      "input": "E11 draw2: samples.jsonl",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw2/samples.jsonl",
+      "source": "E11-20261215T203138Z-ac4acad-pilot (egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip); zip sha256 matched the config",
+      "sha256": "7b80e6788803b69c9f0a6ac50bfedfbf7d52f64a53ec902f8a7443f846b5c0c4"
+    },
+    {
+      "input": "E11 draw2: sample_turns.jsonl",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw2/sample_turns.jsonl",
+      "source": "E11-20261215T203138Z-ac4acad-pilot (egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip); zip sha256 matched the config",
+      "sha256": "2c736ba46ee08517dca4d98129cd51b1b3f19541f3be1dc9252677d4651561df"
+    },
+    {
+      "input": "E11 draw2: gram_T1.0.npy",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw2/gram_T1.0.npy",
+      "source": "E11-20261215T203138Z-ac4acad-pilot (egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip); zip sha256 matched the config",
+      "sha256": "e3e388eadabf9b1b7718872edd9fa4fdb0e3b777348d5687dd6a4a1ee9c29b18"
+    },
+    {
+      "input": "E11 draw2: gram_layout_T1.0.json",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw2/gram_layout_T1.0.json",
+      "source": "E11-20261215T203138Z-ac4acad-pilot (egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip); zip sha256 matched the config",
+      "sha256": "839097942d46e724cd031ada5234d8548a4bbc64aba79cc5b0f4b351be57f837"
+    },
+    {
+      "input": "E11 draw2: gram_T1.3.npy",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw2/gram_T1.3.npy",
+      "source": "E11-20261215T203138Z-ac4acad-pilot (egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip); zip sha256 matched the config",
+      "sha256": "6f3197e77c03a8bc9f6eae0ca9dee4bb5e122e600e76e6e4f672f245bd192484"
+    },
+    {
+      "input": "E11 draw2: gram_layout_T1.3.json",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw2/gram_layout_T1.3.json",
+      "source": "E11-20261215T203138Z-ac4acad-pilot (egrpo-shared/E11/20261215T203138Z-ac4acad-pilot.zip); zip sha256 matched the config",
+      "sha256": "18f112c6fc50b19e4bce1cf6f44e1c44a07e6dcf695033287b2305afc60ee6b1"
+    },
+    {
+      "input": "E11 draw2: saved screen",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/screen.jsonl",
+      "source": "committed with E11-20261215T203138Z-ac4acad-pilot",
+      "sha256": "c25aa50703daee5845b5e19d81b88c1d0cb7c1d2fe82c5aa03a092016faadbf0"
+    },
+    {
+      "input": "E11 draw3: samples.jsonl",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw3/samples.jsonl",
+      "source": "E11-20261216T031700Z-a4b8da0-pilot (egrpo-shared/E11/20261216T031700Z-a4b8da0-pilot.zip); zip sha256 matched the config",
+      "sha256": "62fcb3d2d9a43e86a20c00e8484563bc0315f7583f762fddd959e024bef20ded"
+    },
+    {
+      "input": "E11 draw3: sample_turns.jsonl",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw3/sample_turns.jsonl",
+      "source": "E11-20261216T031700Z-a4b8da0-pilot (egrpo-shared/E11/20261216T031700Z-a4b8da0-pilot.zip); zip sha256 matched the config",
+      "sha256": "c0e542902c20c1e475a3cc78d9f4667700a02de61c83f0910591a87612deab3c"
+    },
+    {
+      "input": "E11 draw3: gram_T1.0.npy",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw3/gram_T1.0.npy",
+      "source": "E11-20261216T031700Z-a4b8da0-pilot (egrpo-shared/E11/20261216T031700Z-a4b8da0-pilot.zip); zip sha256 matched the config",
+      "sha256": "919dd131fda7c57e8b2c8f3f63839cea8846297b27b57bf5a4b3f3e3b6c0c939"
+    },
+    {
+      "input": "E11 draw3: gram_layout_T1.0.json",
+      "path": "/content/entropy-guided-grpo/runs/explore/artifacts/e11_draw3/gram_layout_T1.0.json",
+      "source": "E11-20261216T031700Z-a4b8da0-pilot (egrpo-shared/E11/20261216T031700Z-a4b8da0-pilot.zip); zip sha256 matched the config",
+      "sha256": "a3154b634b733f5125d18f793a14e594bb807b1f6f0ce3fd129e2e014c396574"
+    },
+    {
+      "input": "E11 draw3: saved screen",
+      "path": "/content/entropy-guided-grpo/results/explore/iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/screen.jsonl",
+      "source": "committed with E11-20261216T031700Z-a4b8da0-pilot",
+      "sha256": "8f40836fcc4c18550e72ffe74dcb34556bcc11677cabe93924c8226fd3440ba7"
+    }
+  ],
+  "outputs": {
+    "run folder": "/content/entropy-guided-grpo/runs/explore/E10/20261216T083601Z-add056b-pilot",
+    "zip export folder": "/content/drive/MyDrive/egrpo-shared/E10"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "notebook": "E11",
+  "observed": {
+    "baseline_rho8_inside_e4_interval": 1.0,
+    "rho8_mixed_arm_I_T1": 0.37752981824258386,
+    "rho8_mixed_expected_minus_sampled_B_T1": -0.2059324109542233,
+    "mixed_share_rises_with_temperature": null,
+    "same_batch_cosine_I_B_T1": 0.9996608234350018,
+    "parity_relative_residual": 0.01335191825180842,
+    "logprob_gap_mean_max": 0.0019731981573814605,
+    "weighted_gradient_relative_error": 0.0,
+    "move_rewards_sum_to_returns": 1.0,
+    "replayed_states_match_live": 1.0,
+    "sv_values_supported": 1.0,
+    "sv_credit_identities": 1.0,
+    "rho8_gain_I_sv_own_T1": 0.07082092538843077,
+    "rho8_gain_lower_I_sv_own_T1": -0.030464841678744192,
+    "rho8_gain_B_sv_own_T1": 0.06364542763344863,
+    "rho8_gain_lower_B_sv_own_T1": -0.03896758001176387,
+    "distinct_share_I_B_sv_own_T1": 0.0002618640078666523,
+    "bar_passes_sv_own_T1": 0.0,
+    "signal_passes_sv_own_T1": 0.0,
+    "separation_passes_sv_own_T1": 0.0,
+    "rho8_gain_I_sv_task_T1": 0.06746339429337489,
+    "rho8_gain_lower_I_sv_task_T1": -0.0349673640635943,
+    "rho8_gain_B_sv_task_T1": 0.06364542763344863,
+    "rho8_gain_lower_B_sv_task_T1": -0.03896758001176387,
+    "distinct_share_I_B_sv_task_T1": 0.003947504297442173,
+    "bar_passes_sv_task_T1": 0.0,
+    "signal_passes_sv_task_T1": 0.0,
+    "separation_passes_sv_task_T1": 0.0
+  },
+  "predictions": [
+    {
+      "name": "baseline_rho8_inside_e4_interval",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "rho8_mixed_arm_I_T1",
+      "observed": 0.3775298182,
+      "op": ">=",
+      "threshold": 0.3,
+      "passed": true
+    },
+    {
+      "name": "rho8_mixed_expected_minus_sampled_B_T1",
+      "observed": -0.205932411,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": false
+    },
+    {
+      "name": "same_batch_cosine_I_B_T1",
+      "observed": 0.9996608234,
+      "op": ">=",
+      "threshold": 0.99,
+      "passed": true
+    },
+    {
+      "name": "rho8_gain_B_sv_own_T1",
+      "observed": 0.0636454276,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "rho8_gain_I_sv_task_T1",
+      "observed": 0.0674633943,
+      "op": ">",
+      "threshold": 0.0,
+      "passed": true
+    },
+    {
+      "name": "distinct_share_I_B_sv_task_T1",
+      "observed": 0.0039475043,
+      "op": ">=",
+      "threshold": 0.01,
+      "passed": false
+    },
+    {
+      "name": "distinct_share_I_B_sv_own_T1",
+      "observed": 0.000261864,
+      "op": "<",
+      "threshold": 0.01,
+      "passed": true
+    }
+  ],
+  "gates": [
+    {
+      "name": "parity_relative_residual",
+      "observed": 0.0133519183,
+      "op": "<=",
+      "threshold": 0.02,
+      "passed": true
+    },
+    {
+      "name": "logprob_gap_mean_max",
+      "observed": 0.0019731982,
+      "op": "<=",
+      "threshold": 0.01,
+      "passed": true
+    },
+    {
+      "name": "weighted_gradient_relative_error",
+      "observed": 0.0,
+      "op": "<=",
+      "threshold": 0.001,
+      "passed": true
+    },
+    {
+      "name": "move_rewards_sum_to_returns",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "replayed_states_match_live",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "sv_values_supported",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    },
+    {
+      "name": "sv_credit_identities",
+      "observed": 1.0,
+      "op": "==",
+      "threshold": 1.0,
+      "passed": true
+    }
+  ],
+  "passing_levers": [],
+  "bar": [
+    {
+      "temperature": 1.0,
+      "method": "sv_own",
+      "rho8_gain_lower_I": -0.0304648417,
+      "rho8_gain_lower_B": -0.03896758,
+      "distinct_share_I_B": 0.000261864,
+      "signal_passes": false,
+      "separation_passes": false,
+      "passes": false
+    },
+    {
+      "temperature": 1.0,
+      "method": "sv_task",
+      "rho8_gain_lower_I": -0.0349673641,
+      "rho8_gain_lower_B": -0.03896758,
+      "distinct_share_I_B": 0.0039475043,
+      "signal_passes": false,
+      "separation_passes": false,
+      "passes": false
+    }
+  ],
+  "skipped_temperatures": [],
+  "decides": {}
+}

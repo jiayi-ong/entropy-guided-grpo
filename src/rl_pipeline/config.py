@@ -3,6 +3,12 @@
 from dataclasses import dataclass
 
 REWARDS = {"fixture", "task", "eig", "success", "speed", "information", "shuffled"}
+# Rewards with a per-move form whose task part is arm B's (SpeedReward.move_rewards); only
+# these support per-move credit.
+PER_MOVE_REWARDS = {"speed", "information"}
+# per_game: TRL's own advantage, one per sample. state_value: M4, one credit per move from a
+# running table of state values (E13; notebooks/experiments/README.md, section 4).
+CREDITS = {"per_game", "state_value"}
 
 
 @dataclass(frozen=True)
@@ -33,6 +39,14 @@ class RunConfig:
     information_weight: float = 0.1  # eig: per bit of EIG; information/shuffled: lambda.
     information_discount: float = 0.95  # delta; information and shuffled only.
     shuffle_seed: int = 0  # Seeds the S-arm permutation of the information term.
+    # How the trainer assigns credit. state_value replaces TRL's per-sample advantage with M4,
+    # A_t = r_t + V(k_{t+1}) - V(k_t) + b_t, spread over each move's tokens. V is the task
+    # reward-to-go by candidates left, from the samples of the current update and the
+    # value_window_updates - 1 before it, leaving the scored game out, with rare states
+    # pooled until each value rests on value_min_moves moves of other games.
+    credit: str = "per_game"
+    value_window_updates: int = 4
+    value_min_moves: int = 30
     # A saved PEFT adapter (for example SFT) merged into the base before the RL adapter is
     # added, so the reference policy (RL adapter disabled) is this warm start.
     start_adapter: str | None = None
@@ -57,6 +71,12 @@ class RunConfig:
             raise ValueError("Game counts, token limits, and LoRA rank must be positive.")
         if self.reward not in REWARDS:
             raise ValueError(f"Choose a reward from {sorted(REWARDS)}.")
+        if self.credit not in CREDITS:
+            raise ValueError(f"Choose a credit rule from {sorted(CREDITS)}.")
+        if self.credit == "state_value" and self.reward not in PER_MOVE_REWARDS:
+            raise ValueError(f"State-value credit needs a reward from {sorted(PER_MOVE_REWARDS)}.")
+        if min(self.value_window_updates, self.value_min_moves) < 1:
+            raise ValueError("The value window and the moves behind each value must be positive.")
         if not 0 < self.information_discount <= 1:
             raise ValueError("The information discount must be in (0, 1].")
         if self.free_form_questions and not self.parser_model:

@@ -12,7 +12,7 @@ from web_game.pool import GamePool
 from web_game.replay_files import Replay, parse_from_dict, replay_record, replay_summary
 
 # E3's evaluation of the SFT model (adapter 3440aa4) on the first 128 dev games, with the
-# candidate hint and greedy decoding: results/explore/iteration-2-candidate-hint/
+# candidate hint and greedy decoding: results/experiments/iteration-2-candidate-hint/
 # E3-20261209T060547Z-3440aa4-pilot/decision.md. Its 4 losses were wrong guesses, so the
 # "5 games run to the 20-move limit" there are games won with a guess on move 20.
 E3_GAMES = 128
