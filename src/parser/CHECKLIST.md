@@ -1,5 +1,8 @@
 # 2. Parser
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 Keep the parser independent of a particular dataset by passing it the dataset’s attribute definitions and allowed predicates.
 
 - [ ] **Define the parser input:** question text, attribute names/descriptions, types, allowed operators, and any necessary public context.

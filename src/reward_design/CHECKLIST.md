@@ -1,5 +1,8 @@
 # 3. Reward design
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 Keep reward calculations in one place. The environment supplies authoritative state changes; the reward function converts them into scores.
 
 - [ ] **Implement terminal correctness:** correct identification versus failure.

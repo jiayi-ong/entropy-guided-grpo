@@ -1,5 +1,8 @@
 # 9. Interfaces, integration, and minimal project management
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 Keep this small enough for notebooks and supporting Python files.
 
 - [ ] **Agree on shared records:** game configuration, parsed action, environment transition, episode result, and run configuration.

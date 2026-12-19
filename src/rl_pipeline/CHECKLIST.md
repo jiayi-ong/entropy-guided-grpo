@@ -1,5 +1,8 @@
 # 5. RL pipeline and compute
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 The pipeline loads game manifests and connects existing components; it should not generate a separate definition of the test data or game rules.
 
 - [ ] **Pin the training environment:** Python, PyTorch/CUDA, Transformers, TRL, PEFT, Accelerate, and the selected rollout backend.

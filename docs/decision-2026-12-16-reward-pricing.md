@@ -1,6 +1,11 @@
-# Decision (2026-12-16, open): re-price the move cost to c = 0.05?
+# Decision (2026-12-16, decided 2026-12-17): re-price the move cost to c = 0.05?
 
-**Status.** Open: a draft for the team decision. E12's four runs are done, and its card's table
+**Status.** Decided on 2026-12-17, as part of the main-run decision
+(`docs/decision-2026-12-17-main-run.md`): the main run uses c = 0.05. The fields are filled in under
+"The decision", and this status was updated on 2026-12-18. The rest of the text is the draft as the
+team read it, so it speaks of the decision as still open.
+
+**The draft's own status line.** A draft for the team decision. E12's four runs are done, and its card's table
 names re-pricing as the lever. This document brings the four runs together: what they found
 one by one, what they show when compared with each other, what re-pricing would change, and the
 options. Nothing in `configs/experiments/shared.json` changes until the team decides. The section
@@ -326,13 +331,20 @@ first four runs. A proposal for them: c0.05_lr2e-5 learns by Eq. E12.3; the cont
 and at update 60 c0.05_lr2e-5's greedy M is below the control's, with the paired interval
 below 0.
 
-## The decision (to be filled in by the team)
+## The decision (filled in on 2026-12-18, from the main-run decision)
 
-- **Re-price?** (A, B or C above, or another choice): _open_
-- **c, if re-priced:** _open_ (E12 supports 0.05; no other value was trained)
-- **Learning rate:** _open_ (recommended: 2e-5)
-- **Arm I's bonus at the new c** (λ, or another form): _open_
-- **Decided by, and when:** _open_
+- **Re-price?** (A, B or C above, or another choice): yes, by another route than A or B. The main run,
+  E15, uses the new price directly (`docs/decision-2026-12-17-main-run.md`). Option B's
+  confirmation came in part from E13, which trained arm B at c = 0.05 and 2e-5 at two more seeds;
+  the control was not repeated. Option A's chain (E2, E4, E5, E6 and E8) was not re-run.
+- **c, if re-priced:** 0.05, for E13, E14's test and E15. `shared.json` keeps 0.01, the pilots' value.
+- **Learning rate:** 2e-5.
+- **Arm I's bonus at the new c** (λ, or another form): the abstract's bonus at λ = 1 (δ = 0.95),
+  credited per move by M4 in E15 and per game in E14.
+- **Decided by, and when:** the team, on 2026-12-17.
+- **E2's exploit checks at the new price** were made in the later notebooks, not by running E2 again:
+  every win beats every loss (E12's card for arm B; E13 and E15 in code, for the arms with a bonus
+  at λ = 1 too), and guessing early does not pay (for arm B).
 
 ## Costs and caveats
 
@@ -421,3 +433,9 @@ the final round of documents. The text above is unchanged.
   on the 500 test games, M fell by 0.50 from the start's 8.98 (95% t interval over runs −0.69 to
   −0.31). On the dev games the fall is less clear (−0.20, −0.47 to +0.06), and 2 of the 10 runs
   pass Eq. E12.3's bar. With E12's and E13's runs, 5 of 14 arm B runs at this setting pass it.
+
+## Note added in the final audit (2026-12-18)
+
+- The note above gives E14's interval for arm B on the dev games as −0.47 to +0.06. Unrounded it is
+  −0.4645 to +0.0605, so it rounds to −0.46. Nothing else changes.
+- The two notes above say that this decision stays open. It was marked as decided on 2026-12-18.

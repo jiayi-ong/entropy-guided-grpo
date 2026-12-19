@@ -1,5 +1,8 @@
 # 4. Controller baselines and SFT
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 This deserves its own work area because it determines whether RL has room to improve.
 
 - [ ] **Implement a random legal-question controller.**

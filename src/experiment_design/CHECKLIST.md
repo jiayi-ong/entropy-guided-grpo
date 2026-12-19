@@ -1,5 +1,8 @@
 # 6. Experiment design and evaluation
 
+> Planning notes from the start of the project, kept as they were. They do not show what is done:
+> the root `README.md` does.
+
 Decide these before inspecting final test results.
 
 - [ ] **State the primary comparison:** entropy condition versus the action-cost baseline.
