@@ -1,0 +1,759 @@
+\documentclass{article}
+\usepackage[preprint,nonatbib]{neurips_2025}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts,booktabs,array,tabularx,longtable,graphicx,microtype,xcolor,enumitem,caption}
+\usepackage{xurl}
+\usepackage[colorlinks=true,allcolors=black,urlcolor=blue!50!black]{hyperref}
+
+\makeatletter
+\DeclareRobustCommand{\src}[1]{\textsuperscript{\color{black!55}[\let\src@sep\@empty\@for\src@k:=#1\do{\src@sep\hyperlink{src:\src@k}{\src@k}\def\src@sep{,\,}}]}}
+\makeatother
+\newcommand{\srckey}[1]{\hypertarget{src:#1}{#1}}
+\newcommand{\dH}{\Delta H}
+\newcommand{\EIG}{\mathrm{EIG}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\captionsetup{font=small,skip=4pt}
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt}
+
+\title{When Does an Information Bonus Help GRPO?\\Teaching a Small Model to Ask Better Questions}
+
+\author{%
+  Jia Yi Ong (jo2838) \quad Yash Patel (ykp2106)\\
+  \textbf{Komal Neupane (kn2747) \quad Winston Li (wl3062)}\\
+  COMS 4995, Team 12\\
+  \url{https://github.com/jiayi-ong/entropy-guided-grpo}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Assistants must often ask the right questions before they can act. We test whether a reward for reducing uncertainty teaches a small language model to ask better questions than a reward that already pays for finishing quickly. Our testbed is Twenty Questions over the UCI Zoo animals, where the information gain of every question is exact. We train Qwen2.5-1.5B-Instruct with LoRA and GRPO from a supervised start that wins 96.9\% of 128 development games but wastes many questions. Pilots show why learning stalls: about 87\% of an update's squared size is sampling noise, and under per-game credit the information bonus nearly repeats the outcome. We then test the bonus twice on the same 500 held-out games, with decision rules fixed in advance. With per-move credit, the bonus saves 0.89 moves per game (95\% CI 0.63 to 1.16), or 10.8\%, just past our 10\% bar, without losing wins. With per-game credit, ten paired comparisons show no gain ($-0.06$ moves, $-0.32$ to 0.21). The bonus did not improve the area under the learning curve by our 5\% bar, and neither did discounting it. Together, the tests suggest that an information bonus helps when credit reaches the question that earned it. They also differ in seeds, hardware and design, and we ran no shuffled-bonus control, so neither the role of credit nor that of information itself is isolated yet.
+\end{abstract}
+
+\section{Introduction}
+
+A customer-support assistant that must find one of many known faults is playing a game of questions. Each question costs the customer time, and a good question rules out many faults at once. Small, specialized models are argued to be more economical than general-purpose agents for such narrow tasks \citep{belcak2025slm}, but only if they can \emph{learn} to ask informative questions.
+
+We study this skill in Twenty Questions, because the game makes question quality measurable. With $|C|$ candidates left, the uncertainty is exactly $H=\log_2|C|$ bits, so the information that any question will gain can be computed before it is asked. Two scripted players bracket performance: one that always asks the most informative question needs 5.03 moves on average, and one that asks at random needs 10.68, against a floor of 5 for 16 candidates.\src{S1} The game also exposes a difficulty that single-answer tasks hide. The best next question depends on what has already been asked, so what Group Relative Policy Optimization (GRPO) can learn depends on how the reward for a whole game is divided among its moves.
+
+\textbf{Research question.} Does a bonus for reducing uncertainty early make a model deduce more efficiently on unseen games than a reward that already pays for winning quickly? We fixed two hypotheses before the main runs.\src{S6,S18}
+\begin{itemize}
+\item \textbf{H1.} The bonus lowers the failure-penalized number of moves, $M$, on 500 test games by at least 10\%, while the share of games won falls by at most 2 percentage points.
+\item \textbf{H2.} (a) The bonus lowers the area under the learning curve by at least 5\%, and (b) a bonus discounted over time does so against an undiscounted one.
+\end{itemize}
+
+\textbf{Contributions.}
+\begin{itemize}
+\item \textbf{Two pre-specified tests of H1 that differ in how credit is assigned} (\S\ref{sec:main}). The bonus met the 10\% bar when each question received its own credit, and did nothing measurable when every move of a game shared one. For practice, this suggests checking \emph{where} an auxiliary reward lands before concluding that it fails.
+\item \textbf{A diagnosis of stalled learning} (\S\ref{sec:diag}). From a start that wins most games, GRPO updates are mostly noise, and an outcome-level information bonus is almost redundant.
+\item \textbf{A measured training-seed spread} as large as many effects of interest, which makes single-run comparisons at this scale unreliable and which sized our main test.
+\item \textbf{A controlled, documented testbed}: exact information measures, rewards that separate information from speed, committed records for every kept run, a cost account (\S\ref{sec:compute}) and an interactive game (Appendix~\ref{app:demo}).
+\end{itemize}
+Grey superscripts such as \src{S6} link to Appendix~\ref{app:evidence}, which lists the repository files behind each claim.
+
+\section{Related work}
+
+\textbf{GRPO and its variants.} GRPO replaces PPO's learned critic with the mean reward of several samples for the same prompt \citep{shao2024deepseekmath}; we also adopt its KL coefficient of 0.04. Dr.~GRPO removes two normalizations that bias updates by response length and by question difficulty \citep{liu2025drgrpo}, and it is the loss we use. Three methods select samples: DAPO drops groups whose samples all succeed or all fail \citep{yu2025dapo}, PODS trains on a high-variance subset of a larger set of rollouts \citep{xu2025pods}, and GRESO skips prompts predicted to be uninformative \citep{zheng2025greso}. We screened all three ideas (\S\ref{sec:diag}) and adopted none.
+
+\textbf{What RL adds to its start.} \citet{yue2025rl} find that reinforcement learning (RL) mostly sharpens behavior that the base model can already sample. \citet{chu2025sft} find that supervised fine-tuning (SFT) tends to memorize and RL to generalize, while SFT remains useful for stabilizing the output format. We infer, although they do not claim, that an SFT start should leave RL room to improve, so we measure that room.
+
+\textbf{Information seeking.} The closest earlier study of this game trained a 7B model with behavior cloning and then PPO; success on its ``Things'' set rose only from 0.23 to 0.26 in the RL stage \citep{zhang2023twentyq}. LMRL-Gym includes the game as a benchmark \citep{abdulhai2023lmrl}, ArCHer trains on it with an utterance-level value function \citep{zhou2024archer}, and PAPRIKA learns information seeking across many tasks \citep{tajwar2025paprika}. Information-gain rewards have also been used for visual dialog \citep{shukla2019ask} and to choose clarifying questions when classifying a user's intent \citep{yu2020interactive}. ASIG combines multi-turn GRPO with an expected-information reward on Twenty Questions and leaves separating information from outcome rewards to future work \citep{hartmann2026asig}; that separation is our research question.
+
+\textbf{Shaping and credit.} Potential-based shaping leaves optimal policies unchanged \citep{ng1999shaping}. Turn-level credit for multi-turn GRPO has been built from anchor states \citep{feng2025gigpo}, dense turn rewards \citep{wei2025mtgrpo} and information gain \citep{wang2025igpo}. Random ``spurious'' rewards can also improve Qwen models \citep{shao2025spurious}, which motivated a shuffled-bonus control. Few-run RL results need interval estimates \citep{agarwal2021precipice}, and reported gains are often sensitive to seeds and hardware \citep{hochlehnert2025sober}.\src{S20}
+
+\section{Method}
+\label{sec:method}
+
+\textbf{Game and data.} UCI Zoo describes 101 animals by 16 attributes \citep{forsyth1990zoo}. Merging identical animals leaves 59 profiles, of which 16 are reserved and 43 are used. From fixed seeds we build 2,000 training, 200 development (dev) and 500 test games. Each has 16 candidates and a uniformly drawn hidden target, and no candidate set appears in more than one split.\src{S1} A move is either a question, chosen from 21 predefined IDs (\texttt{Q0}--\texttt{Q20}), or a guess (\texttt{G0}--\texttt{G15}), which ends the game. Invalid and repeated questions use up a move, and the limit is 20 moves. A won game scores its number of moves and a lost game scores 21; $M$ is the mean of these scores. Appendix~\ref{app:theory} defines every concept used here with examples from the game.
+
+\textbf{Questions as IDs.} We first planned free-form questions, mapped to attributes by a parser model. On 153 audited dev questions, a Claude Haiku 5.5 parser recovered the intended meaning only 65.4\% of the time, against our gate of 95\%, so we used the planned fallback of predefined IDs.\src{S2} Our claims therefore concern choosing questions, not phrasing them (Appendix~\ref{app:env}).
+
+\textbf{Context and the candidate hint.} The policy sees a chat transcript with the rules, the candidate table, its past actions and the answers. Only its own action tokens are trained. Early runs degenerated: the warm start won about 6\% of sampled games, which is chance level, guessed animals that the answers had already excluded, and lost every game in 79\% of the groups that GRPO compares. We therefore append a \emph{candidate hint} to every reply, such as ``Still possible: G2 G5'', computed from public information only. With it, the warm start wins about 93\% of sampled games.\src{S3,S4} The price is a narrower claim, about question choice \emph{given} correct bookkeeping, and longer contexts.
+
+\textbf{Warm start.} We fine-tune Qwen2.5-1.5B-Instruct \citep{qwen2024} on 450 games of the greedy information-maximizing player, with 50 more held out. We use LoRA \citep{hu2021lora} of rank 8 on all attention and MLP projections, learning rate $10^{-4}$, gradient accumulation 4, gradient-norm limit 1.0, and 3 epochs (87 steps). A start qualified if at least 95\% of its actions were valid and its headroom, the fraction of its $M$ above the greedy player's, was at least 0.20. The chosen start had 100\% valid actions and a headroom of 0.42 (95\% CI 0.33 to 0.49): $M=8.73$ against 5.05 on 128 dev games.\src{S5} Is that headroom real? Held-out loss was flat after step 30, so more epochs of the same recipe would probably not close the gap. However, it plateaued at 0.57 nats per action token, far from a faithful copy of a deterministic player. The gap may thus reflect a weak recipe, not a limit of the model.
+
+\begin{table}[t]
+\caption{Reward arms. $t$ counts moves, $\dH_t$ is the uncertainty removed by move $t$, and $H_0=4$ bits. The main tests use $c=0.05$, $\lambda=1$, and $\delta=0.95$ (arm I) or $\delta=1$ (arm U). Arms T and S were used in pilots only.}
+\label{tab:arms}
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Arm & Return of one game & Role \\
+\midrule
+B, speed & $\mathbf{1}[\text{win}]-c\,M$ & reference; rewards good questions indirectly \\
+I, information & $\mathrm{B}+\lambda\sum_t \delta^{t-1}\dH_t/H_0$ & treatment; rewards early information most \\
+U, undiscounted & I with $\delta=1$ & isolates the discount (H2b) \\
+S, shuffled & B $+$ I's bonuses, permuted within a group & control for reward variation \\
+T, success only & $\mathbf{1}[\text{win}]$ & baseline in our original plan \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Reward arms.} Table~\ref{tab:arms} lists the returns. Arm B replaces the success-only arm T as the reference, because near 95\% wins most groups win every game, and T cannot prefer a 5-move win to a 15-move one. Arm B makes the comparison stricter: the bonus must add to speed.\src{S6}
+
+\textbf{GRPO.} Each update samples $G=4$ games for each of 8 training games, at temperature 1, and takes one step with the Dr.~GRPO loss, no standard-deviation scaling, KL weight $\beta=0.04$ toward the warm start, and learning rate $2\times10^{-5}$ (TRL~\citep{vonwerra2020trl}; settings and provenance in Appendix~\ref{app:hyper}).\src{S7}
+
+\textbf{Two ways to assign credit.} Under \emph{per-game credit}, every move of a game receives the same advantage: the game's return minus its group's mean. Under \emph{per-move credit}, which our records call M4, move $t$ receives
+\begin{equation}
+A_t = r_t + V(k_{t+1}) - V(k_t) + b_t ,
+\label{eq:m4}
+\end{equation}
+where $k_t$ is the number of candidates left, $r_t$ the move's task reward, $b_t$ the bonus earned on that move (zero for arm B), and $V(k)$ the mean task reward still to come with $k$ candidates left. $V$ is estimated from the current and the three previous updates, without the scored game. This is a one-step temporal-difference advantage \citep{schulman2015gae} with an empirical value table. It reflects how people play: the worth of a question depends on what has already been asked. A question that separates the last two animals is valuable; one that does not is a wasted move, even in a game that is later won.\src{S13}
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\textbf{Workflow.} Each experiment is a notebook that asks one question. Its predictions, validity checks and decision rule are committed before it runs, and its record is committed afterwards (Appendix~\ref{app:workflow}).\src{S21} Training games drive updates, dev games drive every pilot decision, and the 500 test games are played only in the main tests; no setting was chosen on them. Within an experiment, arms share the start, the training games and all settings except the reward.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/roadmap.pdf}
+\caption{Experiment roadmap after the candidate hint. Blue steps set a design value, orange steps diagnose a problem, and green steps test the hypotheses. Table~\ref{tab:roadmap} and Appendix~\ref{app:roadmap} explain each step.}
+\label{fig:roadmap}
+\end{figure}
+
+\textbf{Pilots.} The pilots set the design (Figure~\ref{fig:roadmap}, Table~\ref{tab:roadmap}) and are never evidence for H1 or H2. They moved the bonus weight from the planned $\lambda=0.2$ to 1, because at 0.2 the bonus was only 0.26\% of arm I's squared advantage, and the move cost from 0.01 to 0.05, the only tested cost at which arm B learned.\src{S11,S14,S18} Appendix~\ref{app:deviations} lists the main departures from our abstract.
+
+\textbf{Main tests.} Both tests use 60 updates per run, $\lambda=1$, the same warm start and the same 500 test games. Both test H1; Experiment 2 also tests H2. (In our records: E14 and E15; pilots: E1--E13.)
+\begin{itemize}
+\item \textbf{Experiment 1 (per-game credit).} An automatic search first trained 17 arm-B runs over the move cost, learning rate, KL weight and temperature, to find a setting where learning is visible. None was judged better than our default: the best candidate had a 39\% chance of beating it, and we required 80\%.\src{S16} We then trained 10 pairs of B and I runs at the default, each pair sharing a seed and a GPU type.\src{S17}
+\item \textbf{Experiment 2 (per-move credit).} We trained arms B, I and U with 4, 4 and 2 new seeds. Arms S and T did not fit the budget. Per-move credit had been set aside by a pilot rule because neither its signal gain nor its separation of the arms was established; the team adopted it here because it is the rule under which the bonus can reach a single question.\src{S13,S18}
+\end{itemize}
+
+\textbf{Hardware.} At the midpoint we projected that one free T4 GPU would suffice. Two things changed. Free sessions disconnected often, and Experiment 1 added 37 runs to the plan. We therefore bought one Colab Pro and one Colab Pro+ plan, with T4 and L4 GPUs.
+
+\section{Evaluation methodology}
+\label{sec:eval}
+
+\textbf{Protocol.} We evaluate with greedy decoding and the hint on. Arms are compared after equal numbers of updates. Dev games give learning curves at updates 0, 20, 40 and 60; test games are played after update 60.
+
+\textbf{Metrics.} $M$ is primary because it combines speed and success in one scale: a loss costs one move more than the longest game. We also report success within $k$ moves; \emph{wasted questions}, new questions asked with two candidates left that cannot separate them; and \emph{early-question information}, the mean expected information gain of questions asked while more than two are left. To study learning, we measure the policy's expected information gain on 128 fixed positions (probe EIG), its KL divergence from the start, and the \emph{update agreement} $\rho_8 = \lVert\mu\rVert^2/(\lVert\mu\rVert^2+\operatorname{tr}\Sigma/8)$, where $\mu$ and $\Sigma$ are the mean and covariance of one group's gradient. It estimates how far two independent 8-group updates point the same way \citep{mccandlish2018}. For H2 we use the area $A=(\tfrac12M_0+M_{20}+M_{40}+\tfrac12M_{60})/3$ under the dev curve.
+
+\textbf{Inference} (details in Appendix~\ref{app:stats}). The unit of analysis is the training run. Experiment 1 uses a paired $t$ interval over its 10 pairs (9 degrees of freedom). Experiment 2 is unpaired, with the variance pooled over its 10 runs (7 degrees of freedom), because E13 showed that runs with the same seed diverge from the second update. Each contrast gets one of three verdicts, fixed in advance. \emph{Supported} requires a 95\% interval above zero, an estimate that reaches the bar and, for H1, at most 2 points fewer wins. \emph{No gain as large as the bar} requires the whole interval below the bar. Anything else is \emph{inconclusive}. At a true effect exactly at the bar, the rule says ``supported'' about half the time. Experiment 2 was sized for an H1 interval of $\pm0.60$ moves; with 10 pairs, Experiment 1 detects a saving of 0.37 moves with 80\% power at its observed spread.\src{S17,S18}
+
+\textbf{Bias and contamination.} Every answer and score comes from rules, so there is no judge model and no judge bias. The animals and their names are public, so prior knowledge could help the model; we did not run the planned name-masked test.
+
+\textbf{What these measures miss.} Greedy play differs from the sampled play used in training. With the hint on, wins no longer show whether the model can use the answers by itself. Test games reuse the 43 animals seen in training, in new combinations. The intervals cover new training seeds, not new games or animals. Three gaps could be closed by inference alone, from the saved adapters: play with the 16 reserved animals, with masked names, and under sampling.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{The information bonus helped with per-move credit, and not with per-game credit}
+\label{sec:main}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/main_results.pdf}
+\caption{Main tests on the same 500 test games. (a, b) Each dot is one training run and bars or numbers give arm means; lines in (b) join the two runs of a pair (solid: T4, dashed: L4). (c) Moves saved by arm I with 95\% intervals over training runs. Dashed marks are the pre-specified bars.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\caption{Main results. Top: verdicts, with intervals over training runs; $D>0$ favors arm I. The $p$-values test $D=0$ and were not pre-specified; $p_\text{Holm}$ adjusts for all four contrasts. ``No gain $\geq x$'' is the verdict \emph{no gain as large as the bar}. Bottom: play on the 500 test games after training, as means over runs.}
+\label{tab:main}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccccl@{}}
+\toprule
+Test & Contrast $D$ & Estimate (95\% CI) & Bar & $p$ & $p_\text{Holm}$ & Verdict \\
+\midrule
+\textbf{Exp.~2 (per-move credit), H1} & $M_B-M_I$ & $\mathbf{+0.89}$ ($0.63$ to $1.16$) & 0.82 & 0.0001 & 0.0004 & \textbf{supported} \\
+Exp.~1 (per-game credit), H1 & $M_B-M_I$ & $-0.06$ ($-0.32$ to $0.21$) & 0.85 & 0.65 & 0.94 & no gain $\geq10\%$ \\
+Exp.~2 (per-move credit), H2a & $A_B-A_I$ & $+0.13$ ($-0.15$ to $0.41$) & 0.43 & 0.31 & 0.94 & no gain $\geq5\%$ \\
+Exp.~2 (per-move credit), H2b & $A_U-A_I$ & $-0.14$ ($-0.48$ to $0.21$) & 0.41 & 0.38 & 0.94 & no gain $\geq5\%$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & Runs & $M$ (SD) & \multicolumn{4}{c}{Success (\%) within $k$ moves} & Wasted & Early-question \\
+ & & & $5$ & $8$ & $12$ & $20$ & questions & information (bits) \\
+\midrule
+Warm start & 1 & 8.98 & 25.2 & 59.2 & 81.8 & 94.0 & 1.77 & 0.729 \\
+Exp.~1, arm B & 10 & 8.48 (0.27) & 28.8 & 62.1 & 86.2 & 96.5 & 1.61 & 0.746 \\
+Exp.~1, arm I & 10 & 8.53 (0.35) & 27.5 & 62.4 & 85.1 & 96.2 & 1.60 & 0.748 \\
+Exp.~2, arm B & 4 & 8.25 (0.13) & 28.0 & 64.0 & 86.8 & 98.3 & 1.59 & 0.766 \\
+\textbf{Exp.~2, arm I} & 4 & \textbf{7.36} (0.16) & 37.2 & 71.9 & 92.0 & 99.1 & 1.30 & 0.823 \\
+Exp.~2, arm U & 2 & 7.38 (0.23) & 36.9 & 73.2 & 92.8 & 97.4 & 1.19 & 0.819 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{H1 in Experiment 2 (per-move credit): supported, just past its bar.} Arm I needed 7.36 moves against 8.25 for arm B (Figure~\ref{fig:main}a, Table~\ref{tab:main}; single runs in Appendix~\ref{app:results}). The saving of 0.89 moves is 10.8\% of arm B's $M$ (95\% CI 7.6\% to 14.1\%), and arm I won 0.8 points more games. All four arm-I runs beat all four arm-B runs (exact permutation $p=0.029$, the smallest value possible with 4 and 4 runs). The \emph{direction} of the effect is therefore firm: the interval stays above zero under every alternative we tried, including a correction for multiple tests and an allowance for new test games (0.59 to 1.19). Its \emph{size} is not, because the interval includes savings below 10\%, and the dev games show a smaller gain of 0.47 moves ($-0.03$ to $0.97$). We had predicted ``no gain'', so this result went against our own expectation.\src{S19}
+
+The bonus improved the behavior it pays for. Arm I won 9.3 points more games within 5 moves (5.6 to 12.9) and 7.9 points more within 8 (4.4 to 11.4).\src{S24} It asked 0.29 fewer wasted questions per game (0.12 to 0.47), and its early questions carried 0.057 bits more information (0.045 to 0.069). Most of the saving came from shorter wins rather than from fewer losses.\src{S19}
+
+\textbf{H1 in Experiment 1 (per-game credit): no gain as large as 10\%.} Over 10 pairs, the bonus changed $M$ by $-0.06$ moves. The interval excludes any saving above 0.21 moves, or 2.5\%. This is not a failure to learn: both arms improved on the start by about half a move (B: 0.50, CI 0.31 to 0.69; I: 0.44, CI 0.19 to 0.70). The verdict holds on each GPU type alone and with any pair left out.\src{S17}
+
+\textbf{H2: neither half reached its bar.} Arm I's lead appeared only after update 20 and grew until update 60, so it barely moved the area under the curve (Figure~\ref{fig:detail}). H2a is a narrow ``no'' and would read ``inconclusive'' under other interval methods. Discounting did not help by 5\% of the area, and no measure separated arm U from arm I. Paying \emph{more for early} information thus does not appear to be what drives the gain, although arm U has only two runs.\src{S19}
+
+\textbf{Reading the two tests together.} Side by side, they suggest that the bonus works when it is credited to the question that earned it. The training logs fit this reading. With per-game credit, only 1.4\% of arm I's advantage was something that arm B's would not also have given. With per-move credit, the question that separates the last two candidates earned 0.36 to 0.40 in arm I, against 0.19 to 0.21 in arm B, while a wasted question cost 0.05 in both.\src{S17,S19} This remains a description and not a test: Experiments 1 and 2 differ in credit rule, but also in seeds, GPU types, code and design.
+
+\subsection{Why learning stalled before the main tests}
+\label{sec:diag}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/diagnosis.pdf}
+\caption{Pilot diagnosis. (a) Agreement of two independent updates at the start; intervals cover sampled groups, not seeds. (b) Arm B at four settings (move cost, learning rate), one run each. (c) Repeated runs at cost 0.05 and rate $2\times10^{-5}$, per-game credit. Dev $M$ is on 200 games, relative to the start's 8.84.}
+\label{fig:diag}
+\end{figure}
+
+\textbf{The headroom lies in wasted questions.} The warm start wins 96.9\% of 128 dev games, but its wins take 8.3 moves where the greedy player needs 5.05.\src{S5} In 512 sampled games, 74.5\% of the questions asked with two candidates left could not separate them.\src{S13} Better play is already within the model's reach: the best of 8 sampled games takes 5.36 moves, against a mean of 9.38.\src{S12}
+
+\textbf{Updates were mostly noise.} Two independent updates agreed by only $\rho_8=0.13$ ($-0.06$ to $0.32$), so about 87\% of an update's squared size was sampling noise. The strong start is the likely reason. The 19\% of groups that contained a loss carried 99.4\% of the squared gradient, and signal would equal noise only at about 54 groups per update, against our 8.\src{S11} No inexpensive change reached our pre-set bar of 0.5 (Figure~\ref{fig:diag}a): keeping only groups with both a win and a loss, as in DAPO, gave 0.38 (0.13 to 0.62), and a higher sampling temperature did not replicate its early promise.\src{S12}
+
+\textbf{Correcting our midpoint claim.} At the midpoint we reported that a learning rate of $2\times10^{-5}$ ``already learns'' with the hint. That reading came from E4's training games, where moves fell from 9.3 to 8.4 between the first and last 40 updates. Held-out play later showed no lasting gain at the same setting (E5, E6), and a re-analysis showed that E4 had recovered from an early setback rather than improved on its start.\src{S9}
+
+\textbf{A higher move cost made arm B learn, but seeds vary as much.} Among four settings, only a move cost of 0.05 at $2\times10^{-5}$ met our learning rule (Figure~\ref{fig:diag}b). Over the four arm-B pilot runs at that setting, dev $M$ fell by 0.60 moves (95\% CI 0.28 to 0.93 over runs).\src{S14,S15} Yet runs of one setting differed by a standard deviation (SD) of 0.36 moves (0.22 to 1.04; Figure~\ref{fig:diag}c), so two single runs can differ by half a move through the seed alone.
+
+\textbf{With per-game credit, the bonus repeats the outcome.} At the start, 93.9\% of won games had resolved all uncertainty before the guess, against 0.9\% of lost games. A game-level information bonus is thus almost a function of winning, and the advantages of arms I and B had a cosine of 0.9992 at $\lambda=0.2$.\src{S11} Experiment 1's null result is what this predicts.
+
+\section{Compute and cost}
+\label{sec:compute}
+
+\begin{table}[t]
+\caption{Measured compute in Experiment 1 (per-game credit, 32 games per update; serving with 32 games in parallel). Run time includes evaluation. Latency is the time for all active games to make one move. Google Cloud (GCP) prices: us-central1, on demand, 18 December 2026. Run cost (estimate): run time $\times$ list price.}
+\label{tab:compute}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+GPU & Update & 60-update & Peak memory, GiB & Throughput & Latency & GCP VM & Run cost \\
+ & (s) & run (min) & (alloc.; reserved) & (games/s; tokens/s) & (s) & (USD/h) & (USD) \\
+\midrule
+T4 & 92--96 & 113 & 8.0; 14.2 & 1.4; 42 & 1.05 & 0.54 & 1.01 \\
+L4 & 49 & 60 & 8.0; 21.2 & 2.2; 67 & 0.68 & 0.71 & 0.70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Training.} \emph{Used:} 62.1 measured GPU-hours for the main tests: 43.4 for Experiment 1 (25.3 on an L4, 18.0 on T4s) and 18.7 on a T4 for Experiment 2.\src{S17,S19,S24} The pilots add an estimated 62 T4-hours. \emph{Paid:} about USD 60 for two Colab plans. \emph{Estimated value} at Colab's unit price: USD 8.70 for the main tests, USD 16 (about 160 units) for the project. No recorded run used Google Cloud; its costs are estimates. There we would choose \texttt{g2-standard-4} (one L4): it is 1.9 times as fast as a T4 at 1.3 times the hourly price (Table~\ref{tab:compute}). Repeating both main tests would take an estimated 45 L4-hours and USD 32, against 85 hours and USD 46 on T4s.
+
+\textbf{A minimal production system.} For customer support, a table of known faults would replace the animals. A small rules service would hold that table, filter it with each answer and write the ``still possible'' line, as our environment does. The merged model would run on vLLM in a Cloud Run service with one L4 GPU, 4 vCPUs and 16 GiB, behind an HTTPS endpoint; Firestore would keep conversation state and Cloud Logging an audit trail. At list prices, one warm instance costs USD 1.05 per hour, or USD 764 per month. At our measured L4 throughput, that is USD 0.13 per 1,000 conversations at full load and USD 2.62 at 5\% utilization, or USD 4.33 per million generated tokens at full load. These figures assume our game's prompts and turn counts. Real support turns are longer and need a parser, which raises the cost; vLLM's batching would lower it (Appendix~\ref{app:compute}).
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+\textbf{What the results show.} In this setting, an information bonus can make a small model ask better questions, beyond what a speed reward achieves, if it is credited per move. They do not show that per-move credit is the cause of the difference between our tests, that information as such is the active ingredient, or that the gain is at least 10\%.
+
+\textbf{Threats to validity.}
+\begin{itemize}
+\item \textbf{No shuffled control.} Without arm S in the main tests, arm I's gain could come from \emph{any} positive per-move reward. Our pilot warns of this: arm S matched arm I (E5).
+\item \textbf{An uncentered bonus.} In Eq.~\ref{eq:m4} the bonus has no baseline, so it adds 0.10 to 0.12 to the average credit of arm I's moves, more than the typical size of the task credit (0.07). Arms I and U moved three to four times further from the start than arm B (KL 0.054 and 0.045 against 0.014). Part of the gain may reflect this larger push. Its direction, toward more informative questions, is consistent with the intended mechanism but does not prove it.\src{S19}
+\item \textbf{A credit rule chosen to separate the arms.} We adopted per-move credit partly because it promised to separate arms I and B: a screen of advantages agreed, one of real gradients did not (Table~\ref{tab:distinct}). No run had trained with it yet, but H1's support is conditional on that choice.\src{S13,S18}
+\item \textbf{Shared test games.} Both tests use the same 500 games, so their errors are not independent.
+\item \textbf{Scope.} The verdicts hold for one 1.5B model, 43 familiar animals, question IDs, the hint, $\lambda=1$, 60 updates and greedy play.
+\end{itemize}
+
+\textbf{Failure cases.} In some runs the policy looped without guessing until it ran out of moves; the worst, at a high learning rate, lost 52 of 200 dev games this way.\src{S16} Two runs of Experiment 2, one each in arms B and U, lost 22 test games each, all by guessing too early.\src{S19}
+
+\textbf{Interpretation.} We suspect that an information bonus matters only where information and outcome come apart. At the level of a whole game, a strong player's wins and information coincide, so the bonus is redundant. At the level of a single move they do not: most moves of a won game are not equally useful. If this is right, the same bonus could also help at the game level when starts are weaker or answers are noisy.
+
+\subsection{Implications for a support assistant}
+\label{sec:business}
+
+The game suggests six lessons for the assistant of our introduction. None was tested on support data.
+\begin{itemize}
+\item \textbf{Keep state tracking in code.} The model won 6\% of sampled games (chance) without the hint and 93\% with it.\src{S4,S7} Hence the rules service of \S\ref{sec:compute}, which leaves the model only the next question.
+\item \textbf{Expect less customer effort.} The per-move bonus cut 0.88 questions per game (95\% CI 0.63 to 1.14), including 0.29 wasted ones.\src{S19} We did not measure the time that a question takes.
+\item \textbf{Check an auxiliary reward before training with it.} With per-game credit, arm B's reward already supplied 98.6\% of arm I's advantage (98.3\% at the first update).\src{S17} A team can check this on sampled conversations, say for a customer-satisfaction reward, before any training run.
+\item \textbf{Plan for idle capacity.} It outweighs model speed: 1,000 conversations cost USD 0.13 at full load and USD 2.62 at 5\% utilization. We have not compared this with a general-purpose model's API.
+\item \textbf{Block useless questions.} Trained models still waste 1.2 to 1.6 questions per game. A rule should reject any question with zero information gain, which our environment already computes.
+\item \textbf{Solve free text first.} This is the main obstacle. Our system never read customer messages, and a Claude Haiku 5.5 parser understood only 65.4\% of 153 free-form questions, against our gate of 95\%.\src{S2} We would not deploy before a parser passes this gate on real messages.
+\end{itemize}
+
+\section{Conclusion and future work}
+\label{sec:conclusion}
+
+We asked whether rewarding information teaches a small model to ask better questions than rewarding speed alone. The answer depends on the conditions. With per-move credit, the bonus cut moves by 10.8\% and met our pre-specified bar. With per-game credit, it added nothing we could detect, and we can exclude a gain above 2.5\%. Learning-curve area did not improve by 5\% in either comparison.
+
+The most valuable next experiment crosses the two credit rules with arms B, I and S on shared seeds and one GPU type. Five seeds per cell would take about 30 L4-hours (an estimated USD 21 on Google Cloud) and would separate the roles of credit, information and added reward. A centered bonus, or an arm B matched to arm I's KL, would test the larger-push explanation. The saved adapters also allow tests on the 16 reserved animals and on name-masked games without further training. Beyond the game, we would move to settings where information and outcome diverge, such as noisy answers, questions with unequal costs, or a simulated support desk in which asking for a serial number is cheap and asking for a reboot is not. There, a per-move information credit could be priced in the customer's time. Team contributions and our AI declaration follow.
+\label{end:main}
+
+\clearpage
+\section*{Team member contributions}
+
+\textbf{Jia Yi Ong (jo2838)} led the research direction and the experimental design, including the reward arms. Jia Yi also built the supervised warm start, the scripted baseline players, the GRPO training pipeline with per-move credit, and the context management for multi-turn play.
+
+\textbf{Yash Patel (ykp2106)} designed the parser that maps free-form questions to animal attributes; its audit results led us to use predefined question IDs (Appendix~\ref{app:env}). Yash also carried out the literature review and the analysis of compute, cost and deployment.
+
+\textbf{Komal Neupane (kn2747)} designed and prepared the game data. Komal also designed and engineered the game environment, which answers questions and scores games.
+
+\textbf{Winston Li (wl3062)} was responsible for the evaluation of the trained models. Winston also carried out the statistical inference behind the reported intervals and verdicts.
+
+\textbf{All members} ran the GPU experiments and diagnosed why learning stalled. Together, we also analyzed and interpreted the results, related them to the research question, and worked out their implications and the next steps.
+
+\section*{AI declaration}
+
+``AI'' here refers to Claude Opus 5.5, used through Claude Code.
+
+\textbf{Experimentation.} We designed the experimentation and documentation workflow, in which structured, focused runs lead to written findings and decisions, and we operated the experiment runs. We used AI to brainstorm experimental designs and to identify problems. We drove these discussions, analyzed and interpreted the results, and made the final design decisions.
+
+\textbf{Coding.} We used Claude Code with detailed prompts and a project instruction file (\texttt{CLAUDE.md}). We planned changes with \texttt{/plan} and reviewed each plan. For code-heavy development, such as the hyperparameter search and the game interface, we used the \texttt{/superpowers} workflow and reviewed and edited its plans and specifications. We reviewed all outputs thoroughly, edited code directly where needed, and relied on rigorous test cases and a continuous-integration pipeline.
+
+\textbf{Research.} We used AI for a targeted literature review and confirmed the citations manually. All non-original ideas are cited.
+
+\textbf{Writing.} We outlined the key ideas and the structure of the report and wrote parts of the draft in plain language. We then used AI to polish it.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+
+\section{Theory review}
+\label{app:theory}
+
+This appendix defines every quantity the report uses, with examples from our game.
+
+\subsection{Uncertainty and information}
+All candidates start equally likely and answers are exact. After some answers, the uncertainty is therefore the entropy $H=\log_2|C|$ bits, where $C$ is the set of candidates still consistent with them. A game with 16 candidates starts at $H_0=4$ bits. The \emph{realized} information of a question is $\dH=H_\text{before}-H_\text{after}$. Its \emph{expected information gain} is known before the answer:
+\begin{equation}
+\EIG(q)=\sum_{a\in\{\text{yes},\text{no}\}}\frac{|C_a|}{|C|}\bigl(\log_2|C|-\log_2|C_a|\bigr).
+\end{equation}
+\emph{Example.} If 4 of 16 candidates have feathers, ``feathers?'' leaves 2 bits after a yes and 3.585 bits after a no, so $\EIG=0.25\times2+0.75\times0.415=0.81$ bits. A question that splits the candidates evenly gains 1 bit, the most a yes/no question can give. Four such questions and a guess are needed at best, which gives the floor of 5 moves.
+
+\subsection{The game as a POMDP}
+The hidden target makes the game a partially observable Markov decision process. The state is the target together with the history; the observation is the candidate table and the answers so far; an action is a question ID or a guess; transitions are deterministic; and the episode ends at a guess or after 20 moves. Because answers are exact, the belief over targets is uniform on $C$. The candidate hint writes this belief out for the policy.
+
+\subsection{The language model as a policy}
+The policy $\pi_\theta$ is the language model itself, used as a function approximator over text. An action $a_t$ is a token sequence $y_1,\dots,y_m$ of at most 4 tokens, generated after the context $x_t$:
+\begin{equation}
+\log\pi_\theta(a_t\mid x_t)=\sum_{j=1}^m\log\pi_\theta(y_j\mid x_t,y_{<j}).
+\end{equation}
+Only LoRA adapters are trained \citep{hu2021lora}. Each adapted matrix becomes $W_0+\frac{\alpha}{r}BA$ with $W_0$ frozen, rank $r=8$ and $\alpha=16$. This gives 9.2 million trainable weights.
+
+\subsection{Supervised fine-tuning}
+SFT minimizes the negative log-likelihood of the demonstrated actions $a_t^*$, counting action tokens only:
+\begin{equation}
+\mathcal{L}_\text{SFT}(\theta)=-\sum_{\text{games}}\sum_t\log\pi_\theta(a^*_t\mid x_t).
+\end{equation}
+
+\subsection{Rollouts, groups, updates and micro-batches}
+A \emph{rollout} is one complete game sampled from $\pi_\theta$ at temperature 1. A \emph{group} is $G=4$ rollouts of the same training game, with the same candidates and target. An \emph{update} uses 8 groups (32 rollouts) for one optimizer step. A \emph{micro-batch} is the number of rollouts whose gradients are computed at once (here 2); gradients are accumulated over the update, so micro-batching changes memory use and not the update.
+
+\subsection{Advantages in GRPO and Dr.~GRPO}
+GRPO compares each return $R_i$ with its own group \citep{shao2024deepseekmath}; Dr.~GRPO drops the division by the standard deviation \citep{liu2025drgrpo}:
+\begin{equation}
+A_i^\text{GRPO}=\frac{R_i-\bar R}{\operatorname{std}(R)},\qquad A_i^\text{Dr}=R_i-\bar R .
+\end{equation}
+\emph{Example, arm B at $c=0.05$.} Wins in 5, 7 and 9 moves and one loss return $0.75$, $0.65$, $0.55$ and $-1.05$. Their mean is $0.225$, so the Dr.~GRPO advantages are $+0.525$, $+0.425$, $+0.325$ and $-1.275$. A group of four wins of equal length has zero advantages and teaches nothing. Dividing by the standard deviation would inflate tiny differences in such nearly uniform groups.
+
+\subsection{Loss, gradient and the training step}
+Let $\rho$ be the probability ratio between the current policy and the one that sampled the data, and let $k_3=e^{\ell}-\ell-1$ with $\ell=\log\pi_\text{ref}-\log\pi_\theta$ be TRL's per-token KL estimate to the warm start. The loss over action tokens $j$ of move $t$ in rollout $i$ is
+\begin{equation}
+\mathcal{L}(\theta)=-\frac1Z\sum_{i,t,j}\Bigl[\min\bigl(\rho A_{i,t},\,\operatorname{clip}(\rho,1\pm\epsilon)A_{i,t}\bigr)-\beta k_3\Bigr],
+\end{equation}
+where $Z$ does not depend on a rollout's own length. Each batch is used once, so $\rho=1$, clipping never acts, and
+\begin{equation}
+\nabla_\theta\mathcal{L}=-\frac1Z\sum_{i,t,j}A_{i,t}\nabla_\theta\log\pi_\theta(y_j\mid\cdot)+\frac{\beta}{Z}\sum_{i,t,j}\nabla_\theta k_3 .
+\end{equation}
+One training step therefore (1) draws 8 training games, (2) samples 4 rollouts of each, (3) scores each rollout with the arm's reward, (4) turns scores into advantages by the credit rule, (5) computes the gradient in micro-batches, and (6) updates the LoRA weights with AdamW. Tokens with positive advantage become more likely, and the KL term pulls the policy back toward the warm start.
+
+\subsection{Reward shaping}
+With $\delta=1$, arm U's bonus telescopes:
+\begin{equation}
+\lambda\sum_{t=1}^{T}\frac{H_{t-1}-H_t}{H_0}=\lambda\,\frac{H_0-H_T}{H_0}.
+\end{equation}
+This is potential-based shaping with potential $-\lambda H/H_0$ \citep{ng1999shaping}, apart from the final value $H_T$. A game that narrows the candidates to one before guessing earns the full $\lambda$. A game that guesses with two left earns $\tfrac34\lambda$, because guesses earn no information. With $\delta=0.95$ (arm I) the sum no longer telescopes, and earlier information pays more: one bit at move 1 earns $\lambda/4$, and the same bit at move 2 earns $0.95\,\lambda/4$.
+
+\subsection{Per-move credit}
+Equation~\ref{eq:m4} without the bonus is the temporal-difference residual of generalized advantage estimation with discount 1 and trace parameter 0 \citep{schulman2015gae}. The credits of a game add up to its return minus $V$ at its start. \emph{Example from Experiment 2, arm B:} with two candidates left, a question that separates them earned 0.19 to 0.21 on average, because it moves the game to a state with a better expected outcome. A question that cannot separate them leaves $k$ unchanged and earns $-c=-0.05$. Arm I adds each move's discounted bonus without a baseline, which is why its credit is not centered.
+
+\subsection{Update agreement and distinct share}
+Let $g$ be one group's gradient, with mean $\mu$ and covariance $\Sigma$. Two independent updates of $B$ groups agree by
+\begin{equation}
+\rho_B=\frac{\lVert\mu\rVert^2}{\lVert\mu\rVert^2+\operatorname{tr}\Sigma/B}=\frac{1}{1+B_\text{noise}/B},\qquad B_\text{noise}=\frac{\operatorname{tr}\Sigma}{\lVert\mu\rVert^2},
+\end{equation}
+where $B_\text{noise}$ is the gradient noise scale \citep{mccandlish2018}. With $B_\text{noise}=54$ and $B=8$, $\rho_8=0.13$. The \emph{distinct share} of arm I is $1-\cos^2$ between its advantages (or gradients) and arm B's: the part that arm B's cannot reproduce.
+
+\subsection{Probe metrics}
+At 128 fixed positions from dev games, we compute the probability of every action exactly. \emph{Probe EIG} is $\sum_q\pi(q)\,\EIG(q)$. \emph{Question mass} is $\sum_q\pi(q)$, and \emph{conditional probe EIG} divides the first by the second. \emph{Regret} is the best question's EIG minus the conditional probe EIG. \emph{Action entropy} is $-\sum_a\pi(a)\ln\pi(a)$, in nats.
+
+\subsection{Statistical inference}
+\label{app:stats}
+\textbf{Paired test (Experiment 1).} For pairs $j=1,\dots,n$, $d_j=M_{B,j}-M_{I,j}$, and the interval is $\bar d\pm t_{n-1,0.975}\,s_d/\sqrt n$. With $n=10$ and $s_d=0.374$ this is $-0.056\pm0.267$.
+
+\textbf{Unpaired test (Experiment 2).} The variance is pooled over all 10 runs of the three arms, with 7 degrees of freedom. For two arms with $n_1$ and $n_2$ runs whose means differ by $D$, the interval is $D\pm t_{7,0.975}\,s_p\sqrt{1/n_1+1/n_2}$. H1 and H2a compare 4 runs with 4, so the root is $\sqrt{\tfrac14+\tfrac14}$: H1 gives $0.893\pm0.267$ ($s_p=0.160$) and H2a gives $0.129\pm0.281$ ($s_p=0.168$). H2b compares the 2 runs of arm U with the 4 runs of arm I, so the root is $\sqrt{\tfrac12+\tfrac14}$, and it gives $-0.137\pm0.344$ ($s_p=0.168$). The intervals assume that arms share one spread; for H1, Welch's interval, which does not, gives 0.64 to 1.15.
+
+\textbf{Power and minimal detectable effects.} Experiment 2 was planned from E13's seed SD of 0.36, which implied $\pm0.60$ moves for H1 and an 80\% chance of a firm ``no'' if the bonus did nothing. The realized SD was 0.16 (95\% CI 0.11 to 0.33). Experiment 1's observed spread gives 80\% power for a true saving of 0.37 moves (4.4\%). The spread of $d_j$ has its own interval (0.26 to 0.68), so this detectable effect is itself uncertain.
+
+\textbf{Multiplicity.} The verdicts were pre-specified without a correction. Table~\ref{tab:main} adds Holm-adjusted $p$-values against a null of no difference; the H1 result in Experiment 2 remains significant.
+
+\textbf{Seeds.} Data generation, training-game order, policy sampling, LoRA initialization and bootstrap resampling are seeded separately. Arms with the same seed see the same training games in the same order.
+
+\section{Environment, parser and context management}
+\label{app:env}
+
+\textbf{Example game.} Table~\ref{tab:example} shows an illustrative transcript. In our settings ($c=0.05$, $\lambda=1$, and $\delta=0.95$ in arm I or 1 in arm U) this win in $M=6$ moves returns 0.70 in arm B, 1.62 in arm I and 1.70 in arm U. The fourth move repeats a question and gains nothing.
+
+\begin{center}\small
+\captionof{table}{An illustrative game.}
+\label{tab:example}
+\begin{tabular}{@{}clll@{}}
+\toprule
+Move & Model & Environment reply, ending with the candidate hint & $\dH$ (bits) \\
+\midrule
+1 & \texttt{Q0} & yes. Still possible: G2 G3 G5 G7 G9 G11 G12 G14 & 1 \\
+2 & \texttt{Q7} & no. Still possible: G3 G7 G11 G14 & 1 \\
+3 & \texttt{Q3} & yes. Still possible: G7 G11 & 1 \\
+4 & \texttt{Q3} & repeated. Still possible: G7 G11 & 0 \\
+5 & \texttt{Q12} & no. Still possible: G7 & 1 \\
+6 & \texttt{G7} & correct & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Question catalog.} Q0 hair, Q1 feathers, Q2 eggs, Q3 milk, Q4 airborne, Q5 aquatic, Q6 predator, Q7 toothed, Q8 backbone, Q9 breathes, Q10 venomous, Q11 fins, Q12--Q17 legs $=0,2,4,5,6,8$, Q18 tail, Q19 domestic, Q20 catsize. Each question can be asked once per game.
+
+\textbf{Data quality.} An audit found about 13 factual errors in UCI Zoo. The game is closed-world: the model is scored against the table it is shown, so we left the published data unchanged.\src{S1}
+
+\textbf{Context management.} Prompts use the model's chat template. With plain-text prompts only 7--11\% of the first sampled actions were valid; with the chat format, 99--100\% of all actions were. Replies from the environment are user turns and are masked out of the loss. A key--value cache is kept across moves, which made rollouts 4.1 times faster while log-probabilities agreed within 0.022 nats.\src{S3} The limits are 4 tokens per action, 1,360 completion tokens and 2,440 context tokens; the longest possible game needs 1,344 and 2,419.
+
+\textbf{Parser design.} The free-form parser mapped a question to one equality test on one attribute, with a flag for negation, so that ``can it fly?'' and ``can it not fly?'' became the same predicate with opposite polarity. It could also answer \emph{invalid}, \emph{unsupported} or \emph{ambiguous}. Output was always valid JSON, but the meaning was often wrong (Table~\ref{tab:parser}). It recognized unsupported attributes every time, but rarely or never inputs that were not usable questions at all: ambiguous wording, questions without a yes/no answer, and guesses written as words.
+
+\begin{table}[h]
+\caption{Parser audit on 153 dev questions (Claude Haiku 5.5): share parsed with the intended meaning.\src{S2}}
+\label{tab:parser}
+\centering\small
+\begin{tabular}{@{}lcc@{\qquad}lcc@{}}
+\toprule
+Category & $n$ & Accuracy & Category & $n$ & Accuracy \\
+\midrule
+Unsupported attribute & 15 & 1.00 & Comparison & 10 & 0.40 \\
+Legs & 25 & 0.92 & Ambiguous & 12 & 0.25 \\
+Negation & 25 & 0.88 & Not a yes/no question & 10 & 0.00 \\
+Paraphrase & 40 & 0.73 & Guess in words & 8 & 0.00 \\
+Combined question & 8 & 0.50 & \textbf{All} & \textbf{153} & \textbf{0.654} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The roadmap, step by step}
+\label{app:roadmap}
+
+Iteration 1 (6--8 December) had no hint; iteration 2 (8--13 December) added it; iteration 3 (13--18 December) diagnosed the flat curve and ran the main tests. Superscripts link to the records.
+
+\begin{table}[h]
+\caption{What each pilot found and why it led to the next one.}
+\label{tab:roadmap}
+\centering\footnotesize
+\begin{tabular}{@{}L{0.13\linewidth}L{0.46\linewidth}L{0.36\linewidth}@{}}
+\toprule
+Step & Key finding & Consequence \\
+\midrule
+E3 & Start never guesses an excluded animal; its questions gain 0.62 bits, the greedy player's 0.99\src{S5} & RL's room is in question choice \\
+E4 audit & Settings confirmed; 80\% of groups win every game\src{S7} & Check each arm's effect on play \\
+E5 & No reward exploits; I and S both beat B by 0.45 moves in one short run each\src{S8} & No sign that I differs from S; set the run length \\
+E6, E1 & Flat learning curve; one 20-move game exhausted memory\src{S9,S10} & Micro-batch 2; diagnose the flat curve \\
+E4 gradients & Two independent updates barely agree\src{S11} & Look for a stronger signal before training \\
+E10, E11 & No cheap lever reached the pre-set bar\src{S12} & Test the levers in real training \\
+E12 & Arm B learned only at $c=0.05$, $2\times10^{-5}$\src{S14} & Repeat over seeds \\
+E13 & Seeds differ by 0.36 moves (SD)\src{S15} & Size the main tests; pairing seeds adds little \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+{\small
+\begin{longtable}{@{}L{0.13\linewidth}L{0.22\linewidth}L{0.34\linewidth}L{0.2\linewidth}@{}}
+\caption{The roadmap in detail: question, findings and next step.}
+\label{tab:steps}\\
+\toprule
+Step & Question & Key findings & Implication and next step \\
+\midrule
+\endfirsthead
+\toprule
+Step & Question & Key findings & Implication and next step \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Iteration 1: E1--E7\src{S4,S8,S9} & Does the setup fit, score correctly and learn? & The model fits a T4 and the rewards are correct, but the start wins at chance level and no arm plays better & Show the model which candidates remain \\
+Candidate hint\src{S4} & Can the model track candidates itself? & With one candidate left it won only 11\% of games & Hint added after every move \\
+E3\src{S5} & Which warm start, and is there headroom? & 124 of 128 dev wins; no excluded guesses; headroom 0.42. The greedy-trained start beats the random-trained one by 4.49 moves & Start fixed. It wins most games, so re-check the update in this regime \\
+E4, update audit\src{S7} & Is the update correct, and with which settings? & Matches hand calculations; 92.9\% of sampled games won; 80\% of groups all won; the bonus correlates with fewer moves (0.76) & $G=4$, no scaling, Dr.~GRPO, $\beta=0.04$, rate $2\times10^{-5}$. Check the arms \\
+E5\src{S8} & Does each arm change play as designed? & No exploits. Arms I and S beat B by 0.45 moves and equal each other; the bonus is 9\% of arm I's advantage & Rewards kept. Arms I and B may not separate at this start \\
+E6 and E1\src{S9,S10} & How long should a run be, and does it fit? & Probe EIG closed 1.5\% of its gap by update 71; memory ran out at update 140; micro-batch 2 fits the worst case at 73.5\% of a T4 & Run length undecided; find out why the curve is flat \\
+E4, gradient check\src{S11} & Is the learning rate or the signal at fault? & $\rho_8=0.13$; noise scale of 54 groups; groups with a loss carry 99.4\% of the squared gradient; arms I and B nearly identical & The signal is weak. Screen cheap levers first \\
+E10 and E11\src{S12,S13} & Can a cheap change raise the signal to $\rho_8=0.5$? & Filtering 0.38 pooled; temperature 1.3 not replicated; move-number and anchor-state credit gain at most 0.05; M4 gives 0.063 to 0.127, not established at 48 games & No single lever suffices; M4 set aside by the pre-set rule. Test levers in training \\
+E12\src{S14} & Does arm B learn in 60 updates, and where? & Only at $c=0.05$, rate $2\times10^{-5}$ (dev $M$ $-0.74$, CI over games $-1.19$ to $-0.30$), mostly through shorter wins & Adopt $c=0.05$; repeat over seeds \\
+E13\src{S15} & How far do seeds spread? & SD 0.36 moves; arm I minus arm B $+0.07$ ($\pm1.4$) with three seeds each; same-seed runs diverge from update 2 & Seven seeds per arm would be needed to test learning. Stop and choose the main tests \\
+Experiment 1 (per-game credit)\src{S16,S17} & At the best setting for arm B, does H1 hold with per-game credit? & The default is kept; 10 pairs show no gain as large as 10\% & Main test \\
+Experiment 2 (per-move credit)\src{S18,S19} & Do H1 and H2 hold with per-move credit? & H1 supported, just past its bar; H2 not & Main test \\
+\end{longtable}
+}
+
+\section{Experiment workflow and versioning}
+\label{app:workflow}
+
+\textbf{One question per notebook.} Each notebook opens with a card: the question, numeric predictions, validity checks and a decision rule, all committed before the run. A failed prediction is a result. A failed check blocks the decision until its cause is understood.
+
+\textbf{Records.} Each kept run has a folder with its configuration, commit, environment, summary, small raw files, executed notebook and a \texttt{decision.md} that separates observation from interpretation. A later finding never edits an earlier record; it adds a dated note. The central history lists every run in order, including failed ones and those not kept.\src{S21}
+
+\textbf{Settings.} Shared settings live in \path{configs/experiments/shared.json}, whose provenance map names the run behind each value. The main tests override the move cost, $\lambda$ and the run length, and their records hold the values used.
+
+\textbf{Checks.} Independent reviewers (AI agents that had not written the records) recomputed the verdicts of Experiment 1 and Experiment 2 from the raw results. A final audit then compared about 10,900 numbers in 33 records with the saved data and found one rounding error, which changed no conclusion.\src{S22} A test in the repository recomputes every verdict from the committed files: \path{tests/test_recorded_verdicts.py}.
+
+\textbf{Blinding.} Both main-test notebooks hid endpoints while runs remained. Experiment 1's progress line still printed evaluation times, which partly track $M$. There is no sign that anyone used them, and the verdict holds on every subset of pairs we checked.\src{S17}
+
+\textbf{Reproduction.} \path{docs/REPRODUCING.md} explains how to check the verdicts on a laptop in minutes and how to repeat each run. GPU runs need the shared files on the team's Drive.
+
+\section{Hyperparameters}
+\label{app:hyper}
+
+\begin{center}\small
+\captionof{table}{Hyperparameters, and the step that set each value.}
+\label{tab:hyper}
+\begin{tabular}{@{}L{0.27\linewidth}L{0.44\linewidth}L{0.2\linewidth}@{}}
+\toprule
+Setting & Value & Set by \\
+\midrule
+Model & Qwen2.5-1.5B-Instruct, fp16 & E1 \\
+LoRA & rank 8, $\alpha=16$, dropout 0; q, k, v, o, gate, up, down & plan; fit checked in E1 \\
+SFT & 450 games (+50 held out), 3 epochs, rate $10^{-4}$, accumulation 4, gradient-norm limit 1.0 & E3 \\
+Group size; groups per update & 4; 8 & E4; E1 \\
+Micro-batch & 2 rollouts, gradient checkpointing on & E1 \\
+Loss; scaling & Dr.~GRPO; none & E4 \\
+KL weight; learning rate & 0.04; $2\times10^{-5}$ & E4; kept by Experiment 1's search \\
+Clip; temperature & 0.2 (inactive); 1.0 & defaults; kept by Experiment 1's search \\
+Move cost $c$ & 0.05 in the main tests (pilots: 0.01) & E12; kept by Experiment 1's search \\
+Bonus $\lambda$; discount $\delta$ & 1; 0.95 in arm I, 1 in arm U (pilots up to E11: $\lambda=0.2$) & main-run decision \\
+Per-move values $V(k)$ & last 4 updates, leave one game out, at least 30 moves per value & E10; main-run decision \\
+Updates per run & 60 & E12; main-run decision \\
+Experiment 1 search space & $c$ 0.02--0.20, rate $10^{-5}$--$10^{-4}$, $\beta$ 0.01--0.10, temperature 1.0--1.3 & \texttt{search.json} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Full results}
+\label{app:results}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/e15_detail.pdf}
+\caption{Experiment 2 (per-move credit) in detail. (a) Greedy dev $M$ over training on 200 games; thin lines are runs and thick lines arm means. (b) Share of the 500 test games won within $k$ moves, as means over runs.}
+\label{fig:detail}
+\end{figure}
+
+\begin{table}[h]
+\caption{Experiment 2 (per-move credit) by run. Area: $A$ in moves. KL: mean over the last 20 updates. Probe EIG at the start: 0.587.\src{S19}}
+\centering\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Arm, seed & Test $M$ & Test wins (\%) & Area & Change in dev $M$ & KL & Probe EIG (bits) \\
+\midrule
+B, 40 & $8.070$ & $99.4$ & $8.324$ & $-0.885$ & $0.012$ & $0.600$ \\
+B, 41 & $8.246$ & $98.8$ & $8.537$ & $-0.420$ & $0.014$ & $0.597$ \\
+B, 42 & $8.328$ & $95.6$ & $8.860$ & $+0.020$ & $0.019$ & $0.603$ \\
+B, 43 & $8.350$ & $99.2$ & $8.421$ & $-0.745$ & $0.012$ & $0.600$ \\
+I, 40 & $7.506$ & $98.6$ & $8.488$ & $-1.095$ & $0.044$ & $0.620$ \\
+I, 41 & $7.472$ & $99.0$ & $8.338$ & $-0.700$ & $0.051$ & $0.625$ \\
+I, 42 & $7.280$ & $99.0$ & $8.467$ & $-0.960$ & $0.062$ & $0.626$ \\
+I, 43 & $7.164$ & $99.6$ & $8.335$ & $-1.160$ & $0.059$ & $0.632$ \\
+U, 40 & $7.218$ & $99.2$ & $8.186$ & $-0.995$ & $0.043$ & $0.620$ \\
+U, 41 & $7.538$ & $95.6$ & $8.354$ & $-0.875$ & $0.046$ & $0.626$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Experiment 1 (per-game credit) by pair. $D=M_B-M_I$ on the 500 test games.\src{S17}}
+\centering\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Pair & GPU & $M_B$ & $M_I$ & $D$ & Wins, I $-$ B (points) \\
+\midrule
+1 & T4 & $8.218$ & $8.218$ & $+0.000$ & $-2.2$ \\
+2 & T4 & $8.568$ & $8.388$ & $+0.180$ & $+2.8$ \\
+3 & T4 & $8.456$ & $8.216$ & $+0.240$ & $-0.8$ \\
+4 & T4 & $8.676$ & $8.316$ & $+0.360$ & $+2.0$ \\
+51 & L4 & $8.336$ & $9.254$ & $-0.918$ & $-4.4$ \\
+52 & L4 & $8.744$ & $8.654$ & $+0.090$ & $+1.4$ \\
+53 & L4 & $8.554$ & $8.932$ & $-0.378$ & $-0.8$ \\
+54 & L4 & $8.488$ & $8.482$ & $+0.006$ & $+0.4$ \\
+55 & L4 & $8.826$ & $8.712$ & $+0.114$ & $-0.6$ \\
+56 & L4 & $7.918$ & $8.168$ & $-0.250$ & $-1.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Pilot training runs: change in greedy dev $M$ from the start (8.84, 191 of 200 wins), per-game credit. E13 uses $c=0.05$, rate $2\times10^{-5}$ and $\lambda=1$.\src{S14,S15}}
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Run & Update 20 & Update 40 & Update 60 & Dev wins at 60 \\
+\midrule
+E12, arm B, $c=0.01$, $2\times10^{-5}$ & $-0.10$ & $-0.28$ & $-0.18$ & 197 \\
+E12, arm B, $c=0.01$, $10^{-4}$ & $+0.06$ & $+0.95$ & $+0.06$ & 198 \\
+E12, arm B, $c=0.05$, $2\times10^{-5}$ & $-0.32$ & $-0.74$ & $-0.74$ & 197 \\
+E12, arm B, $c=0.05$, $10^{-4}$ & $+1.09$ & $-0.04$ & $-0.49$ & 199 \\
+E13, arm B, seed 0 & $-0.07$ & $-0.60$ & $-0.75$ & 198 \\
+E13, arm B, seed 1 & $-0.59$ & $-0.19$ & $-0.31$ & 200 \\
+E13, arm B, seed 2 & $-0.33$ & $-0.63$ & $-0.62$ & 194 \\
+E13, arm I, seed 0 & $-0.33$ & $-0.47$ & $-0.76$ & 198 \\
+E13, arm I, seed 1 & $-0.33$ & $-0.61$ & $-0.75$ & 196 \\
+E13, arm I, seed 2 & $-0.51$ & $+0.06$ & $+0.04$ & 194 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Experiment 1's search: arm-B runs of 60 updates. Score: change in dev $M$ at update 60, or at update 40 for the three stopped runs; lower is better. Selection makes the best scores look better than they are, so they are not effect estimates.\src{S16}}
+\centering\footnotesize
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+Run & $c$ & Rate ($\times10^{-5}$) & $\beta$ & Temp. & GPU & Status & Score & Dev wins \\
+\midrule
+01 & $0.033$ & $4.76$ & $0.030$ & $1.14$ & L4 & finished & $-0.66$ & 199 \\
+02 & $0.166$ & $2.42$ & $0.070$ & $1.20$ & L4 & finished & $-0.85$ & 191 \\
+03 & $0.088$ & $7.02$ & $0.012$ & $1.01$ & L4 & finished & $-1.25$ & 200 \\
+04 & $0.059$ & $1.23$ & $0.052$ & $1.26$ & L4 & finished & $-0.64$ & 196 \\
+05 & $0.036$ & $8.54$ & $0.091$ & $1.30$ & L4 & finished & $+0.43$ & 173 \\
+06 & $0.083$ & $1.35$ & $0.022$ & $1.04$ & L4 & finished & $-0.65$ & 197 \\
+07 & $0.109$ & $6.11$ & $0.013$ & $1.04$ & L4 & finished & $-0.95$ & 200 \\
+08 & $0.074$ & $8.36$ & $0.010$ & $1.02$ & L4 & stopped & $+0.69$ & 196 \\
+09 & $0.109$ & $6.11$ & $0.013$ & $1.04$ & L4 & finished & $-1.04$ & 200 \\
+10 & $0.135$ & $5.22$ & $0.019$ & $1.03$ & L4 & stopped & $+1.02$ & 182 \\
+11 & $0.088$ & $5.08$ & $0.011$ & $1.05$ & L4 & finished & $-0.85$ & 198 \\
+12 & $0.109$ & $6.11$ & $0.013$ & $1.04$ & T4 & stopped & $+2.48$ & 148 \\
+13 & $0.082$ & $4.25$ & $0.011$ & $1.03$ & L4 & finished & $-0.48$ & 197 \\
+14 & $0.109$ & $7.16$ & $0.012$ & $1.10$ & L4 & finished & $-0.58$ & 196 \\
+15 & $0.083$ & $1.35$ & $0.022$ & $1.04$ & T4 & finished & $-0.20$ & 196 \\
+16 & $0.128$ & $1.21$ & $0.067$ & $1.14$ & L4 & finished & $-0.69$ & 195 \\
+17 & $0.082$ & $1.16$ & $0.063$ & $1.11$ & L4 & finished & $-0.72$ & 194 \\
+18 & $0.128$ & $1.21$ & $0.067$ & $1.14$ & T4 & incomplete & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Does the bonus add anything to arm B's update? Evidence by credit rule.}
+\label{tab:distinct}
+\centering\small
+\begin{tabular}{@{}L{0.5\linewidth}L{0.2\linewidth}L{0.2\linewidth}@{}}
+\toprule
+Measure & Condition & Value \\
+\midrule
+Cosine of the advantages of I and B\src{S11} & per game, $\lambda=0.2$ & 0.9992 \\
+Distinct share at the start, $c=0.01$\src{S11} & per game, $\lambda=0.2$ / $1$ & 0.16\% / 3.1\% \\
+Distinct share in training, $c=0.05$ (Experiment 1)\src{S17} & per game, $\lambda=1$ & 1.4\% \\
+Distinct share at the start, $c=0.01$, advantages (E10)\src{S13} & per move, $\lambda=0.2$ & 8.3\% \\
+Distinct share at the start, $c=0.01$, gradients (E11)\src{S13} & per move, $\lambda=0.2$ & 0.39\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last row of Table~\ref{tab:distinct} is a caution. In real gradients the two arms looked nearly identical before training even under per-move credit, yet they separated over 60 updates. That screen used $\lambda=0.2$ and $c=0.01$, whereas Experiment 2 trained with $\lambda=1$ and $c=0.05$, so the two are not directly comparable. We have not measured why the arms separated.
+
+\clearpage
+\section{Deviations from our abstract}
+\label{app:deviations}
+
+\begin{center}\small
+\captionof{table}{Main departures from our abstract, with reasons.}
+\label{tab:deviations}
+\begin{tabular}{@{}L{0.29\linewidth}L{0.31\linewidth}L{0.33\linewidth}@{}}
+\toprule
+Abstract (6 November) & What we did & Reason \\
+\midrule
+Free-form questions and a frozen Qwen2.5-0.5B parser & Predefined question IDs, after auditing a Claude Haiku 5.5 parser & Parser accuracy of 65.4\% against a 95\% gate; IDs were the stated fallback \\
+The model tracks candidates itself & Candidate hint in every reply & Without it, play stayed at chance \\
+Success-only reference arm & Speed reward (arm B) & Near 95\% wins, a success reward cannot rank most groups \\
+Game rewards normalized within each group & No normalization; per-move credit in Experiment 2 & Normalizing gave most of the advantage to groups with one outcome; per-move credit lets the bonus reach single questions \\
+$\lambda=0.2$ & $\lambda=1$ & At 0.2 the bonus barely changed the update \\
+16 or 32 candidates & 16 only & Scope \\
+QLoRA on an L4 & LoRA in fp16 on T4s and an L4 & Hardware available \\
+Equal token budgets & Equal numbers of updates & Simpler to hold equal \\
+Best checkpoint chosen on dev & Fixed at update 60 & Avoids selection \\
+Three seeds per main arm & 10 pairs (Experiment 1); 4, 4 and 2 runs (Experiment 2) & Sized by the measured seed spread \\
+Paired bootstrap grouped by target animal & $t$ intervals over runs & The run is the unit of analysis. Grouped bootstraps agree for Experiment 1 ($-0.36$ to $0.22$) \\
+No size stated for H2 & Bar of 5\% of the area & A ``no'' needs a bar; fixed before the run \\
+Unseen-animal, name-masked and attribute-hidden tests & Not run & Time; the saved adapters still allow the first two \\
+USD 237 budget, 320 L4-hours & About USD 60 paid for two Colab plans; about 124 GPU-hours used, worth an estimated USD 16 & Shorter runs on cheaper GPUs \\
+\bottomrule
+\end{tabular}
+\end{center}
+Sources: our submitted abstract (not in the repository) and \path{notebooks/experiments/README.md} (section 7).\src{S6,S18}
+
+\section{Compute details and cost assumptions}
+\label{app:compute}
+
+\begin{center}\small
+\captionof{table}{GPU time and estimated Colab cost by part of the project.}
+\label{tab:hours}
+\begin{tabular}{@{}L{0.31\linewidth}cccL{0.26\linewidth}@{}}
+\toprule
+Work & T4-hours & L4-hours & Colab, est.\ USD & Basis \\
+\midrule
+Experiment 1, search (17 runs) & 2.8 & 13.4 & 2.62 & measured \\
+Experiment 1, test (20 runs and the start) & 15.2 & 12.0 & 3.85 & measured \\
+Experiment 2 (10 runs and the start) & 18.7 & -- & 2.23 & measured \\
+Pilots & $\approx62$ & -- & $\approx7.3$ & records and notebook time budgets \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Prices.} We paid for one Colab Pro plan (USD 9.99) and one Colab Pro+ plan (USD 49.99). Every other amount is an estimate: hours times a list price. Colab: 1.19 (T4) and 1.71 (L4) compute units per hour at USD 0.0999 per unit. Google Cloud, us-central1, 18 December 2026: \texttt{g2-standard-4} USD 0.707 per hour; T4 USD 0.35 per hour plus \texttt{n1-standard-4} at about USD 0.19. Cloud Run: L4 USD 0.0001867 per second, CPU USD 0.000018 per vCPU-second, memory USD 0.000002 per GiB-second.
+
+\textbf{Counterfactual.} T4 hours are converted to L4 hours by the measured ratio of Experiment 1's test runs (113 against 60 minutes, 1.88). Then $25.3+(18.0+18.7)/1.88=44.9$ L4-hours. Storage, setup and idle time are excluded.
+
+\textbf{Serving.} One instance costs $3600\,(0.0001867+4\times0.000018+16\times0.000002)=\text{USD }1.05$ per hour. Experiment 1 measured 2.22 games per second on an L4, with 32 games in parallel and plain Transformers generation, which is about 8,000 games per hour. A game has about 8.5 turns. With 32 active users, each would wait about 0.7 seconds per turn. The estimate leaves out parser calls, network traffic, the database, staff and a second instance for availability. Scaling to zero would remove idle cost at the price of cold starts.\src{S24}
+
+\section{Interactive game}
+\label{app:demo}
+
+We built a web page on which a visitor plays one game against our warm-start model or the greedy player, with the same 16 animals and the same hidden target. At the end, the page compares both games move by move and shows how much information each question gained. Opponents' games on all 200 dev games were recorded in advance and are replayed, so the site needs no GPU. It runs as one Cloud Run container.\src{S23}
+
+\section{Evidence map}
+\label{app:evidence}
+
+Each key used in the text links to a row below. Paths start at the repository root and refer to commit \texttt{677fab8} of \texttt{main}, except the report's own files (\path{report/}, key S24), which are added to \texttt{main} in a later commit. File and folder names call Experiment~1 \texttt{E14} and Experiment~2 \texttt{E15}. For runs, the file to read first is the \texttt{decision.md} in the folder. Two files cover everything: the central history, \path{results/experiments/README.md}, and the method guide, \path{notebooks/experiments/README.md}.
+
+{\footnotesize
+\begin{longtable}{@{}L{0.05\linewidth}L{0.29\linewidth}L{0.6\linewidth}@{}}
+\caption{Evidence map.}
+\label{tab:evidence}\\
+\toprule
+Key & Claims it supports & Files \\
+\midrule
+\endfirsthead
+\toprule
+Key & Claims it supports & Files \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\srckey{S1} & Game, data, splits, controllers, data quality & \path{notebooks/experiments/README.md} (sections 2, 3); \path{docs/DATA_DECISIONS.md}; \path{docs/CONTRACTS.md}; \path{docs/findings-2026-12-15-dataset-common-sense-audit.md}; \path{results/controller-baselines-dev/README.md} \\
+\srckey{S2} & Parser audit and the move to question IDs & \path{docs/PERSON_B_DECISIONS.md}; \path{README.md} (Parsers); \path{results/parser-audit-dev/summary.json} \\
+\srckey{S3} & Chat format, context, cached rollouts & \path{docs/findings-2026-12-06-policy-context.md}; \path{results/experiments/iteration-1-pre-hint/E7-20261207T225105Z-1dc9167-pilot/decision.md} \\
+\srckey{S4} & Degenerate early play; the candidate hint & \path{docs/decision-2026-12-08-candidate-hint.md}; \path{results/experiments/iteration-1-pre-hint/E4-20261207T162909Z-1471ce9-pilot/decision.md}; \path{results/experiments/iteration-1-pre-hint/E3-20261207T043814Z-977af7b-pilot/decision.md} \\
+\srckey{S5} & Warm start, headroom, held-out loss & \path{results/experiments/iteration-2-candidate-hint/E3-20261209T060547Z-3440aa4-pilot/decision.md} \\
+\srckey{S6} & Arms, hypotheses, departures from the abstract & \path{notebooks/experiments/README.md} (sections 5 to 7); \path{results/experiments/iteration-1-pre-hint/E2-20261207T143225Z-a3aefb5-pilot/decision.md} \\
+\srckey{S7} & GRPO settings and update audit & \path{results/experiments/iteration-2-candidate-hint/E4-20261209T074737Z-163ad0f-pilot/decision.md}; \path{results/experiments/README.md} (section 4) \\
+\srckey{S8} & Arm pilot: I equals S, no exploits & \path{results/experiments/iteration-2-candidate-hint/E5-20261209T110333Z-6bc671a-pilot/decision.md} \\
+\srckey{S9} & Flat curve; the corrected midpoint claim & \path{docs/findings-2026-12-13-flat-curve.md}; \path{results/experiments/iteration-2-candidate-hint/E6-20261213T170153Z-6bc671a-pilot/decision.md} \\
+\srckey{S10} & Memory crash and micro-batch 2 & \path{docs/findings-2026-12-13-e6-oom.md}; \path{results/experiments/iteration-3-memory-and-curve/E1-20261213T235542Z-2f433a1-pilot/decision.md} \\
+\srckey{S11} & Update agreement; arms I and B nearly identical & \path{results/experiments/iteration-3-memory-and-curve/E4-20261214T025334Z-82bfe64-pilot/decision.md}; \path{docs/findings-2026-12-13-arm-separation.md} \\
+\srckey{S12} & Signal screens; best of 8 samples & \path{results/experiments/iteration-3-memory-and-curve/E10-20261215T051411Z-8ec6b5c-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E10-20261216T024151Z-12802a7-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E10-20261216T052915Z-8e08f69-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E11-20261215T051847Z-8ec6b5c-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E11-20261215T203138Z-ac4acad-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E11-20261216T031700Z-a4b8da0-pilot/decision.md} \\
+\srckey{S13} & Per-move credit (M4): motive, screens, adoption; waste with two left & \path{docs/findings-2026-12-16-step-level-credit.md}; \path{docs/decision-2026-12-15-per-move-credit.md}; \path{docs/decision-2026-12-17-step-level-credit.md}; \path{results/experiments/iteration-3-memory-and-curve/E10-20261216T083601Z-add056b-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E10-20261216T091658Z-40e48bb-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E11-20261216T180348Z-f818244-pilot/decision.md} \\
+\srckey{S14} & Move cost and learning rate in training (E12) & \path{docs/decision-2026-12-16-reward-pricing.md}; \path{results/experiments/iteration-3-memory-and-curve/E12-20261216T065529Z-16b1896-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E12-20261216T090854Z-16b1896-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E12-20261216T194257Z-16b1896-pilot/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E12-20261216T215608Z-16b1896-pilot/decision.md} \\
+\srckey{S15} & Seed spread (E13) & \path{results/experiments/iteration-3-memory-and-curve/E13-17ab8db-818f76f0-pilot/decision.md} \\
+\srckey{S16} & Experiment 1's search & \path{docs/findings-2026-12-18-e14-search.md}; \path{configs/experiments/search.json} \\
+\srckey{S17} & Experiment 1's test of H1 & \path{docs/findings-2026-12-18-e14-h1-test.md}; \path{results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/decision.md} \\
+\srckey{S18} & Experiment 2's design, rules and planned precision & \path{docs/decision-2026-12-17-main-run.md} \\
+\srckey{S19} & Experiment 2's results and their caveats & \path{results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/decision.md}; \path{results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/post_run_check_output.txt} \\
+\srckey{S20} & Literature review & \path{docs/findings-2026-12-14-literature-review-no-learning.md} \\
+\srckey{S21} & Workflow, versioning, resuming runs & \path{results/experiments/README.md}; \path{notebooks/experiments/README.md} (sections 9, 10); \path{docs/REPRODUCING.md}; \path{docs/NOTEBOOK_RUNTIME_AND_RESUME.md} \\
+\srckey{S22} & Audits of the records & \path{docs/findings-2026-12-18-final-audit.md}; \path{docs/findings-2026-12-15-explore-records-review.md} \\
+\srckey{S23} & Interactive game & \path{webapp/README.md} \\
+\srckey{S24} & Computed for this report from the committed rows of Experiment 1 and Experiment 2: success within $k$ moves, $p$-values, GPU-hours and serving cost & \path{results/experiments/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/test_games.csv}; \path{results/experiments/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/test_games_M.csv}; scripts \path{report/make_stats.py}, \path{report/make_costs.py} (added after \texttt{677fab8}) \\
+\end{longtable}
+}
+
+\end{document}
