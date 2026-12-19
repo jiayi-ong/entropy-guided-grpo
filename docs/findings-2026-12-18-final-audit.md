@@ -19,10 +19,9 @@ Only status text was updated in place: what is open, what comes next, and where 
   conclusion depends on it.
 - **The documents agree on H1 and H2.** Every statement names its setting, and no document pools
   E14 with E15.
-- **All kept runs can be traced to a commit on `main`,** once the two last branches are merged. They all
-  used the same lockfile.
-- **One thing still limits an outside reader:** the files that most GPU notebooks need are on Google
-  Drive, and on 2026-12-18 they opened only for the team.
+- **All kept runs can be traced to a commit on `main`.** They all used the same lockfile.
+- **One thing still limits a reader outside Columbia University:** the files that most GPU notebooks
+  need are on Google Drive, and they open only for Columbia accounts.
 
 ## What was checked, and how
 
@@ -60,7 +59,7 @@ Only status text was updated in place: what is open, what comes next, and where 
 | 4 | `DATA_DECISIONS.md` says that legs cannot be asked and that 17 of 200 dev games stay tied | With the current 21 questions, 0 of 200 stay tied | Dated note | done |
 | 5 | `CONTRACTS.md` allowed only per-game credit | E15 trained with per-move credit (M4) | The contract names both rules | done |
 | 6 | The history listed a larger λ among the candidates set aside | The main run uses λ = 1 | Dated clarification | done |
-| 7 | The guide says in one place that the Drive folder is open by link, and in another that it is not | All 8 input files asked for a sign-in on 2026-12-18 | The texts are corrected once the team has shared the folder | **waits for the team** |
+| 7 | The guide says in one place that the Drive folder is open by link, and in another that it is not | All 8 input files asked for a sign-in on 2026-12-18 | The team then opened the folder to Columbia accounts, and the texts now say so. The audit has no such account, so it did not test the new access | done |
 | 8 | E14's record keeps its configuration and notebook in `analysis/`, unlike the layout that the history describes | The folder itself | The history names the exception | done |
 | 9 | `.gitignore` called the game manifests versioned | They are rebuilt and checked by hash, never committed | Comment corrected, folder ignored | done |
 | 10 | Pointers to files that moved or never were in the repository: a design document, `README_STARTER.md`, `02c_controller_baselines.ipynb`, the branch `feat/web-game` | The link check and a search | Pointers corrected | done |
@@ -108,5 +107,5 @@ read.
 
 - **No license.** The repository is public but has no license file, so a reader has no stated right to
   reuse the code.
-- **The shared files are in one person's Drive account.** If that account closes, no GPU run can be
-  repeated. A copy in a public archive would remove this risk.
+- **The shared files are in one person's Drive account,** and open only to Columbia accounts. If that
+  account closes, most GPU runs cannot be repeated. A copy in a public archive would remove both limits.

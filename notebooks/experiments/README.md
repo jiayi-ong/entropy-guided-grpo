@@ -697,7 +697,7 @@ settings. A "Run length" table under the config cell says what each longer setti
 
 1. Open the notebook in Colab or Kaggle (File → Open notebook → GitHub, this repository)
    and pick a GPU runtime (T4). Python 3.12 or 3.13 works; Colab runs 3.13. E2 needs
-   no GPU.
+   no GPU. A notebook that reads a file from the shared Drive folder runs on Colab (next section).
 2. **Kaggle:** turn on Internet in the notebook settings (it needs a phone-verified
    account). Optionally add a secret named `HF_TOKEN`. **Colab:** optionally add the secret
    `HF_TOKEN`. The models are public; the token only avoids anonymous rate limits.
@@ -753,11 +753,17 @@ numbers mean nothing.
 One-time setup, by the folder's owner:
 1. Create a folder `egrpo-shared/` in your Google Drive.
 2. Share it with the teammates as editors.
-3. Set General access to "Anyone with the link can view", so Kaggle can download from it.
-   Nothing in it is secret: the code and the game manifests are public.
+3. Set General access to Columbia University, as viewer. Anyone signed in with a Columbia
+   account can then open the folder by its link.
 
 Each teammate, once: in Drive, right-click `egrpo-shared` → Organize → Add shortcut → My
-Drive. On Colab it then appears at `/content/drive/MyDrive/egrpo-shared`.
+Drive. On Colab it then appears at `/content/drive/MyDrive/egrpo-shared`. A reader who can only view
+the folder makes a copy instead: see [`docs/REPRODUCING.md`](../../docs/REPRODUCING.md), section 4.
+
+**Where a notebook can run.** Outside Colab, a notebook downloads its shared files by their ID,
+without signing in. That needs files that anyone with the link can open, and the folder is open only to
+Columbia accounts. So a notebook that reads a shared file runs on Colab with Drive mounted. E10 to E13
+and E15 can also run locally from a copy of the folder (`LOCAL_SHARED_DIR`).
 
 **Where results go.** The last cell zips the run folder (without large tensors) and prints
 its sha256. On Colab the zip is copied to `egrpo-shared/E#/`. On Kaggle it is written to
@@ -773,8 +779,8 @@ register one:
    `configs/experiments/shared.json`, with the file ID pasted in:
    `"sft_adapter": {"file_name": "<printed>", "drive_file_id": "<ID>", "sha256": "<printed>"}`.
 3. Commit the change. On Colab, later notebooks read `artifacts/<file_name>` from the
-   mounted folder; elsewhere they download the zip by its ID. Either way they refuse it if
-   the sha256 differs.
+   mounted folder; elsewhere they download the zip by its ID, which works only for a file that
+   anyone with the link can open. Either way they refuse it if the sha256 differs.
 
 ## Recording a decision
 
@@ -1149,7 +1155,8 @@ Steps marked *new notebook only* do not apply to a section added to an existing 
      artifacts through `fetch_artifact`, keeps scratch files on the VM's disk (never on Drive),
      and exports its zip to `SHARED_DIR/E#`.
    - A CPU notebook can run locally only if its inputs are reachable there. The registered
-     artifacts on Drive are not shared by link, so a notebook that reads one runs on Colab.
+     artifacts on Drive are open only to Columbia accounts, and the download does not sign in, so
+     a notebook that reads one runs on Colab, or locally from a copy of the folder.
 10. **Weigh the cost against the main runs.** Exploratory GPU time comes from the same T4 hours
     as the main runs. The main matrix of 12 runs of 150 updates takes about 44 of 60 T4-hours
     (E1, iteration 1). Before planning more than one session, say what the answer is worth.
