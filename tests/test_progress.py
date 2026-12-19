@@ -42,5 +42,6 @@ def test_lines_hide_scores_of_test_runs() -> None:
     measured = measure_line(40, POINT, start_dev_M=8.84, decision=None, show_scores=False)
     assert "reward hidden" in update and "0.612" not in update
     assert "scores hidden" in measured and "valid 99.8%" in measured
-    for secret in ("8.31", "-0.53", "193"):
+    # The measurement's seconds are hidden too: longer games take longer to play.
+    for secret in ("8.31", "-0.53", "193", "131 s"):
         assert secret not in measured

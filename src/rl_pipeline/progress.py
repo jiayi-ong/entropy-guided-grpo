@@ -63,7 +63,7 @@ def measure_line(
         point: dev_M, dev_wins, dev_valid_rate and eval_seconds.
         start_dev_M: The start's dev M, for the change.
         decision: Why the run stops here, or None if it goes on.
-        show_scores: False leaves out M and wins (I-vs-B runs).
+        show_scores: False leaves out M, wins and the measurement's seconds (I-vs-B runs).
     """
     if show_scores:
         change = point["dev_M"] - start_dev_M
@@ -71,14 +71,19 @@ def measure_line(
             f"dev M {point['dev_M']:.2f} ({change:+.2f} from the start)",
             f"{point['dev_wins']:.0f} wins",
         ]
+        seconds = [f"{point['eval_seconds']:.0f} s"]
     else:
+        # Longer games take longer to play, so the seconds would stand in for M. In E14 this line
+        # still printed them for every I-vs-B run, and they tracked test M on the L4 (r = 0.80 over
+        # 12 runs; E14's record, E14-c43aa2b-f21c0a69-pilot, "Confidence and caveats").
         scores = ["scores hidden"]
+        seconds = []
     return " | ".join(
         [
             f"measured at {step}",
             *scores,
             f"valid {point['dev_valid_rate']:.1%}",
-            f"{point['eval_seconds']:.0f} s",
+            *seconds,
             "goes on" if decision is None else f"stops: {decision}",
         ]
     )
