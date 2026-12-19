@@ -1,5 +1,9 @@
 # E14 decision record: the test of H1 (search `c43aa2b-f21c0a69-pilot`)
 
+*An independent review checked this record on 2026-12-18. It changed neither the search's choice
+nor the verdict. Its corrections, and the answers to the questions under "Next step", are in "Note
+added after the review (2026-12-18)" at the end.*
+
 ## Why this run
 
 E14 was pre-registered on 2026-12-17 (central history, E14's entry in section 7). It has two parts.
@@ -268,3 +272,97 @@ Questions for the team:
   - `summary.json`, every number above;
   - `figures/`.
 - The Drive zips are in `egrpo-shared/E14/c43aa2b-f21c0a69-pilot/results/`.
+
+## Note added after the review (2026-12-18)
+
+Three reviewers who had not written this record checked E14 on 2026-12-18: one checked the
+method and the code, one the statistics and the claims, and one the recording. Two of them
+recomputed the verdict from the run zips with their own code, and got the same numbers. They found
+no error that changes the search's choice or the verdict on H1. This note corrects some readings
+above, adds what was missing, and answers the questions under "Next step". The text above is
+unchanged. The new numbers come from `notebooks/explore/E14_pairs_review.ipynb`, extended after
+the review (so not pre-registered), and are saved in `summary.json`. The review notebook now reads
+E13's and E15's numbers from their record folders, and they match the numbers typed in before.
+
+**Corrections.**
+- **The distinct share was not below the start's.** The arm-separation report's 3.1% was measured
+  at a move cost c = 0.01, on E4's samples of the dev games. E14 trained at c = 0.05. A larger
+  move cost widens the task reward's spread within a group while the bonus stays the same, and
+  that alone lowers the share. On E14's own training games:
+  - at c = 0.05, as trained: 1.7% at the first update, when the policy still equals the start,
+    then 1.4%, 1.4% and 1.3% over the thirds of training;
+  - at c = 0.01, on the same games: 5.3% at the first update and 4.5% in updates 1 to 20.
+
+  So training did not shrink the share. It stayed near its start value, which is small because of
+  the move cost. At λ = 0.2 and c = 0.05 the share would be 0.07% in updates 1 to 20, about 20
+  times less than at λ = 1, as question 3 under "Next step" says.
+- **The power of the verdict rule.** "A saving as large as the bar would be found almost always"
+  is the power of a two-sided test of no saving, not of the verdict rule. If the true saving were
+  exactly the bar, the rule would say "supported" about 50% of the time, "no gain as large as 10%"
+  2.4%, and "inconclusive" 47% (simulated with 10 pairs at the observed sd; the success condition
+  not simulated). What rules out a 10% gain here is the interval itself, whose upper end is 0.21
+  moves, and the one-sided test (p = 0.00002). The sd of D, 0.37, has its own 95% interval of
+  about 0.26 to 0.68.
+- **The GPU gap is not shown to be arm I's alone.** Arm B's mean was the same on both GPU types,
+  but its interval (±0.38 moves) cannot rule out a difference as large as arm I's (0.42).
+- **New games.** The two-level bootstrap (0.58 wide) is better compared with the bootstrap over
+  pairs alone (0.43 wide) than with the t interval: re-drawing the animals widens the interval by
+  about a third. The verdict does not change.
+- **After the resumes.** KL just after a resume did not always match KL just before it. I-p03's
+  rose from 0.016 to 0.028, and its largest KL of all 60 updates (0.049) came at update 51, the
+  first after its resume. That is within the spikes of runs never resumed, it is not the exact 0
+  of a restart, and the verdict holds without the resumed pairs.
+- **60 updates** are 40% of the 150 updates first planned for a main run. The main run, E15, used
+  60 too.
+- **`sv_task`** (under "Interpretation") is the form of M4 that E15 used: each move's credit comes
+  from state values of arm B's task reward, so arm I's bonus is paid per move, and not centred.
+
+**Added.**
+- **The progress line leaked a stand-in for test M.** For test runs, the run notebook's progress
+  line hid M and wins, but still printed how many seconds each measurement took. Longer games take
+  longer to play, so at update 60 those seconds tracked test M: r = 0.80 over the 12 L4 runs, and
+  0.20 over the 8 T4 runs. Nothing shows that anyone used them: sessions were stopped by the pair
+  count, and the verdict holds on each GPU type alone and without any one pair.
+  `rl_pipeline.progress.measure_line` now hides the seconds for test runs, with a test.
+- **What the choice saw.** When the search chose (2026-12-17, 21:43 UTC), search-17 had not
+  finished (it ended at 22:33). The recorded chance, 0.386, is the model fitted to 16 search runs
+  and E13's two arm B runs. Every other mix of inputs also gives the default.
+- **Search-18 was not finished.** The run notebook's card says that runs still training at the
+  choice are finished and saved, but the code does not finish them, so search-18 stayed at update
+  20. Had it finished at any plausible score, the choice would still have been the default (the
+  method review refitted the model with scores from −1.5 to −0.2: at most a 75% chance, against
+  the 80% needed).
+- **The official analysis went on while a run was open.** It warned that pair 57's arm B run might
+  still be running, and went on, as its code allows. The verdict is the same with 9 pairs, so the
+  pair that finished last (56) does not decide it.
+- **The pairing code.** `search_tables.pair_table` trusts the run names to pair the runs, and a
+  pair is dropped after two failures of either run. Neither mattered: the review notebook checks
+  every pair's seed and GPU type itself, and no test run failed.
+- **Who played the test games first.** E14's start played the 500 test games on 2026-12-17 from
+  21:45 to 21:56 UTC, before E15's start (22:20 to 22:30 UTC). Each run of both played them once
+  more after its last update, in the following hours.
+- **No edit in the notebooks that ran.** The official analysis ran at `c43aa2b` with no local
+  changes (`environment.json`: `git_dirty` false), and its executed notebook differs from that
+  commit's source only in `GIT_REF`, which the session's link set.
+- The first version of this record is commit `d61efa1`, now in the branch's history.
+
+**Answers to the questions under "Next step".**
+1. **Report E14 and E15 side by side?** Settled by the main-run decision
+   (`docs/decision-2026-12-17-main-run.md`): the two tests are reported apart and never pooled.
+   Side by side they are a description only, as in E15's record.
+2. **Test the credit-rule lead directly?** Not run, by design. The main-run decision spent the
+   budget on E15. Any such test is a new, pre-registered run. The verdicts on H1 do not depend on
+   it; the explanation of why E14 and E15 differ does.
+3. **Does λ = 0.2 still need a test?** No. The main-run decision adopted λ = 1 in writing.
+
+**Left open, and why.**
+- **The serving cost** is left out. The official summary averages it over test runs on two GPU
+  types with different prices and speeds, so it describes neither. No hypothesis depends on it,
+  and no per-GPU version is planned.
+- **New test games for any later main run.** A later main run plays new test games, or its
+  report says that E14 and E15 played these 500 first. None is planned.
+- **The `train_worker` resume fault.** E14's own resume code works around it, and all five
+  continued runs used that code. Fixing `train_worker` and writing it up wait for the final round
+  of documents, by the team's choice (2026-12-18).
+- The list for the whole branch is in the central history, under "What
+  `feat/hyperparameter-tuning` leaves open, and why".

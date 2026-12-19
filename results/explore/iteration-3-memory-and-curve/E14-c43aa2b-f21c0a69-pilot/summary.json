@@ -318,7 +318,17 @@
     "planned_sd_D": 0.5091168824543142,
     "detectable_80": 0.37236280877112793,
     "detectable_80_planned_sd": 0.5070811131556271,
-    "power_at_bar": 0.9999925011578351,
+    "power_of_test_of_no_saving_at_bar": 0.9999925011578351,
+    "verdict_rule_at_bar": {
+      "supported": 0.50143,
+      "no gain as large as 10%": 0.02442,
+      "inconclusive": 0.47414999999999996
+    },
+    "verdict_rule_at_zero": {
+      "supported": 0.0,
+      "no gain as large as 10%": 1.0,
+      "inconclusive": 0.0
+    },
     "pairing": [
       {
         "pairs": "all pairs",
@@ -1249,10 +1259,42 @@
     },
     "e15_h1": {
       "verdict": "supported",
-      "mean": 0.893,
-      "low": 0.626,
-      "high": 1.16,
-      "bar": 0.825
+      "mean": 0.8929999999999989,
+      "low": 0.6261564300404303,
+      "high": 1.1598435699595675,
+      "bar": 0.8248500000000001
+    },
+    "start_played_utc": {
+      "E14": [
+        "2026-12-17T21:45:05.830429+00:00",
+        "2026-12-17T21:55:57.760288+00:00"
+      ],
+      "E15": [
+        "2026-12-17T22:20:30.701380+00:00",
+        "2026-12-17T22:30:27.760008+00:00"
+      ]
     }
-  }
+  },
+  "separation_counterfactual": [
+    {
+      "reward": "c 0.05, \u03bb 1 (as trained)",
+      "first update": 0.01733950546737495,
+      "updates 1-20": 0.013865113366055615
+    },
+    {
+      "reward": "c 0.01, \u03bb 1",
+      "first update": 0.05328837163445145,
+      "updates 1-20": 0.04526460839265352
+    },
+    {
+      "reward": "c 0.05, \u03bb 0.2",
+      "first update": 0.0009258304243970672,
+      "updates 1-20": 0.0006977540761826662
+    },
+    {
+      "reward": "c 0.01, \u03bb 0.2",
+      "first update": 0.004724771419866281,
+      "updates 1-20": 0.0024707158312311517
+    }
+  ]
 }

@@ -1,5 +1,9 @@
 # Findings: E14's test of H1, the information bonus against arm B in pairs (2026-12-18)
 
+*An independent review checked this report on 2026-12-18. The verdict stands. Some readings below
+are corrected, and the open questions are answered, in "Note added after the review (2026-12-18)"
+at the end. Read that note with the sections it names.*
+
 ## Why this report exists
 
 E14 has two parts.
@@ -440,3 +444,88 @@ the same start.
    `notebooks/explore/README.md`)?
 4. **New test games for any later main run.** E14 and E15 have both played the 500 test games of
    this split.
+
+## Note added after the review (2026-12-18)
+
+Three reviewers who had not written this report checked E14 on 2026-12-18: one checked the method
+and the code, one the statistics and the claims, and one the recording. Two of them recomputed the
+verdict and the numbers here from the run zips with their own code, and got the same values. They
+found no error that changes the verdict. The text above is unchanged; this note corrects some
+readings and answers the open questions. The new numbers come from `E14_pairs_review.ipynb`,
+extended after the review (so not pre-registered). The notebook now reads E13's and E15's numbers
+from their record folders in this repository (E13 at `17ab8db`, E15 at `f8c706a`), and they match
+the numbers typed in before.
+
+**Corrections.**
+- **Summary, the relative saving.** The bonus did not "change M by −0.7%": arm I's M was 0.7%
+  *higher*. The relative *saving* was −0.7% (−3.9% to +2.5%) of arm B's M.
+- **Section 1, the L4's cost** is $2.04, not $2.05 (12 runs, 12.0 GPU-hours); the total of $3.83
+  is right.
+- **Section 3, the GPU pattern.** Three of the four T4 pairs lean towards arm I, not all four:
+  pair 1's D is 0.000. And the new-games comparison is better made with the bootstrap over pairs
+  alone (0.43 wide) than with the t interval: re-drawing the animals widens the interval by about
+  a third. The verdict does not change.
+- **Section 4, power.** "A 10% gain would almost surely have shown" and "power above 0.9999"
+  describe a two-sided test of no saving, not the verdict rule. If the true saving were exactly the
+  bar, the rule would say "supported" about 50% of the time, "no gain as large as 10%" 2.4%, and
+  "inconclusive" 47% (simulated with 10 pairs at the observed sd; the success condition not
+  simulated). What rules out a 10% gain here is the interval itself, whose upper end is 0.21
+  moves, and the one-sided test (p = 0.00002). The sd of D, 0.37, has its own 95% interval of
+  about 0.26 to 0.68, so the detectable saving of 0.37 moves is itself uncertain.
+- **Section 5, "the GPU pattern is in arm I only".** Arm I's mean differed by GPU type (by 0.42
+  moves) and arm B's did not, but arm B's interval (±0.38) cannot rule out a difference of that
+  size. And "the gain is about two-thirds of what E15's arm B reached" is withdrawn: see section 8,
+  below.
+- **Section 6.** Arm I had one game of the stuck-with-2 loop (I-p02, at the move limit), not none.
+- **Section 7, the distinct share.** The arm-separation report's 3.1% was measured at a move cost
+  c = 0.01, on E4's samples of the dev games. E14 trained at c = 0.05. A larger move cost widens
+  the task reward's spread within a group while the bonus stays the same, and that alone lowers
+  the share. On E14's own training games, at c = 0.05 the share was 1.7% at the first update
+  (when the policy still equals the start), then 1.4%, 1.4% and 1.3%. At c = 0.01 the same games
+  give 5.3% at the first update and 4.5% in updates 1 to 20. So "even below that report's 3.1%"
+  is withdrawn: training did not shrink the share. The share was small from the start because of
+  the move cost. The reading "the bonus hardly changed the update" stands.
+- **Section 8, arm B under the two credit rules.** "Arm B with per-move credit also learned more
+  than arm B with per-game credit (−0.73 against −0.50)" is withdrawn. The two arm B means differ
+  by 0.23 moves (Welch p = 0.05; 0.10 against E14's four T4 runs alone), and the two experiments
+  differ in seeds, GPUs, sessions and code. Against E13's per-game runs, E15 found no clear change
+  in arm B's dev M from M4: per-game minus M4 was −0.05 moves (−0.72 to +0.62).
+- **"What this means for the hypotheses", H1 across the project.** "Reported side by side, as the
+  team decided, they say that the bonus's effect depends on how credit is given" claims more than
+  the data show. The team decided that the two are reported apart and never pooled
+  (`docs/decision-2026-12-17-main-run.md`). Read instead: E14 (per-game credit) found no gain as
+  large as 10%, and E15 (M4) found a gain at the bar. The two differ in credit, seeds, GPUs, code
+  and design, so side by side they are a description; whether the credit rule explains the
+  difference was not tested.
+- **Limits, 60 updates** are 40% of the 150 updates first planned for a main run. The main run,
+  E15, used 60 too.
+- **Stale wording.** The first version of this report is commit `d61efa1`, and E15's record is
+  `results/explore/iteration-3-memory-and-curve/E15-f8c706a-d29714d5-main/` (pushed; it was a local
+  commit, `dad5d31`, when this report was written). Both are now in this branch's history.
+
+**Added.**
+- **The progress line leaked a stand-in for test M.** For test runs, the run notebook's progress
+  line hid M and wins, but still printed how many seconds each measurement took. Longer games take
+  longer to play, so at update 60 those seconds tracked test M: r = 0.80 over the 12 L4 runs, and
+  0.20 over the 8 T4 runs. Nothing shows that anyone used them: sessions were stopped by the pair
+  count, and the verdict holds on each GPU type alone and without any one pair. The code now hides
+  the seconds for test runs.
+- **Who played the test games first.** E14's start played the 500 test games on 2026-12-17 from
+  21:45 to 21:56 UTC, before E15's start (22:20 to 22:30 UTC).
+- **The serving cost** is left out because the official summary averages it over test runs on two
+  GPU types with different prices and speeds, so it describes neither. No hypothesis depends on
+  it, and no per-GPU version is planned.
+
+**Answers to the open questions.**
+1. **Report E14 and E15 side by side?** Settled by the main-run decision: reported apart and never
+   pooled; side by side only as a description, as in E15's record.
+2. **Test the credit-rule lead directly?** Not run, by design: the main-run decision spent the
+   budget on E15. Any such test is a new, pre-registered run. The verdicts do not depend on it.
+3. **Does λ = 0.2 still need a run?** No: the main-run decision adopted λ = 1 in writing. On E14's
+   games at c = 0.05, λ = 0.2 gives a distinct share of 0.07% in updates 1 to 20, about 20 times
+   less than at λ = 1.
+4. **New test games.** A standing rule for any later main run: play new test games, or say that
+   E14 and E15 played these 500 first. None is planned.
+
+The list of what this branch leaves open is in the central history, under "What
+`feat/hyperparameter-tuning` leaves open, and why".

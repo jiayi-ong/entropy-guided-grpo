@@ -174,3 +174,20 @@ is unchanged.
   with the control (−0.56 at update 60) is about one such sd, and the control has one run. Of
   the alternative explanations above, "Chance. This is one seed." weighs the most.
 - The numbers are in E13's record and its `post_run_check.py` (checks 2 and 3).
+
+## Note added after E14 (2026-12-18)
+
+E14 trained arm B at this run's setting (c = 0.05, learning rate 2e-5, β 0.04, temperature 1.0,
+per-game credit, 60 updates) ten more times, in its test of H1 (record
+`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/`). Its runs used E14's
+own code and seeds (11 to 14 on T4s, 61 to 66 on an L4), so they are not repeats of this run.
+- **On the dev games, 2 of the 10 runs learn by Eq. E12.3's bar of 0.5** (1 of the 4 on T4s).
+  Greedy dev M changed by −0.20 on average at update 60 (95% t interval over runs −0.47 to
+  +0.06). With this run and E13's three, 5 of 14 arm B runs at this setting pass the bar.
+- **On the 500 test games, M fell by 0.50** (−0.69 to −0.31), and by the same on the T4s alone,
+  from the start's 8.98.
+- **The search** (17 runs of arm B over c from 0.02 to 0.20, the learning rate, β and the
+  temperature) found no setting that its model judged better than this one: a 39% chance, where
+  80% was needed (`docs/findings-2026-12-18-e14-search.md`).
+- So this setting lowers M on held-out games on average, but one run's fall of 0.74 on the dev
+  games is larger than most runs give. The text above is unchanged.

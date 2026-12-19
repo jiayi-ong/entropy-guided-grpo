@@ -1,5 +1,9 @@
 # Findings: what E14's automatic search found (2026-12-18)
 
+*Written before the official analysis ran. "Note added after the official analysis and the review
+(2026-12-18)", at the end, says what is now known: what the real choice saw, the 18th run, and
+the answers to the open questions.*
+
 ## Why this report exists
 
 E14 has two parts. First, an automatic search (Bayesian optimization) for training settings
@@ -351,3 +355,49 @@ section).
 4. **For any later search:** the seed spread should be allowed to differ with the learning rate.
    Or the learning rate could be fixed and the other settings searched. Settings could also be
    repeated on more seeds before trusting the model.
+
+## Note added after the official analysis and the review (2026-12-18)
+
+This report was written while the I-vs-B pairs ran. Since then the official `E14_analysis.ipynb`
+has run once, on Colab (2026-12-18, 21:12 UTC; its output is in the record folder,
+`results/explore/iteration-3-memory-and-curve/E14-c43aa2b-f21c0a69-pilot/analysis/`), and three
+reviewers who had not written this report checked E14. The text above is unchanged; this note
+adds what is now known.
+
+**The official analysis agrees.** Its `comparison.csv` gives the same scores and statuses for all
+17 search runs as the local copy read here. It chose the default, with a spread between seeds of
+0.46 moves and an L4 offset of −0.21 (sd 0.16), as this report's first row.
+
+**What the real choice saw.** The "two inputs of the real choice" that section 2 calls unknown are
+now known. The search chose on 2026-12-17 at 21:43 UTC, and search-17 ended at 22:33, so the choice
+did not see search-17. It did see E13's two runs. The recorded chance, 0.386, matches only the
+table's second row (without search-17, with E13), to seven digits. So the 39% in the record and in
+the central history is the real choice. The 38% in this report's summary is the refit with every
+run. `E14_analysis.ipynb` prints that refit (with 17 runs) next to the recorded 39% without saying
+that they differ.
+
+**The 18th run.** "The downloaded results hold no run 18" was true of the local copy. The official
+analysis lists search-18 (a repeat of search-16's setting, on a T4) as incomplete at update 20. The
+run notebook's card says that runs still training at the choice are finished and saved, but the
+code does not finish them, so search-18 stayed there. Had it finished, the choice would still have
+been the default: refitting the model with any score from −1.5 to −0.2 for it gives at most a 75%
+chance, against the 80% needed.
+
+**Corrections.**
+- **The L4 offset's prior.** "Within about 0.2 either way (sd 0.2)" should read: an sd of 0.2, so
+  within about 0.4 either way at 95%, as the central history says.
+- **E13's runs** were made at commit `17ab8db`. `ee24aee` is the commit that recorded them.
+- **The H1 test** is no longer running. Its result is in `docs/findings-2026-12-18-e14-h1-test.md`:
+  no gain as large as 10%.
+
+**Answers to the open questions.**
+1. **The start's dev M on the L4** was not recovered: session bf3f41's Colab output was not saved.
+   The start check bounds it to 8.59 to 9.09. No verdict needs it: the test of H1 compares the arms
+   within a GPU type, and its start was measured on a T4.
+2. **Stay below 2.5e-5?** The main run used 2e-5 (`docs/decision-2026-12-17-main-run.md`), and
+   nothing here argues for moving.
+3. **The stuck-with-2 loop under M4** is not needed for any verdict. E15's zips can show it
+   (move-limit losses at update 20) if anyone wants it.
+4. **For any later search** (none is planned), these stay as lessons: let the seed spread differ
+   with the learning rate, or fix the learning rate and search the rest, and repeat settings on
+   more seeds before trusting the model.
